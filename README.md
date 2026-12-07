@@ -1,9 +1,13 @@
-# CalTrack Web
+# CalsTrack Web
 
-Web companion for the [CalTrack](https://github.com/simonoppowa/OpenNutriTracker)
+Web companion for the [CalsTrack](https://github.com/simonoppowa/OpenNutriTracker)
 nutritional tracking app. View and edit meals, activities, weight logs, and
 recipes from a browser; changes sync to the phone (and vice versa) through
 your own Supabase project.
+
+**Live**: https://kanapech.github.io/calstrack-web/ — sign in with the same
+Supabase credentials you use in the app (Settings → Data → Cloud sync).
+Every push to `main` redeploys automatically via `.github/workflows/deploy.yml`.
 
 The app-side half of this lives on the `feat/cloud-sync` branch of the app
 repository and is **disabled by default** — nothing syncs until you opt in per
