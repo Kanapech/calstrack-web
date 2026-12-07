@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { StoreProvider, useStore } from './state/store';
 import { LoginView } from './components/LoginView';
-import { Banner, Spinner } from './components/ui';
+import { Banner, Spinner, ThemeToggle } from './components/ui';
+import { FlameIcon } from './components/icons';
 import { DiaryPage } from './pages/DiaryPage';
 import { ActivitiesPage } from './pages/ActivitiesPage';
 import { WeightPage } from './pages/WeightPage';
@@ -42,7 +43,12 @@ function ConnectedShell({
     <div className="shell">
       <header className="topbar">
         <div className="topbar-inner">
-          <span className="brand">CalsTrack Web</span>
+          <span className="brand">
+            <span className="brand-mark">
+              <FlameIcon />
+            </span>
+            CalsTrack Web
+          </span>
           <span className="topbar-status">
             <span
               className={`live-badge ${live ? 'on' : ''}`}
@@ -58,6 +64,7 @@ function ConnectedShell({
             {lastSyncedAt && !error ? (
               <span>Synced {lastSyncedAt.toLocaleTimeString()}</span>
             ) : null}
+            <ThemeToggle />
             <button
               className="btn btn-sm"
               onClick={() => void refresh()}

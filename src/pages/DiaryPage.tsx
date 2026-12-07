@@ -141,7 +141,7 @@ export function DiaryPage() {
       </div>
 
       <div className="totals">
-        <div className="total-item">
+        <div className="total-item is-primary">
           <div className="label">Energy</div>
           <div className="value">
             {fmtKcal(totals.kcal)} <small>kcal</small>

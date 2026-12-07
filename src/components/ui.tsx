@@ -1,4 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
+import { useTheme } from '../lib/theme';
+import { MoonIcon, SunIcon } from './icons';
 
 export function Modal({
   title,
@@ -66,4 +68,22 @@ export function EmptyState({ children }: { children: ReactNode }) {
 
 export function Spinner() {
   return <div className="spinner" />;
+}
+
+/** Light/dark switch; `floating` pins it to the corner (login screen). */
+export function ThemeToggle({ floating = false }: { floating?: boolean }) {
+  const { theme, toggle } = useTheme();
+  const next = theme === 'dark' ? 'light' : 'dark';
+  const label = `Switch to ${next} mode`;
+  return (
+    <button
+      type="button"
+      className={`btn btn-sm btn-icon${floating ? ' theme-toggle-float' : ''}`}
+      onClick={toggle}
+      title={label}
+      aria-label={label}
+    >
+      {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+    </button>
+  );
 }

@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { useStore } from '../state/store';
 import { DEFAULT_SUPABASE_ANON_KEY, DEFAULT_SUPABASE_URL } from '../lib/config';
 import { loadCredentials } from '../lib/supabaseClient';
-import { Banner, Field } from './ui';
+import { Banner, Field, ThemeToggle } from './ui';
+import { FlameIcon } from './icons';
 
 /**
  * Sign-in form. The project URL, anon key and email may already be filled
@@ -31,11 +32,17 @@ export function LoginView() {
 
   return (
     <div className="center-page">
-      <div className="card">
-        <h2 style={{ marginBottom: 4 }}>CalsTrack Web</h2>
-        <p className="muted small" style={{ marginTop: 0 }}>
-          Sign in with your CalsTrack account. The project is pre-filled —
-          you only need email and password.
+      <ThemeToggle floating />
+      <div className="card login-card">
+        <div className="login-brand">
+          <span className="brand-mark">
+            <FlameIcon width={20} height={20} />
+          </span>
+          <h2>CalsTrack Web</h2>
+        </div>
+        <p className="muted small login-intro">
+          Sign in with your CalsTrack account. The project is pre-filled — you
+          only need email and password.
         </p>
         {error ? <Banner kind="error">{error}</Banner> : null}
         <form onSubmit={(e) => void onSubmit(e)}>
