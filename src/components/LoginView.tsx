@@ -1,0 +1,90 @@
+import { useState, type FormEvent } from 'react';
+import { useStore } from '../state/store';
+import { loadCredentials } from '../lib/supabaseClient';
+import { Banner, Field } from './ui';
+
+/**
+ * Sign-in form. The project URL, anon key and email may already be filled
+ * from a previous visit; the password is always typed fresh (it is never
+ * stored — supabase-js keeps its own refresh token instead).
+ */
+export function LoginView() {
+  const { signIn, error } = useStore();
+  const saved = loadCredentials();
+  const [url, setUrl] = useState(saved?.url ?? '');
+  const [anonKey, setAnonKey] = useState(saved?.anonKey ?? '');
+  const [email, setEmail] = useState(saved?.email ?? '');
+  const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    await signIn(url.trim(), anonKey.trim(), email.trim(), password);
+    setSubmitting(false);
+    setPassword('');
+  }
+
+  return (
+    <div className="center-page">
+      <div className="card">
+        <h2 style={{ marginBottom: 4 }}>CalsTrack Web</h2>
+        <p className="muted small" style={{ marginTop: 0 }}>
+          Sign in with the Supabase project your CalsTrack app syncs to.
+        </p>
+        {error ? <Banner kind="error">{error}</Banner> : null}
+        <form onSubmit={(e) => void onSubmit(e)}>
+          <Field label="Project URL" hint="e.g. https://abcdefg.supabase.co">
+            <input
+              type="url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://…supabase.co"
+              required
+            />
+          </Field>
+          <Field label="Anon key" hint="Dashboard → Settings → API → anon public key">
+            <input
+              type="text"
+              value={anonKey}
+              onChange={(e) => setAnonKey(e.target.value)}
+              placeholder="eyJ…"
+              required
+            />
+          </Field>
+          <Field label="Email">
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="username"
+              required
+            />
+          </Field>
+          <Field label="Password">
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </Field>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={submitting}
+            style={{ width: '100%' }}
+          >
+            {submitting ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+        <p className="muted small" style={{ marginBottom: 0 }}>
+          The account must exist in your Supabase project (Authentication →
+          Users) and the <code>sync_records</code> table must be set up — see
+          the README.
+        </p>
+      </div>
+    </div>
+  );
+}
