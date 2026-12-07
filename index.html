@@ -22,7 +22,7 @@
           root.dataset.theme = t;
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) {
-            meta.setAttribute('content', t === 'dark' ? '#1B1A18' : '#F7F4EF');
+            meta.setAttribute('content', t === 'dark' ? '#15171C' : '#F7F4EF');
           }
 
           var seed = localStorage.getItem('calstrack.accent');
@@ -61,7 +61,7 @@
           var n = parseInt(seed.slice(1), 16);
           var s = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
           var dark = t === 'dark';
-          var surface = dark ? [0x25, 0x23, 0x20] : [255, 255, 255];
+          var surface = dark ? [0x1e, 0x21, 0x28] : [255, 255, 255];
           var white = [255, 255, 255], ink = [0x20, 0x20, 0x1c], black = [0, 0, 0];
 
           // On-accent: white / warm ink / black, whichever clears WCAG AA.

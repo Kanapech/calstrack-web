@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../state/store';
 import { Banner, Field, Modal } from './ui';
+import { DatePicker } from './DatePicker';
 import { parseNumInput } from '../lib/format';
 import {
   localDayKey,
@@ -78,11 +79,7 @@ export function WeightEditor({
     >
       {error ? <Banner kind="error">{error}</Banner> : null}
       <Field label="Date" hint="One entry per day — moving the date replaces the old one.">
-        <input
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
+        <DatePicker value={date} onChange={setDate} align="left" />
       </Field>
       <Field label="Weight, kg">
         <input

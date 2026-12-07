@@ -42,9 +42,10 @@ export const DEFAULT_ACCENT_DARK = '#34D08A';
 
 const STORAGE_KEY = 'calstrack.accent';
 
-// Surfaces from the app's palette (AppPalette.light/dark.surface).
+// Surfaces the accent variants are derived against. The light surface is the
+// app's; the dark one is the web app's cool-neutral stand-in (see styles.css).
 const LIGHT_SURFACE: RGB = [255, 255, 255];
-const DARK_SURFACE: RGB = [0x25, 0x23, 0x20];
+const DARK_SURFACE: RGB = [0x1e, 0x21, 0x28];
 
 type RGB = [number, number, number];
 

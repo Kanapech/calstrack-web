@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useTheme } from '../lib/theme';
 import { MoonIcon, SunIcon } from './icons';
 
@@ -19,7 +20,10 @@ export function Modal({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  return (
+  // Portalled to <body>: ancestors like the topbar use backdrop-filter,
+  // which would otherwise become the containing block for this fixed
+  // overlay and trap it inside the header strip.
+  return createPortal(
     <div
       className="modal-backdrop"
       onMouseDown={(e) => {
@@ -30,7 +34,8 @@ export function Modal({
         <h3>{title}</h3>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

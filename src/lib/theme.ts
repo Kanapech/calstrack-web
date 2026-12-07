@@ -35,7 +35,7 @@ function applyTheme(theme: Theme) {
   applyAccent();
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', theme === 'dark' ? '#1B1A18' : '#F7F4EF');
+    meta.setAttribute('content', theme === 'dark' ? '#15171C' : '#F7F4EF');
   }
 }
 

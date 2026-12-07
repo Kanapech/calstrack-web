@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../state/store';
 import { Banner, Field, Modal } from './ui';
+import { DatePicker } from './DatePicker';
 import { parseNumInput } from '../lib/format';
 import {
   CUSTOM_ACTIVITY_CODE,
@@ -143,10 +144,10 @@ export function ActivityEditor({
         />
       </Field>
       <Field label="Date">
-        <input
-          type="date"
+        <DatePicker
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={setDate}
+          align="left"
           disabled={!isCustom}
         />
       </Field>

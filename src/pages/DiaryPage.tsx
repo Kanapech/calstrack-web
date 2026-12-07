@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { IntakeEditor } from '../components/IntakeEditor';
+import { DatePicker } from '../components/DatePicker';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
@@ -124,14 +125,7 @@ export function DiaryPage() {
             </button>
           ) : null}
         </div>
-        <input
-          type="date"
-          value={day}
-          onChange={(e) => {
-            if (e.target.value) setDay(e.target.value);
-          }}
-          style={{ width: 'auto' }}
-        />
+        <DatePicker value={day} onChange={setDay} />
       </div>
 
       <div className="totals">

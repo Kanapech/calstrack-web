@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { ActivityEditor } from '../components/ActivityEditor';
+import { DatePicker } from '../components/DatePicker';
 import { Banner } from '../components/ui';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
 import { activityBurned } from '../lib/totals';
@@ -93,14 +94,7 @@ export function ActivitiesPage() {
             </button>
           ) : null}
         </div>
-        <input
-          type="date"
-          value={day}
-          onChange={(e) => {
-            if (e.target.value) setDay(e.target.value);
-          }}
-          style={{ width: 'auto' }}
-        />
+        <DatePicker value={day} onChange={setDay} />
       </div>
 
       <div className="totals">
