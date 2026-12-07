@@ -4,7 +4,7 @@ import { useRecords } from '../state/useRecords';
 import { IntakeEditor } from '../components/IntakeEditor';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
-import { dayLabel, fmtKcal, fmtNum } from '../lib/format';
+import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
 import { activityBurned, intakeTotals, sumTotals } from '../lib/totals';
 import {
   INTAKE_TYPES,
@@ -18,12 +18,6 @@ import {
 interface EditorState {
   type: IntakeType;
   existing: IntakePayload | null;
-}
-
-function shiftDay(day: string, delta: number): string {
-  const [y, m, d] = day.split('-').map(Number);
-  const dt = new Date(y, m - 1, d + delta);
-  return localDayKey(dt);
 }
 
 function sectionLabel(type: IntakeType): string {
@@ -106,7 +100,7 @@ export function DiaryPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             className="btn btn-sm"
-            onClick={() => setDay(shiftDay(day, -1))}
+            onClick={() => setDay(shiftDayKey(day, -1))}
             title="Previous day"
           >
             ‹
@@ -116,7 +110,7 @@ export function DiaryPage() {
           </h2>
           <button
             className="btn btn-sm"
-            onClick={() => setDay(shiftDay(day, 1))}
+            onClick={() => setDay(shiftDayKey(day, 1))}
             title="Next day"
           >
             ›

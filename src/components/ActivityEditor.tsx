@@ -24,9 +24,12 @@ import {
  */
 export function ActivityEditor({
   initial,
+  initialDay,
   onClose,
 }: {
   initial: ActivityPayload | null;
+  /** Day currently in view; new entries default to it. */
+  initialDay?: string;
   onClose: () => void;
 }) {
   const { push } = useStore();
@@ -39,7 +42,9 @@ export function ActivityEditor({
     return s && s !== 'custom' ? s : '';
   });
   const [date, setDate] = useState(
-    initial ? initial.date.slice(0, 10) : localDayKey(new Date()),
+    initial
+      ? initial.date.slice(0, 10)
+      : (initialDay ?? localDayKey(new Date())),
   );
   const [kcalStr, setKcalStr] = useState(
     initial ? String(initial.userKcal ?? initial.burnedKcal) : '',

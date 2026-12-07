@@ -31,6 +31,12 @@ export function dayLabel(dayKey: string): string {
   });
 }
 
+/** yyyy-MM-dd key shifted by whole days (negative deltas go back). */
+export function shiftDayKey(dayKey: string, delta: number): string {
+  const [y, m, d] = dayKey.split('-').map(Number);
+  return localDayKey(new Date(y, m - 1, d + delta));
+}
+
 /** Tolerant number parsing: empty/invalid → null, comma decimals allowed. */
 export function parseNumInput(s: string): number | null {
   const cleaned = s.trim().replace(',', '.');
