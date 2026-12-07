@@ -33,6 +33,13 @@ profile under Settings → Data → Cloud sync.
   RLS policies filter the stream to your own rows. The phone still syncs on
   demand (**Sync now**) and at app start — the header shows a **Live** /
   **Offline** badge for the websocket, and **Refresh** is the fallback.
+- **Food search**: the meal picker searches your logged foods, the Supabase
+  food databases (the same `search_food_summary` RPC the phone app uses —
+  a project without that backend simply shows no results there), and Open
+  Food Facts, with product images. Typing a product barcode looks the
+  product up directly, like the phone's scanner. Results are logged in base
+  units (g/ml); portion pickers and full product hydration stay on the
+  phone.
 
 ## Setup
 
@@ -58,9 +65,10 @@ npm run lint      # oxlint
 
 ## Known limitations (v1)
 
-- **No food database.** The meal picker can only offer foods you have already
-  logged or cooked, plus custom foods you type in by hand. Searching
-  Open Food Facts from the web is not supported.
+- **Remote search is read-only.** The picker searches the Supabase food
+  databases and Open Food Facts, but offers no portion dropdowns, no
+  per-product hydration, and no food-detail page — amounts are entered in
+  base units (g/ml), and everything past that stays on the phone.
 - **Amounts are base units.** Intake amounts are entered in g/ml, matching
   how the app stores them; the app's oz/serving conversions happen on the
   phone.

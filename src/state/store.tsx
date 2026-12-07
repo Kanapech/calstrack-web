@@ -30,6 +30,9 @@ interface StoreValue {
   status: StoreStatus;
   error: string | null;
   userEmail: string | null;
+  /** The signed-in project's client, or null while signed out. Remote food
+   * search calls RPCs through it, like the phone app does. */
+  client: SupabaseClient | null;
   /** Live rows only — tombstones are stripped on the way in. */
   rows: SyncRow[];
   lastSyncedAt: Date | null;
@@ -243,6 +246,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       status,
       error,
       userEmail: credentials?.email ?? null,
+      client,
       rows,
       lastSyncedAt,
       live,
@@ -252,7 +256,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       push,
       remove,
     }),
-    [status, error, credentials, rows, lastSyncedAt, live, signIn, signOut, refresh, push, remove],
+    [status, error, credentials, client, rows, lastSyncedAt, live, signIn, signOut, refresh, push, remove],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -11,10 +11,11 @@ function nutrientScore(meal: Meal): number {
 
 /**
  * Every distinct meal snapshot seen across intakes and recipe ingredients,
- * sorted by display name. This is the web app's food database: it has no
- * search backend of its own, so the picker can only offer foods the user
- * has already logged or cooked. When two snapshots share a key, the one
- * carrying more nutrient data wins.
+ * sorted by display name. These are the user's own foods — the picker's
+ * "Your foods" section, searched locally; remote sources (the Supabase food
+ * databases and Open Food Facts, see lib/foodSearch.ts) are searched
+ * alongside them. When two snapshots share a key, the one carrying more
+ * nutrient data wins.
  */
 export function collectKnownMeals(meals: Iterable<Meal>): Meal[] {
   const byKey = new Map<string, Meal>();
@@ -74,6 +75,10 @@ export function manualMeal(input: ManualMealInput): Meal {
     detailed: null,
     backendSource: null,
     machineTranslatedName: null,
-    dataVersion: null,
+    // The app stamps every meal it writes with the current data version
+    // (MealDBO.currentDataVersion = 1): micronutrients in app units. Custom
+    // rows are never rewritten by the phone's OFF-micronutrient repair, but
+    // stamping keeps web-created rows consistent with app-created ones.
+    dataVersion: 1,
   };
 }
