@@ -5,6 +5,7 @@ import { Banner, Spinner } from './components/ui';
 import { DiaryPage } from './pages/DiaryPage';
 import { ActivitiesPage } from './pages/ActivitiesPage';
 import { WeightPage } from './pages/WeightPage';
+import { RecipesPage } from './pages/RecipesPage';
 
 type TabId = 'diary' | 'activities' | 'weight' | 'recipes';
 
@@ -86,6 +87,8 @@ function ConnectedShell({
           <ActivitiesPage />
         ) : tab === 'weight' ? (
           <WeightPage />
+        ) : tab === 'recipes' ? (
+          <RecipesPage />
         ) : (
           <NotBuiltYet label={TABS.find((t) => t.id === tab)?.label ?? ''} />
         )}
