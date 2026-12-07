@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StoreProvider, useStore } from './state/store';
 import { LoginView } from './components/LoginView';
 import { Banner, Spinner, ThemeToggle } from './components/ui';
+import { AccentPicker } from './components/AccentPicker';
 import { FlameIcon } from './components/icons';
 import { DiaryPage } from './pages/DiaryPage';
 import { ActivitiesPage } from './pages/ActivitiesPage';
@@ -65,6 +66,7 @@ function ConnectedShell({
               <span>Synced {lastSyncedAt.toLocaleTimeString()}</span>
             ) : null}
             <ThemeToggle />
+            <AccentPicker />
             <button
               className="btn btn-sm"
               onClick={() => void refresh()}

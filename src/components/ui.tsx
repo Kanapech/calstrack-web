@@ -70,15 +70,15 @@ export function Spinner() {
   return <div className="spinner" />;
 }
 
-/** Light/dark switch; `floating` pins it to the corner (login screen). */
-export function ThemeToggle({ floating = false }: { floating?: boolean }) {
+/** Light/dark switch; shown in the topbar and the login corner cluster. */
+export function ThemeToggle() {
   const { theme, toggle } = useTheme();
   const next = theme === 'dark' ? 'light' : 'dark';
   const label = `Switch to ${next} mode`;
   return (
     <button
       type="button"
-      className={`btn btn-sm btn-icon${floating ? ' theme-toggle-float' : ''}`}
+      className="btn btn-sm btn-icon"
       onClick={toggle}
       title={label}
       aria-label={label}

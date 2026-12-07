@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { DEFAULT_SUPABASE_ANON_KEY, DEFAULT_SUPABASE_URL } from '../lib/config';
 import { loadCredentials } from '../lib/supabaseClient';
 import { Banner, Field, ThemeToggle } from './ui';
+import { AccentPicker } from './AccentPicker';
 import { FlameIcon } from './icons';
 
 /**
@@ -32,7 +33,10 @@ export function LoginView() {
 
   return (
     <div className="center-page">
-      <ThemeToggle floating />
+      <div className="corner-controls">
+        <ThemeToggle />
+        <AccentPicker />
+      </div>
       <div className="card login-card">
         <div className="login-brand">
           <span className="brand-mark">

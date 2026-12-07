@@ -5,32 +5,34 @@
 :root {
   color-scheme: light;
 
-  --bg: #f4f6f8;
+  /* Warm neutrals from the app's AppPalette.light — the accent variables are
+     (re)derived in JS from the user's accent choice; these are fallbacks. */
+  --bg: #f7f4ef;
   --surface: #ffffff;
-  --surface-2: #eef1f4;
-  --border: #e2e7ec;
-  --border-strong: #ccd4dc;
-  --text: #1b2434;
-  --muted: #5c6a80;
+  --surface-2: #efeae1;
+  --border: #e7e1d6;
+  --border-strong: #d9d1c3;
+  --text: #2b2a27;
+  --muted: #6e685e;
 
-  --accent: #0e8a6d;
-  --accent-strong: #0a6e57;
-  --accent-hover: #0b7a60;
-  --accent-soft: #e1f3ec;
-  --accent-ring: rgba(14, 138, 109, 0.22);
+  --accent: #0e7a4d;
+  --accent-strong: #0e7a4d;
+  --accent-hover: #0d7047;
+  --accent-soft: #e0eee8;
+  --accent-ring: rgba(14, 122, 77, 0.22);
   --on-accent: #ffffff;
 
-  --danger: #c2402a;
-  --danger-soft: #fceae6;
+  --danger: #c4453a;
+  --danger-soft: #fbeae7;
   --warn: #8a6414;
-  --warn-border: #e6c37a;
-  --warn-soft: #fdf3dd;
+  --warn-border: #e0c98f;
+  --warn-soft: #faf3e1;
 
   --radius: 12px;
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
-  --shadow-md: 0 2px 10px rgba(16, 24, 40, 0.08);
-  --shadow-lg: 0 12px 40px rgba(16, 24, 40, 0.18);
-  --scrim: rgba(15, 23, 32, 0.45);
+  --shadow-sm: 0 1px 2px rgba(64, 58, 46, 0.08);
+  --shadow-md: 0 2px 10px rgba(64, 58, 46, 0.1);
+  --shadow-lg: 0 12px 40px rgba(64, 58, 46, 0.24);
+  --scrim: rgba(43, 42, 39, 0.45);
 
   --topbar-bg: rgba(255, 255, 255, 0.85);
 
@@ -46,33 +48,34 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #0d1117;
-  --surface: #161c24;
-  --surface-2: #1e2733;
-  --border: #2a3340;
-  --border-strong: #3d4a5a;
-  --text: #e7ebf0;
-  --muted: #94a0b0;
+  /* AppPalette.dark */
+  --bg: #1b1a18;
+  --surface: #252320;
+  --surface-2: #302d28;
+  --border: #38352f;
+  --border-strong: #4a463e;
+  --text: #ece8e1;
+  --muted: #a39e94;
 
-  --accent: #34c39d;
-  --accent-strong: #5ad9b6;
+  --accent: #34d08a;
+  --accent-strong: #34d08a;
   --accent-hover: #45d3ac;
-  --accent-soft: rgba(52, 195, 157, 0.14);
-  --accent-ring: rgba(52, 195, 157, 0.28);
-  --on-accent: #06281f;
+  --accent-soft: #284233;
+  --accent-ring: rgba(52, 208, 138, 0.3);
+  --on-accent: #06281a;
 
-  --danger: #e5705a;
-  --danger-soft: rgba(229, 112, 90, 0.13);
+  --danger: #ffb4ab;
+  --danger-soft: rgba(255, 180, 171, 0.12);
   --warn: #d9a94e;
   --warn-border: rgba(217, 169, 78, 0.45);
   --warn-soft: rgba(217, 169, 78, 0.12);
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.6);
-  --scrim: rgba(4, 8, 12, 0.62);
+  --scrim: rgba(10, 9, 8, 0.62);
 
-  --topbar-bg: rgba(22, 28, 36, 0.85);
+  --topbar-bg: rgba(37, 35, 32, 0.85);
 }
 
 * {
@@ -612,6 +615,37 @@ h3 {
   margin-top: 18px;
 }
 
+/* ------------------------------------------------------ accent picker -- */
+
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 10px;
+}
+
+.swatch {
+  aspect-ratio: 1;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.15s ease;
+}
+
+.swatch:hover {
+  transform: scale(1.07);
+}
+
+.swatch.selected {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--text);
+}
+
 /* --------------------------------------------------------------- states -- */
 
 .empty {
@@ -694,11 +728,14 @@ h3 {
   margin: 0 0 18px;
 }
 
-.theme-toggle-float {
+/* Fixed cluster of appearance controls (login screen). */
+.corner-controls {
   position: fixed;
   top: 14px;
   right: 14px;
   z-index: 10;
+  display: flex;
+  gap: 8px;
 }
 
 .muted {

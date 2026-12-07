@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { applyAccent } from './accent';
 
 export type Theme = 'light' | 'dark';
 
@@ -29,9 +30,12 @@ export function currentTheme(): Theme {
 
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
+  // The accent's soft/strong/hover variants depend on the mode's surface, so
+  // they are re-derived here (see lib/accent.ts).
+  applyAccent();
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', theme === 'dark' ? '#0d1117' : '#f4f6f8');
+    meta.setAttribute('content', theme === 'dark' ? '#1B1A18' : '#F7F4EF');
   }
 }
 
