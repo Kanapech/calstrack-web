@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { MealPicker, MealSummary } from './MealPicker';
 import { DatePicker } from './DatePicker';
 import { TimePicker } from './TimePicker';
+import { useConfirm } from './ConfirmDialog';
 import { Banner, Field, Modal } from './ui';
 import { manualMeal } from '../lib/meals';
 import { parseNumInput } from '../lib/format';
@@ -71,6 +72,7 @@ export function IntakeEditor({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   // Manual (custom-food) form state.
   const [mName, setMName] = useState('');
@@ -120,13 +122,11 @@ export function IntakeEditor({
 
   async function deleteExisting() {
     if (!initial) return;
-    if (
-      !window.confirm(
-        'Delete this entry? The phone removes it on its next sync.',
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm(
+      'Delete this entry?',
+      'The phone removes it on its next sync.',
+    );
+    if (!ok) return;
     setBusy(true);
     setError(null);
     try {
@@ -162,6 +162,7 @@ export function IntakeEditor({
 
   return (
     <Modal title={initial ? 'Edit intake' : 'Add intake'} onClose={onClose}>
+      {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
 
       {meal ? (

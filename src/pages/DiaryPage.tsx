@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { IntakeEditor } from '../components/IntakeEditor';
 import { DatePicker } from '../components/DatePicker';
+import { useConfirm } from '../components/ConfirmDialog';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
@@ -31,6 +32,7 @@ export function DiaryPage() {
   const [day, setDay] = useState(() => localDayKey(new Date()));
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const today = localDayKey(new Date());
 
@@ -78,13 +80,11 @@ export function DiaryPage() {
   }, [dayIntakes]);
 
   async function onDelete(intake: IntakePayload) {
-    if (
-      !window.confirm(
-        `Delete "${mealName(intake.meal)}"? The phone removes it on its next sync.`,
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm(
+      `Delete "${mealName(intake.meal)}"?`,
+      'The phone removes it on its next sync.',
+    );
+    if (!ok) return;
     setError(null);
     try {
       await remove('intake', intake.id, intake);
@@ -95,6 +95,7 @@ export function DiaryPage() {
 
   return (
     <>
+      {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
 
       <div className="page-head">

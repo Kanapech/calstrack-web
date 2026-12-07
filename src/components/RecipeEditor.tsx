@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { MealPicker } from './MealPicker';
+import { useConfirm } from './ConfirmDialog';
 import { Banner, Field, Modal } from './ui';
 import { manualMeal } from '../lib/meals';
 import { parseNumInput, fmtKcal, fmtNum } from '../lib/format';
@@ -89,6 +90,7 @@ export function RecipeEditor({
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   // Gram equivalent per draft row, null when the unit cannot convert.
   const grams = useMemo(
@@ -234,13 +236,11 @@ export function RecipeEditor({
 
   async function deleteExisting() {
     if (!initial) return;
-    if (
-      !window.confirm(
-        `Delete "${initial.name}"? The phone removes it on its next sync.`,
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm(
+      `Delete "${initial.name}"?`,
+      'The phone removes it on its next sync.',
+    );
+    if (!ok) return;
     setBusy(true);
     setError(null);
     try {
@@ -264,6 +264,7 @@ export function RecipeEditor({
       title={initial ? 'Edit recipe' : 'New recipe'}
       onClose={onClose}
     >
+      {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
 
       <Field label="Name">

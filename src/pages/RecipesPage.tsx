@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { RecipeEditor } from '../components/RecipeEditor';
+import { useConfirm } from '../components/ConfirmDialog';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { fmtKcal, fmtNum } from '../lib/format';
@@ -115,6 +116,7 @@ export function RecipesPage() {
   } | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const knownMeals = useMemo(
     () =>
@@ -133,13 +135,11 @@ export function RecipesPage() {
   );
 
   async function onDelete(recipe: RecipePayload) {
-    if (
-      !window.confirm(
-        `Delete "${recipe.name}"? The phone removes it on its next sync.`,
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm(
+      `Delete "${recipe.name}"?`,
+      'The phone removes it on its next sync.',
+    );
+    if (!ok) return;
     setError(null);
     try {
       await remove('recipe', recipe.id, recipe);
@@ -150,6 +150,7 @@ export function RecipesPage() {
 
   return (
     <>
+      {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
 
       <div className="page-head">

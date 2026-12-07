@@ -616,6 +616,10 @@ h3 {
   margin-top: 18px;
 }
 
+.confirm-message {
+  margin: 0;
+}
+
 /* ------------------------------------------------------- date picker -- */
 
 .date-picker {

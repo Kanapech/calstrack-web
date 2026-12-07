@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { WeightEditor } from '../components/WeightEditor';
+import { useConfirm } from '../components/ConfirmDialog';
 import { Banner } from '../components/ui';
 import { dayLabel, fmtNum } from '../lib/format';
 import { payloadDay } from '../lib/protocol';
@@ -91,6 +92,7 @@ export function WeightPage() {
     existing: WeightRecord | null;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const newestFirst = useMemo(
     () => [...weights].sort((a, b) => byDay(b, a)),
@@ -108,13 +110,11 @@ export function WeightPage() {
   }, [weights]);
 
   async function onDelete(w: WeightRecord) {
-    if (
-      !window.confirm(
-        `Delete the ${payloadDay(w.payload.date)} entry? The phone removes it on its next sync.`,
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm(
+      `Delete the ${payloadDay(w.payload.date)} entry?`,
+      'The phone removes it on its next sync.',
+    );
+    if (!ok) return;
     setError(null);
     try {
       await remove('weight', w.recordId, w.payload);
@@ -125,6 +125,7 @@ export function WeightPage() {
 
   return (
     <>
+      {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
 
       <div className="page-head">

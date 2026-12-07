@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { ActivityEditor } from '../components/ActivityEditor';
 import { DatePicker } from '../components/DatePicker';
+import { useConfirm } from '../components/ConfirmDialog';
 import { Banner } from '../components/ui';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
 import { activityBurned } from '../lib/totals';
@@ -27,6 +28,7 @@ export function ActivitiesPage() {
     existing: ActivityPayload | null;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const today = localDayKey(new Date());
 
@@ -50,13 +52,11 @@ export function ActivitiesPage() {
   );
 
   async function onDelete(activity: ActivityPayload) {
-    if (
-      !window.confirm(
-        `Delete "${activityLabel(activity)}"? The phone removes it on its next sync.`,
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm(
+      `Delete "${activityLabel(activity)}"?`,
+      'The phone removes it on its next sync.',
+    );
+    if (!ok) return;
     setError(null);
     try {
       await remove('activity', activity.id, activity);
@@ -67,6 +67,7 @@ export function ActivitiesPage() {
 
   return (
     <>
+      {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
 
       <div className="page-head">
