@@ -35,7 +35,7 @@ function ConnectedShell({
   tab: TabId;
   onTab: (tab: TabId) => void;
 }) {
-  const { status, error, lastSyncedAt, refresh, signOut, userEmail } =
+  const { status, error, lastSyncedAt, refresh, signOut, userEmail, live } =
     useStore();
 
   return (
@@ -44,6 +44,16 @@ function ConnectedShell({
         <div className="topbar-inner">
           <span className="brand">CalsTrack Web</span>
           <span className="topbar-status">
+            <span
+              className={`live-badge ${live ? 'on' : ''}`}
+              title={
+                live
+                  ? 'Realtime connected — changes sync live'
+                  : 'Realtime disconnected — use Refresh'
+              }
+            >
+              {live ? 'Live' : 'Offline'}
+            </span>
             {userEmail ? <span>{userEmail}</span> : null}
             {lastSyncedAt && !error ? (
               <span>Synced {lastSyncedAt.toLocaleTimeString()}</span>

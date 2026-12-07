@@ -23,6 +23,11 @@ profile under Settings → Data → Cloud sync.
 - **Records**: `intake:<id>`, `activity:<id>`, `weight:<yyyy-MM-dd>` (one
   entry per day), `recipe:<id>`. Payloads are the app's own DBO JSON shapes,
   including timestamp conventions (local time without a timezone suffix).
+- **Realtime**: the web subscribes to Supabase `postgres_changes` on
+  `sync_records`, so the page updates live whenever the phone syncs; the
+  RLS policies filter the stream to your own rows. The phone still syncs on
+  demand (**Sync now**) and at app start — the header shows a **Live** /
+  **Offline** badge for the websocket, and **Refresh** is the fallback.
 
 ## Setup
 

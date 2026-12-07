@@ -33,6 +33,8 @@ interface StoreValue {
   /** Live rows only — tombstones are stripped on the way in. */
   rows: SyncRow[];
   lastSyncedAt: Date | null;
+  /** True while the realtime channel is subscribed. */
+  live: boolean;
   signIn(
     url: string,
     anonKey: string,
@@ -72,6 +74,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [client, setClient] = useState<SupabaseClient | null>(null);
   const [rows, setRows] = useState<SyncRow[]>([]);
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+  const [live, setLive] = useState(false);
   const bootRef = useRef(false);
 
   const load = useCallback(async (c: SupabaseClient, background = false) => {
@@ -109,6 +112,52 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       void load(c);
     });
   }, [load]);
+
+  // Realtime: fold server-side changes into the local row map as they
+  // arrive, so the page stays live without a manual refresh. RLS filters
+  // the stream to the signed-in owner's rows; events for our own writes
+  // simply re-apply the same row, which is idempotent.
+  useEffect(() => {
+    if (!client) return;
+    const channel = client
+      .channel('sync-records-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'sync_records' },
+        (msg) => {
+          const rec = (msg.eventType === 'DELETE' ? msg.old : msg.new) as
+            | Partial<SyncRow>
+            | null
+            | undefined;
+          const key = rec?.record_key;
+          if (!key) return;
+          setRows((prev) => {
+            const without = prev.filter((r) => r.record_key !== key);
+            // Tombstones are UPDATEs with deleted_at set, not row deletes —
+            // both shapes drop the row from the live view.
+            if (msg.eventType === 'DELETE' || rec.deleted_at != null) {
+              return without;
+            }
+            return [
+              ...without,
+              {
+                record_key: key,
+                payload: rec.payload,
+                updated_at: rec.updated_at ?? new Date().toISOString(),
+                deleted_at: rec.deleted_at ?? null,
+              },
+            ];
+          });
+        },
+      )
+      .subscribe((channelStatus) => {
+        setLive(channelStatus === 'SUBSCRIBED');
+      });
+    return () => {
+      setLive(false);
+      void client.removeChannel(channel);
+    };
+  }, [client]);
 
   const signIn = useCallback(
     async (
@@ -196,13 +245,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       userEmail: credentials?.email ?? null,
       rows,
       lastSyncedAt,
+      live,
       signIn,
       signOut,
       refresh,
       push,
       remove,
     }),
-    [status, error, credentials, rows, lastSyncedAt, signIn, signOut, refresh, push, remove],
+    [status, error, credentials, rows, lastSyncedAt, live, signIn, signOut, refresh, push, remove],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
