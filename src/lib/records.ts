@@ -23,10 +23,21 @@ import {
   type WeightPayload,
 } from './protocol';
 
+export interface WeightRecord {
+  /**
+   * The id half of the record key — for weights this is the yyyy-MM-dd the
+   * app checks the payload's date against. Kept separately from the payload
+   * so edits and deletes always target the real key, even if a row was
+   * hand-edited into an inconsistent state.
+   */
+  recordId: string;
+  payload: WeightPayload;
+}
+
 export interface DecodedRecords {
   intakes: IntakePayload[];
   activities: ActivityPayload[];
-  weights: WeightPayload[];
+  weights: WeightRecord[];
   recipes: RecipePayload[];
 }
 
@@ -187,9 +198,12 @@ export function decodeRows(rows: SyncRow[]): DecodedRecords {
         const weightKg = num(p.weightKg);
         if (!date || weightKg === null) continue;
         out.weights.push({
-          date,
-          weightKg,
-          note: str(p.note),
+          recordId: parsed.id,
+          payload: {
+            date,
+            weightKg,
+            note: str(p.note),
+          },
         });
         break;
       }
