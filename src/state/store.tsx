@@ -74,9 +74,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
   const bootRef = useRef(false);
 
-  const load = useCallback(async (c: SupabaseClient) => {
-    setStatus('loading');
+  const load = useCallback(async (c: SupabaseClient, background = false) => {
     setError(null);
+    if (!background) setStatus('loading');
     try {
       const fetched = await fetchAllRecords(c);
       setRows(fetched.filter((r) => r.deleted_at == null));
@@ -84,7 +84,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setStatus('ready');
     } catch (e) {
       setError(messageOf(e));
-      setStatus('error');
+      // A failed background refresh keeps the page up with the stale rows
+      // and the error banner; only a failed first load blocks the app.
+      setStatus((prev) => (background && prev === 'ready' ? 'ready' : 'error'));
     }
   }, []);
 
@@ -156,7 +158,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!client) return;
-    await load(client);
+    await load(client, true);
   }, [client, load]);
 
   const push = useCallback(

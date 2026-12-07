@@ -1,27 +1,39 @@
-import { useMemo } from 'react';
+import { useState } from 'react';
 import { StoreProvider, useStore } from './state/store';
 import { LoginView } from './components/LoginView';
 import { Banner, Spinner } from './components/ui';
-import { ENTITY_KINDS, parseRecordKey } from './lib/protocol';
+import { DiaryPage } from './pages/DiaryPage';
 
-/**
- * Standalone "connected" view for this increment: proves the credentials,
- * the RLS policies and the table all work by listing what is in the sync
- * vault. The diary/activities/weight/recipes pages replace it next.
- */
-function ConnectedSummary() {
-  const { rows, lastSyncedAt, error, refresh, signOut, userEmail } =
+type TabId = 'diary' | 'activities' | 'weight' | 'recipes';
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'diary', label: 'Diary' },
+  { id: 'activities', label: 'Activities' },
+  { id: 'weight', label: 'Weight' },
+  { id: 'recipes', label: 'Recipes' },
+];
+
+function NotBuiltYet({ label }: { label: string }) {
+  return (
+    <div className="card">
+      <h3>{label}</h3>
+      <p className="muted small" style={{ marginBottom: 0 }}>
+        This page lands in the next increment — sign-in and the diary are
+        live already.
+      </p>
+    </div>
+  );
+}
+
+function ConnectedShell({
+  tab,
+  onTab,
+}: {
+  tab: TabId;
+  onTab: (tab: TabId) => void;
+}) {
+  const { status, error, lastSyncedAt, refresh, signOut, userEmail } =
     useStore();
-
-  const counts = useMemo(() => {
-    const c: Record<string, number> = {};
-    for (const kind of ENTITY_KINDS) c[kind] = 0;
-    for (const row of rows) {
-      const kind = parseRecordKey(row.record_key)?.kind;
-      if (kind) c[kind] += 1;
-    }
-    return c;
-  }, [rows]);
 
   return (
     <div className="shell">
@@ -29,23 +41,35 @@ function ConnectedSummary() {
         <div className="topbar-inner">
           <span className="brand">CalsTrack Web</span>
           <span className="topbar-status">
-            {lastSyncedAt ? (
+            {userEmail ? <span>{userEmail}</span> : null}
+            {lastSyncedAt && !error ? (
               <span>Synced {lastSyncedAt.toLocaleTimeString()}</span>
             ) : null}
             <button
               className="btn btn-sm"
               onClick={() => void refresh()}
-              title="Pull all records again"
+              disabled={status === 'loading'}
             >
-              Refresh
+              {status === 'loading' ? 'Syncing…' : 'Refresh'}
             </button>
             <button className="btn btn-sm btn-ghost" onClick={signOut}>
               Sign out
             </button>
           </span>
         </div>
+        <nav className="tabs">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              className={`tab ${tab === t.id ? 'active' : ''}`}
+              onClick={() => onTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
       </header>
-      <main className="page" style={{ maxWidth: 560 }}>
+      <main className="page">
         {error ? (
           <Banner kind="error">
             {error}{' '}
@@ -54,22 +78,11 @@ function ConnectedSummary() {
             </button>
           </Banner>
         ) : null}
-        <div className="card">
-          <h3>Connected{userEmail ? ` as ${userEmail}` : ''}</h3>
-          <p className="muted small">Records in your sync vault:</p>
-          {ENTITY_KINDS.map((kind) => (
-            <div className="row-item" key={kind}>
-              <span className="row-main row-title" style={{ textTransform: 'capitalize' }}>
-                {kind === 'weight' ? 'weight log entries' : `${kind}s`}
-              </span>
-              <span className="row-value">{counts[kind]}</span>
-            </div>
-          ))}
-          <p className="muted small" style={{ marginBottom: 0 }}>
-            Diary, activities, weight and recipe pages land in the next
-            increments.
-          </p>
-        </div>
+        {tab === 'diary' ? (
+          <DiaryPage />
+        ) : (
+          <NotBuiltYet label={TABS.find((t) => t.id === tab)?.label ?? ''} />
+        )}
       </main>
     </div>
   );
@@ -77,6 +90,8 @@ function ConnectedSummary() {
 
 function AppInner() {
   const { status } = useStore();
+  const [tab, setTab] = useState<TabId>('diary');
+
   if (status === 'booting' || status === 'loading') {
     return (
       <div className="shell" style={{ justifyContent: 'center' }}>
@@ -85,7 +100,7 @@ function AppInner() {
     );
   }
   if (status === 'signed-out') return <LoginView />;
-  return <ConnectedSummary />;
+  return <ConnectedShell tab={tab} onTab={setTab} />;
 }
 
 export default function App() {
