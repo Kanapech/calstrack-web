@@ -1,32 +1,61 @@
-# React + TypeScript + Vite
+# CalTrack Web
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Web companion for the [CalTrack](https://github.com/simonoppowa/OpenNutriTracker)
+nutritional tracking app. View and edit meals, activities, weight logs, and
+recipes from a browser; changes sync to the phone (and vice versa) through
+your own Supabase project.
 
-Currently, two official plugins are available:
+The app-side half of this lives on the `feat/cloud-sync` branch of the app
+repository and is **disabled by default** — nothing syncs until you opt in per
+profile under Settings → Data → Cloud sync.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## How it works
 
-## React Compiler
+- **Backend**: a single `sync_records` table (record key + JSONB payload +
+  timestamps) with row-level security scoped to your user. The canonical
+  schema lives in the app repo at `supabase/sync_records.sql` — run it in the
+  SQL editor of your Supabase project.
+- **Sync model**: the app keeps a local mirror and diffs it against the
+  server on each sync; this web app reads and writes the same table
+  directly. Conflicts resolve last-write-to-server-wins (`updated_at` is set
+  server-side by the `upsert_sync_record` RPC). Deletes are tombstones, so
+  both sides agree on removals.
+- **Records**: `intake:<id>`, `activity:<id>`, `weight:<yyyy-MM-dd>` (one
+  entry per day), `recipe:<id>`. Payloads are the app's own DBO JSON shapes,
+  including timestamp conventions (local time without a timezone suffix).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Setup
 
-## Expanding the Oxlint configuration
+1. Create a Supabase project.
+2. Run `supabase/sync_records.sql` from the app repo in its SQL editor.
+3. Create a user under Authentication → Users (email + password).
+4. In the app: Settings → Data → Cloud sync, enable it, and enter the same
+   project URL, anon key, and user credentials.
+5. Here: `npm install`, then `npm run dev` and sign in with the same
+   credentials. The password is kept only for the browser session; the URL,
+   anon key, and email are remembered in localStorage.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Development
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm run dev       # Vite dev server
+npm run build     # tsc + production bundle
+npm run preview   # serve the production bundle
+npm run lint      # oxlint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Known limitations (v1)
+
+- **No food database.** The meal picker can only offer foods you have already
+  logged or cooked, plus custom foods you type in by hand. Searching
+  Open Food Facts from the web is not supported.
+- **Amounts are base units.** Intake amounts are entered in g/ml, matching
+  how the app stores them; the app's oz/serving conversions happen on the
+  phone.
+- **Recipe photos are not synced.** A recipe's photo stays on the phone; the
+  web never sees or replaces it.
+- **Day grouping** uses the calendar date of each entry's timestamp, which
+  approximates (but does not exactly follow) the app's configurable
+  day-boundary setting.
+- **Tracked days are not synced.** The app recomputes and repairs its daily
+  totals locally after each sync.
