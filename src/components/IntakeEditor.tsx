@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../state/store';
 import { MealPicker, MealSummary } from './MealPicker';
 import { DatePicker } from './DatePicker';
+import { TimePicker } from './TimePicker';
 import { Banner, Field, Modal } from './ui';
 import { manualMeal } from '../lib/meals';
 import { parseNumInput } from '../lib/format';
@@ -190,11 +191,7 @@ export function IntakeEditor({
               <DatePicker value={date} onChange={setDate} align="left" />
             </Field>
             <Field label="Time">
-              <input
-                type="time"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-              />
+              <TimePicker value={time} onChange={setTime} align="left" />
             </Field>
           </div>
           <div className="field-row-3">

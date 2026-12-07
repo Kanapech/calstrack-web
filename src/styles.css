@@ -622,7 +622,8 @@ h3 {
   position: relative;
 }
 
-/* Trigger styled like a form input (inside Field) or a compact control. */
+/* Trigger styled like a form input (inside Field) or a compact control.
+   Shared by DatePicker and TimePicker. */
 .date-input {
   font: inherit;
   color: var(--text);
@@ -763,6 +764,96 @@ h3 {
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 700;
+}
+
+/* -------------------------------------------------------- time picker -- */
+
+.time-picker {
+  position: relative;
+}
+
+/* Narrow popover for the hour/minute columns. */
+.date-popover.time-pop {
+  width: auto;
+}
+
+.time-col-heads {
+  display: flex;
+  gap: 6px;
+  padding: 0 2px;
+  margin-bottom: 4px;
+}
+
+.time-col-heads span {
+  width: 64px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.time-cols {
+  display: flex;
+  gap: 6px;
+}
+
+.time-col {
+  width: 64px;
+  max-height: 208px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+  scrollbar-width: thin;
+}
+
+.time-cell {
+  border: none;
+  background: none;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  padding: 6px 0;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.time-cell:hover {
+  background: var(--surface-2);
+}
+
+.time-cell.selected,
+.time-cell.selected:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.time-now {
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--accent-strong);
+  border-radius: 8px;
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.time-now:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-ring);
 }
 
 /* ------------------------------------------------------ accent picker -- */
