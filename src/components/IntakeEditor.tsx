@@ -7,6 +7,7 @@ import { parseNumInput } from '../lib/format';
 import {
   INTAKE_TYPES,
   localDayKey,
+  newRecordId,
   toLocalIso,
   type IntakePayload,
   type IntakeType,
@@ -15,20 +16,6 @@ import {
 
 /** The app stores amounts in base units; these are the only labels offered. */
 const BASE_UNITS = ['g', 'ml', 'g/ml'] as const;
-
-function randomId(): string {
-  if (
-    typeof crypto !== 'undefined' &&
-    typeof crypto.randomUUID === 'function'
-  ) {
-    return crypto.randomUUID();
-  }
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
 
 function nowTime(): string {
   const d = new Date();
@@ -110,7 +97,7 @@ export function IntakeEditor({
       return;
     }
     const payload: IntakePayload = {
-      id: initial?.id ?? randomId(),
+      id: initial?.id ?? newRecordId(),
       unit,
       amount,
       type,

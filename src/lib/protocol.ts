@@ -197,6 +197,25 @@ export function recordKey(kind: EntityKind, id: string): string {
   return `${kind}:${id}`;
 }
 
+/**
+ * Fresh record id, UUID v4 shape — the same id space the app's
+ * IdGenerator produces. Only ever used for records this app creates;
+ * edits keep the id of the record they came from.
+ */
+export function newRecordId(): string {
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.randomUUID === 'function'
+  ) {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 /** Splits a server record_key; null for kinds this build does not know. */
 export function parseRecordKey(
   key: string,
@@ -255,4 +274,18 @@ export function normalizeNutriments(raw: unknown): MealNutriments {
 /** Display name for a meal snapshot; the app falls back the same way. */
 export function mealName(meal: Meal): string {
   return meal.name?.trim() || meal.brands?.trim() || 'Unnamed food';
+}
+
+/**
+ * Display name for an activity. Compendium rows carry their human name in
+ * `specificActivity`; Custom (99999) entries carry the user's label there,
+ * or the sentinel 'custom' when logged without one.
+ */
+export function activityLabel(activity: ActivityPayload): string {
+  const pa = activity.physicalActivityDBO;
+  const name = pa.specificActivity?.trim();
+  if (pa.code === CUSTOM_ACTIVITY_CODE) {
+    return name && name !== 'custom' ? name : 'Custom activity';
+  }
+  return name || `Activity ${pa.code}`;
 }

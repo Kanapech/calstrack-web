@@ -3,6 +3,7 @@ import { StoreProvider, useStore } from './state/store';
 import { LoginView } from './components/LoginView';
 import { Banner, Spinner } from './components/ui';
 import { DiaryPage } from './pages/DiaryPage';
+import { ActivitiesPage } from './pages/ActivitiesPage';
 
 type TabId = 'diary' | 'activities' | 'weight' | 'recipes';
 
@@ -80,6 +81,8 @@ function ConnectedShell({
         ) : null}
         {tab === 'diary' ? (
           <DiaryPage />
+        ) : tab === 'activities' ? (
+          <ActivitiesPage />
         ) : (
           <NotBuiltYet label={TABS.find((t) => t.id === tab)?.label ?? ''} />
         )}
