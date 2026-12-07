@@ -5,9 +5,10 @@ nutritional tracking app. View and edit meals, activities, weight logs, and
 recipes from a browser; changes sync to the phone (and vice versa) through
 your own Supabase project.
 
-**Live**: https://kanapech.github.io/calstrack-web/ — sign in with the same
-Supabase credentials you use in the app (Settings → Data → Cloud sync).
-Every push to `main` redeploys automatically via `.github/workflows/deploy.yml`.
+**Live**: https://kanapech.github.io/calstrack-web/ — sign in with your
+account's email and password; the Supabase project (URL + anon key) is
+pre-filled from `src/lib/config.ts`. Every push to `main` redeploys
+automatically via `.github/workflows/deploy.yml`.
 
 The app-side half of this lives on the `feat/cloud-sync` branch of the app
 repository and is **disabled by default** — nothing syncs until you opt in per
@@ -40,9 +41,11 @@ profile under Settings → Data → Cloud sync.
 3. Create a user under Authentication → Users (email + password).
 4. In the app: Settings → Data → Cloud sync, enable it, and enter the same
    project URL, anon key, and user credentials.
-5. Here: `npm install`, then `npm run dev` and sign in with the same
-   credentials. The password is kept only for the browser session; the URL,
-   anon key, and email are remembered in localStorage.
+5. Here: `npm install`, then `npm run dev`. The project URL and anon key are
+   pre-filled from `src/lib/config.ts` (public by design — RLS guards the
+   data); you only type email + password. The password is kept only for the
+   browser session; the URL, anon key, and email are remembered in
+   localStorage.
 
 ## Development
 

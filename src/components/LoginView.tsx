@@ -1,18 +1,22 @@
 import { useState, type FormEvent } from 'react';
 import { useStore } from '../state/store';
+import { DEFAULT_SUPABASE_ANON_KEY, DEFAULT_SUPABASE_URL } from '../lib/config';
 import { loadCredentials } from '../lib/supabaseClient';
 import { Banner, Field } from './ui';
 
 /**
  * Sign-in form. The project URL, anon key and email may already be filled
- * from a previous visit; the password is always typed fresh (it is never
- * stored — supabase-js keeps its own refresh token instead).
+ * from a previous visit, or pre-filled with the deployment's baked-in
+ * defaults; the password is always typed fresh (it is never stored —
+ * supabase-js keeps its own refresh token instead).
  */
 export function LoginView() {
   const { signIn, error } = useStore();
   const saved = loadCredentials();
-  const [url, setUrl] = useState(saved?.url ?? '');
-  const [anonKey, setAnonKey] = useState(saved?.anonKey ?? '');
+  const [url, setUrl] = useState(saved?.url ?? DEFAULT_SUPABASE_URL);
+  const [anonKey, setAnonKey] = useState(
+    saved?.anonKey ?? DEFAULT_SUPABASE_ANON_KEY,
+  );
   const [email, setEmail] = useState(saved?.email ?? '');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -30,7 +34,8 @@ export function LoginView() {
       <div className="card">
         <h2 style={{ marginBottom: 4 }}>CalsTrack Web</h2>
         <p className="muted small" style={{ marginTop: 0 }}>
-          Sign in with the Supabase project your CalsTrack app syncs to.
+          Sign in with your CalsTrack account. The project is pre-filled —
+          you only need email and password.
         </p>
         {error ? <Banner kind="error">{error}</Banner> : null}
         <form onSubmit={(e) => void onSubmit(e)}>
