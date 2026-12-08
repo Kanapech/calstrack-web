@@ -6,7 +6,7 @@ import { CopyMealsModal } from '../components/CopyMealsModal';
 import { NutritionModal } from '../components/NutritionModal';
 import { DatePicker } from '../components/DatePicker';
 import { useConfirm } from '../components/ConfirmDialog';
-import { ChevronDownIcon, CloseIcon, CopyIcon, InfoIcon, PencilIcon, PlusIcon } from '../components/icons';
+import { ChevronDownIcon, CloseIcon, CopyIcon, InfoIcon, PencilIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
@@ -28,8 +28,8 @@ interface EditorState {
   type: IntakeType;
   existing: IntakePayload | null;
   /** The meal's current intakes when adding — the editor prefills them, so
-   * the round + opens a meal editor that shows what's already logged instead
-   * of a blank add form. */
+   * the round pencil opens a meal editor that shows what's already logged
+   * instead of a blank add form. */
   mealIntakes?: IntakePayload[];
 }
 
@@ -298,7 +298,7 @@ export function DiaryPage() {
           <div className="section-title">
             {/* The meal's name folds its rows away under this toggle — the
                 editors' disclosure pattern at diary scale. The heading's
-                right side (running totals, ⓘ, + Add) stays put as siblings,
+                right side (running totals, ⓘ, pencil) stays put as siblings,
                 so the fold never hides the meal's numbers or its actions.
                 Every section folds, empty ones too: their "nothing logged"
                 card hides the same way, keeping a long day short. */}
@@ -369,7 +369,7 @@ export function DiaryPage() {
                   </button>
                 </>
               ) : null}
-              {/* The round, palette-colored + — the meal's add action. It
+              {/* The round, palette-colored pencil — the meal's edit action. It
                   opens the meal editor prefilled with this meal's current
                   intakes, and unfolds the section so the rows stay in view. */}
               <button
@@ -383,10 +383,10 @@ export function DiaryPage() {
                     mealIntakes: byType[type],
                   });
                 }}
-                title={`Add to ${sectionLabel(type)}`}
-                aria-label={`Add to ${sectionLabel(type)}`}
+                title={`Edit ${sectionLabel(type)}`}
+                aria-label={`Edit ${sectionLabel(type)}`}
               >
-                <PlusIcon width={16} height={16} />
+                <PencilIcon width={15} height={15} />
               </button>
             </div>
           </div>

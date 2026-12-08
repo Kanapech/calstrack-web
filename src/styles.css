@@ -416,8 +416,8 @@ h3 {
   padding: 6px 8px;
 }
 
-/* The diary meal's round + — a filled accent disc carrying the meal's add
-   action. It opens the meal editor prefilled with the meal's current
+/* The diary meal's round pencil — a filled accent disc carrying the meal's
+   edit action. It opens the meal editor prefilled with the meal's current
    intakes, so it reads as "work on this meal", not just "append". Sized to
    sit level with the heading's totals and ⓘ beside it. */
 .btn-add-round {
