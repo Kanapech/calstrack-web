@@ -75,17 +75,35 @@ function sourceChipLabel(meal: Meal): string {
   return (backend && FOOD_SOURCE_SHORT_NAMES[backend]) || backend || 'Food database';
 }
 
-export function MealLine({ meal, chip }: { meal: Meal; chip?: string }) {
+export function MealLine({
+  meal,
+  chip,
+  amount,
+}: {
+  meal: Meal;
+  chip?: string;
+  /** The row's entered quantity in base units, when it has one — the chips
+   * then show what that quantity contains instead of the per-100 g
+   * reference. Search rows leave it unset. */
+  amount?: number | null;
+}) {
   const kcal = meal.nutriments.energyKcal100;
   // The three macros as chips — the diary rows' pattern — so they read at
   // a glance wherever the line appears. Only macros the food reports get
-  // a chip; a food with none shows just the energy line.
+  // a chip. With an entered quantity, an energy chip joins them and all
+  // values scale by the amount; without one, they are the per-100 g
+  // reference.
   const n = meal.nutriments;
+  const hasAmount = amount != null && amount > 0;
+  const scale = amount != null && amount > 0 ? amount / 100 : 1;
   const chips = [
     { macro: 'carbs', label: 'carbs', value: n.carbohydrates100 },
     { macro: 'fat', label: 'fat', value: n.fat100 },
     { macro: 'protein', label: 'protein', value: n.proteins100 },
-  ].filter((c) => c.value != null);
+  ].filter(
+    (c): c is { macro: string; label: string; value: number } =>
+      c.value != null,
+  );
   // Backend reference foods (FDC/BLS/…) ship no photos, so mirror the phone
   // app's MealItemCard fallback: a head-noun emoji placeholder in the
   // thumbnail slot. OFF products are branded and keep their photo (or
@@ -125,13 +143,20 @@ export function MealLine({ meal, chip }: { meal: Meal; chip?: string }) {
           {meal.brands ? `${meal.brands} · ` : ''}
           {kcal != null ? `${fmtKcal(kcal)} kcal/100 g` : 'no energy data'}
         </span>
-        {chips.length > 0 ? (
+        {chips.length > 0 || (hasAmount && kcal != null) ? (
           <span className="macro-chips">
+            {hasAmount && kcal != null ? (
+              <span className="macro-chip">
+                <span>
+                  <b>{fmtKcal(kcal * scale)}</b> kcal
+                </span>
+              </span>
+            ) : null}
             {chips.map((c) => (
               <span className="macro-chip" key={c.macro}>
                 <span className={`macro-dot ${c.macro}`} aria-hidden="true" />
                 <span>
-                  <b>{fmtNum(c.value)}</b> g {c.label}
+                  <b>{fmtNum(c.value * scale)}</b> g {c.label}
                 </span>
               </span>
             ))}

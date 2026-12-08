@@ -479,7 +479,12 @@ export function IntakeEditor({
                     className="picked-row"
                     key={`${mealDedupeKey(p.meal)}-${i}`}
                   >
-                    <MealLine meal={p.meal} />
+                    <MealLine
+                      meal={p.meal}
+                      // The chips follow the typed amount: per-100 g until
+                      // a valid quantity lands, then that portion's macros.
+                      amount={parseNumInput(p.amountStr)}
+                    />
                     <input
                       className="picked-amount"
                       type="number"
