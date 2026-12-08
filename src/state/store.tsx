@@ -46,9 +46,12 @@ interface StoreValue {
   ): Promise<void>;
   signOut(): void;
   refresh(): Promise<void>;
-  /** Push one record through the RPC and mirror it locally. */
+  /** Push one record through the RPC, mirroring it locally as soon as the
+   * write is asked for — the UI moves at once, and a failed RPC rolls the
+   * row back. */
   push(kind: EntityKind, id: string, payload: unknown): Promise<void>;
-  /** Push a delete as a tombstone and drop the row locally. */
+  /** Push a delete as a tombstone, dropping the row locally at once; a
+   * failed RPC brings it back. */
   remove(kind: EntityKind, id: string, payload: unknown): Promise<void>;
 }
 
@@ -79,6 +82,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
   const [live, setLive] = useState(false);
   const bootRef = useRef(false);
+  // The rows as of the last commit — what an optimistic write rolls back to
+  // if its RPC fails. Kept one commit behind on purpose: reads happen from
+  // event handlers, by which time the effect below has caught up.
+  const rowsRef = useRef<SyncRow[]>([]);
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
 
   const load = useCallback(async (c: SupabaseClient, background = false) => {
     setError(null);
@@ -217,7 +227,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (kind: EntityKind, id: string, payload: unknown) => {
       if (!client) throw new Error('Not signed in.');
       const key = recordKey(kind, id);
-      await upsertRecord(client, key, payload);
+      // Mirror the row locally first, so the UI moves the moment the write
+      // is asked for — the diary's drag-and-drop glides at once instead of
+      // waiting on the server. The RPC follows; a failure rolls the row back
+      // to where it was and rethrows for the caller to surface.
+      const prevRow = rowsRef.current.find((r) => r.record_key === key) ?? null;
       setRows((prev) => [
         ...prev.filter((r) => r.record_key !== key),
         {
@@ -227,6 +241,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           deleted_at: null,
         },
       ]);
+      try {
+        await upsertRecord(client, key, payload);
+      } catch (e) {
+        setRows((prev) => {
+          const without = prev.filter((r) => r.record_key !== key);
+          return prevRow ? [...without, prevRow] : without;
+        });
+        throw e;
+      }
     },
     [client],
   );
@@ -235,8 +258,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (kind: EntityKind, id: string, payload: unknown) => {
       if (!client) throw new Error('Not signed in.');
       const key = recordKey(kind, id);
-      await upsertRecord(client, key, payload, new Date().toISOString());
+      // Drop the row locally at once and let the tombstone RPC confirm; a
+      // failure brings the row back.
+      const prevRow = rowsRef.current.find((r) => r.record_key === key) ?? null;
       setRows((prev) => prev.filter((r) => r.record_key !== key));
+      try {
+        await upsertRecord(client, key, payload, new Date().toISOString());
+      } catch (e) {
+        if (prevRow) {
+          setRows((prev) =>
+            prev.some((r) => r.record_key === key) ? prev : [...prev, prevRow],
+          );
+        }
+        throw e;
+      }
     },
     [client],
   );

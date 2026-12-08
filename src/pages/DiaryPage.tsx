@@ -39,23 +39,19 @@ function sectionLabel(type: IntakeType): string {
 }
 
 /**
- * The timestamp for an entry re-timed into a slot: strictly between its two
- * neighbours when there is room (their midpoint, rounded to whole seconds),
- * or one second off the neighbour when they share a timestamp and no slot
- * exists between them. The diary's order comes from dateTime alone — the
- * payload carries no separate sort field — so a reorder is a timestamp
- * between the neighbours, and the phone reads the same order back.
+ * The timestamp for an entry re-timed into the slot between two neighbours:
+ * their midpoint at full millisecond precision, or null when the neighbours
+ * are too close for a slot to fit between them. Entries of a copied meal all
+ * share one timestamp, and no timestamp exists between equal ones — the
+ * caller then re-times the whole meal one second apart in the new order, so
+ * the insertion line means exactly what it shows. The diary's order comes
+ * from dateTime alone — the payload carries no separate sort field — so a
+ * reorder is a timestamp between the neighbours, and the phone reads the
+ * same order back.
  */
-function slotBefore(prevMs: number | null, targetMs: number): number {
-  if (prevMs == null) return targetMs - 1000;
-  const mid = Math.floor((prevMs + targetMs) / 2000) * 1000;
-  return mid > prevMs && mid < targetMs ? mid : targetMs - 1000;
-}
-
-function slotAfter(targetMs: number, nextMs: number | null): number {
-  if (nextMs == null) return targetMs + 1000;
-  const mid = Math.floor((targetMs + nextMs) / 2000) * 1000;
-  return mid > targetMs && mid < nextMs ? mid : targetMs + 1000;
+function slotBetween(prevMs: number, nextMs: number): number | null {
+  const mid = Math.floor((prevMs + nextMs) / 2);
+  return mid > prevMs && mid < nextMs ? mid : null;
 }
 
 export function DiaryPage() {
@@ -227,18 +223,31 @@ export function DiaryPage() {
     }
   }
 
-  /** Move or re-time an entry in place: the same record id with a new
-   * payload — an in-place update the phone syncs like any edit, never a
-   * duplicate. */
-  async function applyMove(intake: IntakePayload, patch: Partial<IntakePayload>) {
+  /** Move or re-time entries in place: the same record ids with new
+   * payloads — in-place updates the phone syncs like any edit, never a
+   * duplicate. The store mirrors each row locally the moment the write is
+   * asked for, so the FLIP pass is bumped in that same batch: the rows glide
+   * into their new slots at once, and the server writes confirm underneath
+   * (rolling a row back if its write fails). */
+  async function applyMoves(
+    moves: { intake: IntakePayload; patch: Partial<IntakePayload> }[],
+  ) {
+    if (moves.length === 0) return;
     setError(null);
-    try {
-      await push('intake', intake.id, { ...intake, ...patch });
-      // The rows have landed in their new slots — run the FLIP pass over
-      // them so they glide instead of popping into place.
-      setFlipGen((g) => g + 1);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+    const writes = moves.map(({ intake, patch }) =>
+      push('intake', intake.id, { ...intake, ...patch }),
+    );
+    // Every row has landed locally — run the FLIP pass in this same batch so
+    // the glide starts at once instead of after the server confirms.
+    setFlipGen((g) => g + 1);
+    const results = await Promise.allSettled(writes);
+    const failed = results.find((r) => r.status === 'rejected');
+    if (failed?.status === 'rejected') {
+      setError(
+        failed.reason instanceof Error
+          ? failed.reason.message
+          : String(failed.reason),
+      );
     }
   }
 
@@ -256,11 +265,12 @@ export function DiaryPage() {
     flipRects.current = map;
   }
 
-  // The FLIP pass: after a move lands, each row glides from its old spot to
-  // its new one instead of popping. Keyed on flipGen — bumped only after a
-  // successful move — so unrelated row changes never animate. Rows that
-  // weren't on the page at drop time (their meal unfolded to receive them)
-  // settle in with a soft fade instead.
+  // The FLIP pass: when a move lands, each row glides from its old spot to
+  // its new one instead of popping. Keyed on flipGen — bumped in the same
+  // batch the store mirrors the rows locally, so the glide starts at once —
+  // so unrelated row changes never animate. Rows that weren't on the page at
+  // drop time (their meal unfolded to receive them) settle in with a soft
+  // fade instead.
   useLayoutEffect(() => {
     const before = flipRects.current;
     flipRects.current = null;
@@ -421,7 +431,7 @@ export function DiaryPage() {
             // Unfold the target meal so the moved row stays in view.
             setMealOpen((o) => ({ ...o, [type]: true }));
             captureRows();
-            void applyMove(intake, { type });
+            void applyMoves([{ intake, patch: { type } }]);
           }}
         >
           <div className="section-title">
@@ -611,32 +621,93 @@ export function DiaryPage() {
                         if (dragging == null || dragging === i.id || i.type !== type) return;
                         e.preventDefault();
                         e.stopPropagation();
-                        // Reorder within the meal: the entry takes a timestamp
-                        // between its new neighbours — the list is ordered by
-                        // dateTime alone, so that is the whole move.
-                        const others = byType[type].filter((x) => x.id !== dragging);
+                        // Reorder within the meal. The list is ordered by
+                        // dateTime alone — the payload carries no sort field —
+                        // so a reorder re-times records. The entry takes the
+                        // slot the insertion line showed when its new
+                        // neighbours leave room for a timestamp between them;
+                        // when they don't — a copied meal's entries all share
+                        // one timestamp, and none exists between equal ones —
+                        // the whole meal is re-timed one second apart in the
+                        // new order, so the line means exactly what it shows
+                        // and the order comes out strict.
+                        const current = byType[type];
+                        const others = current.filter((x) => x.id !== dragging);
                         const j = others.findIndex((x) => x.id === i.id);
                         const intake = dayIntakes.find((x) => x.id === dragging);
                         if (intake == null || j < 0) return;
-                        const targetMs = new Date(i.dateTime).getTime();
-                        const prevMs =
-                          j > 0 ? new Date(others[j - 1].dateTime).getTime() : null;
-                        const nextMs =
-                          j + 1 < others.length
-                            ? new Date(others[j + 1].dateTime).getTime()
-                            : null;
-                        const newMs =
-                          dropRow?.place === 'after'
-                            ? slotAfter(targetMs, nextMs)
-                            : slotBefore(prevMs, targetMs);
-                        const newIso = toLocalIso(new Date(newMs));
-                        // A slot that would cross midnight would move the
-                        // entry to another day — not what a reorder means, so
-                        // the entry stays put rather than vanish into a
-                        // different day.
-                        if (payloadDay(newIso) !== payloadDay(intake.dateTime)) return;
+                        // The meal in the order the drop asked for, entry
+                        // slotted in above or below the row under the pointer.
+                        const at = dropRow?.place === 'after' ? j + 1 : j;
+                        const ordered = [
+                          ...others.slice(0, at),
+                          intake,
+                          ...others.slice(at),
+                        ];
+                        // A drop that leaves the order as it is writes
+                        // nothing — no record churn, no animation.
+                        if (ordered.every((x, k) => x.id === current[k].id)) return;
+
+                        const msOf = (x: IntakePayload) =>
+                          new Date(x.dateTime).getTime();
+                        const day = payloadDay(intake.dateTime);
+                        // A timestamp is only offered when it stays on the
+                        // entry's day — a slot that crossed midnight would
+                        // move the entry to another diary, not reorder it.
+                        const isoFor = (ms: number): string | null => {
+                          const iso = toLocalIso(new Date(ms));
+                          return payloadDay(iso) === day ? iso : null;
+                        };
+
+                        const moves: {
+                          intake: IntakePayload;
+                          patch: Partial<IntakePayload>;
+                        }[] = [];
+                        const prev = at > 0 ? ordered[at - 1] : null;
+                        const next =
+                          at + 1 < ordered.length ? ordered[at + 1] : null;
+                        if (prev != null && next != null) {
+                          const slot = slotBetween(msOf(prev), msOf(next));
+                          if (slot != null) {
+                            // Room between the neighbours: only the moved
+                            // entry changes, into their midpoint.
+                            const iso = isoFor(slot);
+                            if (iso == null) return;
+                            moves.push({ intake, patch: { dateTime: iso } });
+                          } else {
+                            // No room: re-time the whole meal, one second
+                            // apart in the new order from its earliest time —
+                            // the only strictly ordered assignment when
+                            // entries share timestamps. The diary shows no
+                            // times and the phone reads minutes, so the
+                            // seconds-long spread is invisible.
+                            const anchor = Math.min(...ordered.map(msOf));
+                            for (let k = 0; k < ordered.length; k++) {
+                              const iso = isoFor(anchor + k * 1000);
+                              if (iso == null) return; // spread crosses midnight
+                              moves.push({
+                                intake: ordered[k],
+                                patch: { dateTime: iso },
+                              });
+                            }
+                          }
+                        } else {
+                          // The entry lands at an end of the meal: one second
+                          // off its one neighbour, a slot no other entry can
+                          // share (everything else sits on the far side).
+                          const neighbour = prev ?? next;
+                          if (neighbour == null) return; // meal holds only this entry
+                          const iso = isoFor(
+                            prev != null
+                              ? msOf(prev) + 1000
+                              : msOf(next as IntakePayload) - 1000,
+                          );
+                          if (iso == null) return;
+                          moves.push({ intake, patch: { dateTime: iso } });
+                        }
+
                         captureRows();
-                        void applyMove(intake, { dateTime: newIso });
+                        void applyMoves(moves);
                       }}
                       onDragEnd={() => {
                         setDragging(null);
