@@ -967,7 +967,19 @@ input[type='number']::-webkit-outer-spin-button {
 
 /* ---------------------------------------------------- nutrition modal -- */
 
-/* Item-presentation header: the food's photo (or the head-noun emoji
+/* The recipe's description under the dialog title — the recipe presents
+   itself by name and a line of context before the numbers. The negative
+   top margin pulls it up against the title it belongs to, with more air
+   before the stats below. */
+.nutr-desc {
+  margin: -8px 0 16px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: break-word;
+}
+
+/* The item-presentation header: the food's photo (or the head-noun emoji
    fallback) with the name aligned beside it, then brand and source —
    a product-page feel above the numbers. Recipes carry no meal, so
    they get no header. */

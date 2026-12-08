@@ -142,6 +142,7 @@ function NutrTable({
 export function NutritionModal({
   title,
   meal,
+  description,
   nutriments,
   columns,
   onClose,
@@ -150,6 +151,10 @@ export function NutritionModal({
   /** The food behind the numbers, when there is one — its photo, brand,
    * and source head the modal as an item presentation. Recipes pass none. */
   meal?: Meal;
+  /** The recipe's description, under the dialog title — a recipe presents
+   * itself by name and a line of context before the numbers. Foods carry
+   * none. */
+  description?: string;
   /** Per-100 g/ml values; each column scales these by its own factor. */
   nutriments: MealNutriments;
   columns: NutrColumn[];
@@ -196,6 +201,11 @@ export function NutritionModal({
       ariaLabel={title}
       onClose={onClose}
     >
+      {/* The recipe's context line, right under the title — the first thing
+          read before the numbers. */}
+      {description ? (
+        <p className="nutr-desc">{description}</p>
+      ) : null}
       {meal ? (
         <div className="nutr-hero">
           {heroImage ? (
