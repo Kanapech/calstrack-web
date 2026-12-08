@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { WeightEditor } from '../components/WeightEditor';
 import { useConfirm } from '../components/ConfirmDialog';
+import { CloseIcon, PencilIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { dayLabel, fmtNum } from '../lib/format';
 import { payloadDay } from '../lib/protocol';
@@ -189,16 +190,23 @@ export function WeightPage() {
               </div>
               <div className="row-actions">
                 <button
-                  className="btn btn-sm btn-ghost"
+                  type="button"
+                  className="btn btn-sm btn-icon"
                   onClick={() => setEditor({ existing: w })}
+                  title="Edit"
+                  aria-label={`Edit the ${dayLabel(payloadDay(w.payload.date))} entry`}
                 >
-                  Edit
+                  <PencilIcon width={15} height={15} />
                 </button>
+                {/* The round cross delete — the diary rows' pattern. */}
                 <button
-                  className="btn btn-sm btn-ghost"
+                  type="button"
+                  className="picked-remove"
                   onClick={() => void onDelete(w)}
+                  title="Delete"
+                  aria-label={`Delete the ${dayLabel(payloadDay(w.payload.date))} entry`}
                 >
-                  Delete
+                  <CloseIcon width={14} height={14} />
                 </button>
               </div>
             </div>

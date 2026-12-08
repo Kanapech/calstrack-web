@@ -4,6 +4,7 @@ import { useRecords } from '../state/useRecords';
 import { ActivityEditor } from '../components/ActivityEditor';
 import { DatePicker } from '../components/DatePicker';
 import { useConfirm } from '../components/ConfirmDialog';
+import { CloseIcon, PencilIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
 import { activityBurned } from '../lib/totals';
@@ -165,17 +166,24 @@ export function ActivitiesPage() {
                 <div className="row-actions">
                   {isCustom ? (
                     <button
-                      className="btn btn-sm btn-ghost"
+                      type="button"
+                      className="btn btn-sm btn-icon"
                       onClick={() => setEditor({ existing: a })}
+                      title="Edit"
+                      aria-label={`Edit ${activityLabel(a)}`}
                     >
-                      Edit
+                      <PencilIcon width={15} height={15} />
                     </button>
                   ) : null}
+                  {/* The round cross delete — the diary rows' pattern. */}
                   <button
-                    className="btn btn-sm btn-ghost"
+                    type="button"
+                    className="picked-remove"
                     onClick={() => void onDelete(a)}
+                    title="Delete"
+                    aria-label={`Delete ${activityLabel(a)}`}
                   >
-                    Delete
+                    <CloseIcon width={14} height={14} />
                   </button>
                 </div>
               </div>

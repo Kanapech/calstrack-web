@@ -5,7 +5,7 @@ import { RecipeEditor } from '../components/RecipeEditor';
 import { MealThumb } from '../components/MealPicker';
 import { NutritionModal, type NutrColumn } from '../components/NutritionModal';
 import { useConfirm } from '../components/ConfirmDialog';
-import { ChevronDownIcon, InfoIcon } from '../components/icons';
+import { ChevronDownIcon, CloseIcon, InfoIcon, PencilIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { fmtKcal, fmtNum } from '../lib/format';
@@ -221,16 +221,23 @@ export function RecipesPage() {
                       <InfoIcon width={15} height={15} />
                     </button>
                     <button
-                      className="btn btn-sm btn-ghost"
+                      type="button"
+                      className="btn btn-sm btn-icon"
                       onClick={() => setEditor({ existing: r })}
+                      title="Edit"
+                      aria-label={`Edit ${r.name}`}
                     >
-                      Edit
+                      <PencilIcon width={15} height={15} />
                     </button>
+                    {/* The round cross delete — the diary rows' pattern. */}
                     <button
-                      className="btn btn-sm btn-ghost"
+                      type="button"
+                      className="picked-remove"
                       onClick={() => void onDelete(r)}
+                      title="Delete"
+                      aria-label={`Delete ${r.name}`}
                     >
-                      Delete
+                      <CloseIcon width={14} height={14} />
                     </button>
                   </div>
                   {isOpen ? (
