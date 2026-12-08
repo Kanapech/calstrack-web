@@ -653,6 +653,132 @@ input[type='number']::-webkit-outer-spin-button {
   background: var(--macro-protein);
 }
 
+/* --------------------------------------------------------------- trends -- */
+
+/* Streak card: flame badge, the current run, and the best/delta column —
+   the phone Trends card's layout, restyled with the web's surfaces. */
+.streak-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.streak-flame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  flex-shrink: 0;
+}
+
+.streak-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.streak-num {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.streak-label {
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.streak-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Week-over-week logged-days delta: teal up / coral down, echoing the
+   phone card's macro-trio colours. Locale-neutral arrow + number. */
+.week-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.week-delta.up {
+  background: color-mix(in srgb, var(--macro-protein) 16%, transparent);
+  color: var(--macro-protein);
+}
+
+.week-delta.down {
+  background: color-mix(in srgb, var(--macro-fat) 16%, transparent);
+  color: var(--macro-fat);
+}
+
+/* Card header row with a trailing action: title left, button or caption
+   right. The phone's card headers with an add button (weight log) do the
+   same. */
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.card-head h3 {
+  margin-bottom: 0;
+}
+
+/* Daily-average macro rows: dot + label, the average value, and a thin bar
+   for the macro's share of energy. The phone's goal progress bars have no
+   goal to fill on the web, so the bar shows proportion instead. */
+.macro-row + .macro-row {
+  margin-top: 14px;
+}
+
+.macro-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.macro-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.macro-row-val {
+  font-weight: 700;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.macro-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.macro-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
 /* Recipe rows expand in place: an icon chevron replaces the old ▾/▸ text
    glyphs, rotating when open like the phone's ExpansionTile arrow. */
 .row-expand {

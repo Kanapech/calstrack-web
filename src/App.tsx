@@ -5,14 +5,16 @@ import { Banner, Spinner, ThemeToggle } from './components/ui';
 import { AccentPicker } from './components/AccentPicker';
 import { FlameIcon } from './components/icons';
 import { DiaryPage } from './pages/DiaryPage';
+import { TrendsPage } from './pages/TrendsPage';
 import { ActivitiesPage } from './pages/ActivitiesPage';
 import { WeightPage } from './pages/WeightPage';
 import { RecipesPage } from './pages/RecipesPage';
 
-type TabId = 'diary' | 'activities' | 'weight' | 'recipes';
+type TabId = 'diary' | 'trends' | 'activities' | 'weight' | 'recipes';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'diary', label: 'Diary' },
+  { id: 'trends', label: 'Trends' },
   { id: 'activities', label: 'Activities' },
   { id: 'weight', label: 'Weight' },
   { id: 'recipes', label: 'Recipes' },
@@ -102,6 +104,8 @@ function ConnectedShell({
         ) : null}
         {tab === 'diary' ? (
           <DiaryPage />
+        ) : tab === 'trends' ? (
+          <TrendsPage />
         ) : tab === 'activities' ? (
           <ActivitiesPage />
         ) : tab === 'weight' ? (
