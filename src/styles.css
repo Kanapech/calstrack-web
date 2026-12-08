@@ -621,9 +621,11 @@ input[type='number']::-webkit-outer-spin-button {
 
 /* Diary rows are grabbable — drag one onto another meal's section to move
    it, or onto another row of its own meal to reorder the list. The source
-   row dims while it flies, the meal section under the pointer lights up as
-   the drop target, and the insertion line shows exactly where the entry
-   will land within a meal. */
+   row lifts off the list as the drag starts and the rows below glide up to
+   close its slot; as the entry hovers its own meal, the rows from the
+   landing slot down slide one row-height aside, opening the space where it
+   will drop. The meal section under the pointer lights up as the cross-meal
+   drop target. */
 .diary-row {
   position: relative;
   cursor: grab;
@@ -633,30 +635,18 @@ input[type='number']::-webkit-outer-spin-button {
   cursor: grabbing;
 }
 
+/* The lifted row: out of the list entirely — the drag image carries it. */
 .diary-row.is-dragging {
-  opacity: 0.45;
+  display: none;
 }
 
-/* The insertion line: above or below the row under the pointer, whichever
-   half of it the entry lands on. */
-.diary-row.drop-before::before,
-.diary-row.drop-after::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--accent);
-  pointer-events: none;
-}
-
-.diary-row.drop-before::before {
-  top: -1px;
-}
-
-.diary-row.drop-after::after {
-  bottom: -1px;
+/* While a drag is in flight the rows may slide, so the gap preview can
+   open and close smoothly as the pointer walks the list. */
+.diary-meal.is-drag-active .row-item {
+  transition:
+    transform 0.18s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .diary-meal.is-drop-target > .card {
