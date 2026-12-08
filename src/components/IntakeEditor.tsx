@@ -5,9 +5,10 @@ import { DatePicker } from './DatePicker';
 import { TimePicker } from './TimePicker';
 import { useConfirm } from './ConfirmDialog';
 import { Banner, Field, Modal, Segmented } from './ui';
-import { CloseIcon, PlusIcon } from './icons';
+import { CloseIcon, InfoIcon, PlusIcon } from './icons';
+import { NutritionModal } from './NutritionModal';
 import { manualMeal, mealDedupeKey } from '../lib/meals';
-import { parseNumInput } from '../lib/format';
+import { fmtNum, parseNumInput } from '../lib/format';
 import {
   INTAKE_TYPES,
   localDayKey,
@@ -95,6 +96,15 @@ export function IntakeEditor({
   // Add-mode multi-select: every food tapped in the picker lands here with
   // its own amount, and saving pushes one record per item.
   const [picked, setPicked] = useState<PickedItem[]>([]);
+
+  // The full-nutrition modal, opened from the edit summary's ⓘ or a picked
+  // row's ⓘ. The amount is whatever is typed in at that moment, so the
+  // modal's second column matches the entry being built.
+  const [nutrition, setNutrition] = useState<{
+    meal: Meal;
+    amount: number | null;
+    unit: string;
+  } | null>(null);
 
   // Manual (custom-food) form state.
   const [mName, setMName] = useState('');
@@ -411,6 +421,9 @@ export function IntakeEditor({
                 setMeal(null);
                 setManual(false);
               }}
+              onInfo={() =>
+                setNutrition({ meal, amount: parseNumInput(amountStr), unit })
+              }
             />
             {mealTypeField}
             {dateTimeFields}
@@ -485,6 +498,21 @@ export function IntakeEditor({
                       ariaLabel={`Unit for ${mealName(p.meal)}`}
                       options={BASE_UNITS.map((u) => ({ value: u, label: u }))}
                     />
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-icon"
+                      aria-label={`Nutrition facts for ${mealName(p.meal)}`}
+                      title="Full nutrition facts"
+                      onClick={() =>
+                        setNutrition({
+                          meal: p.meal,
+                          amount: parseNumInput(p.amountStr),
+                          unit: p.unit,
+                        })
+                      }
+                    >
+                      <InfoIcon width={15} height={15} />
+                    </button>
                     <button
                       type="button"
                       className="picked-remove"
@@ -583,6 +611,29 @@ export function IntakeEditor({
           </button>
         </div>
       )}
+
+      {nutrition ? (
+        <NutritionModal
+          title={mealName(nutrition.meal)}
+          nutriments={nutrition.meal.nutriments}
+          columns={
+            nutrition.amount != null && nutrition.amount > 0
+              ? [
+                  { label: 'Per 100 g/ml', scale: 1 },
+                  {
+                    // The second column is what this entry will log, so
+                    // per-100 values scale by amount / 100 — the same math
+                    // the diary rows use.
+                    label: `${fmtNum(nutrition.amount)} ${nutrition.unit}`,
+                    scale: nutrition.amount / 100,
+                    hero: true,
+                  },
+                ]
+              : [{ label: 'Per 100 g/ml', scale: 1 }]
+          }
+          onClose={() => setNutrition(null)}
+        />
+      ) : null}
     </Modal>
   );
 }

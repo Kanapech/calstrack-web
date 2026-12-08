@@ -13,7 +13,7 @@ import {
   searchSupabaseFoods,
   spSearchUnavailable,
 } from '../lib/foodSearch';
-import { CheckIcon, ExternalLinkIcon } from './icons';
+import { CheckIcon, ExternalLinkIcon, InfoIcon } from './icons';
 
 // Same tuning as the phone app's search-as-you-type: one remote request per
 // typing pause, and nothing runs remotely until the query is two characters.
@@ -435,9 +435,12 @@ export function MealPicker({
 export function MealSummary({
   meal,
   onChange,
+  onInfo,
 }: {
   meal: Meal;
   onChange: () => void;
+  /** When set, an ⓘ button opens the food's full nutrition facts. */
+  onInfo?: () => void;
 }) {
   const n = meal.nutriments;
   // Product picture when the meal carries one (OFF products and backend
@@ -451,6 +454,14 @@ export function MealSummary({
   // OFF products link through to their page on the Open Food Facts site;
   // custom and backend foods have none, so the link simply does not render.
   const offUrl = offProductPageUrl(meal);
+  // The three macros as scannable chips — the diary rows' pattern — so the
+  // numbers read at a glance instead of as a run-on sentence. Only the
+  // macros the food actually reports get a chip.
+  const chips = [
+    { macro: 'carbs', label: 'carbs', value: n.carbohydrates100 },
+    { macro: 'fat', label: 'fat', value: n.fat100 },
+    { macro: 'protein', label: 'protein', value: n.proteins100 },
+  ].filter((c) => c.value != null);
   return (
     <div className="card" style={{ margin: '8px 0 12px', padding: 12 }}>
       <div className="row-item" style={{ padding: 0, border: 'none' }}>
@@ -473,10 +484,22 @@ export function MealSummary({
           <div className="row-title">{mealName(meal)}</div>
           <div className="row-sub">
             {meal.brands ? `${meal.brands} · ` : ''}
-            {fmtNum(n.energyKcal100)} kcal · {fmtNum(n.carbohydrates100)} g
-            carbs · {fmtNum(n.fat100)} g fat · {fmtNum(n.proteins100)} g
-            protein per 100 g
+            {n.energyKcal100 != null
+              ? `${fmtKcal(n.energyKcal100)} kcal per 100 g`
+              : 'no energy data'}
           </div>
+          {chips.length > 0 ? (
+            <div className="macro-chips">
+              {chips.map((c) => (
+                <span className="macro-chip" key={c.macro}>
+                  <span className={`macro-dot ${c.macro}`} aria-hidden="true" />
+                  <span>
+                    <b>{fmtNum(c.value)}</b> g {c.label}
+                  </span>
+                </span>
+              ))}
+            </div>
+          ) : null}
           {offUrl ? (
             <a
               className="summary-off-link"
@@ -489,6 +512,17 @@ export function MealSummary({
             </a>
           ) : null}
         </div>
+        {onInfo ? (
+          <button
+            type="button"
+            className="btn btn-sm btn-icon"
+            onClick={onInfo}
+            title="Full nutrition facts"
+            aria-label={`Nutrition facts for ${mealName(meal)}`}
+          >
+            <InfoIcon width={15} height={15} />
+          </button>
+        ) : null}
         <button type="button" className="btn btn-sm btn-ghost" onClick={onChange}>
           Change
         </button>
