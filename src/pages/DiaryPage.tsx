@@ -288,25 +288,23 @@ export function DiaryPage() {
       {INTAKE_TYPES.map((type) => (
         <section key={type}>
           <div className="section-title">
-            {byType[type].length > 0 ? (
-              /* The meal's name folds its rows away under this toggle — the
-                 editors' disclosure pattern at diary scale. The heading's
-                 right side (running totals, ⓘ, + Add) stays put as siblings,
-                 so the fold never hides the meal's numbers or its actions. */
-              <button
-                type="button"
-                className="row-expand meal-toggle"
-                aria-expanded={mealOpen[type]}
-                onClick={() =>
-                  setMealOpen((o) => ({ ...o, [type]: !o[type] }))
-                }
-              >
-                <ChevronDownIcon width={14} height={14} />
-                <span className="row-name">{sectionLabel(type)}</span>
-              </button>
-            ) : (
-              <span>{sectionLabel(type)}</span>
-            )}
+            {/* The meal's name folds its rows away under this toggle — the
+                editors' disclosure pattern at diary scale. The heading's
+                right side (running totals, ⓘ, + Add) stays put as siblings,
+                so the fold never hides the meal's numbers or its actions.
+                Every section folds, empty ones too: their "nothing logged"
+                card hides the same way, keeping a long day short. */}
+            <button
+              type="button"
+              className="row-expand meal-toggle"
+              aria-expanded={mealOpen[type]}
+              onClick={() =>
+                setMealOpen((o) => ({ ...o, [type]: !o[type] }))
+              }
+            >
+              <ChevronDownIcon width={14} height={14} />
+              <span className="row-name">{sectionLabel(type)}</span>
+            </button>
             <div className="section-title-side">
               {byType[type].length > 0 ? (
                 <>
