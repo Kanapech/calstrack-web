@@ -6,7 +6,7 @@ import { CopyMealsModal } from '../components/CopyMealsModal';
 import { NutritionModal } from '../components/NutritionModal';
 import { DatePicker } from '../components/DatePicker';
 import { useConfirm } from '../components/ConfirmDialog';
-import { ChevronDownIcon, CloseIcon, CopyIcon, InfoIcon, PlusIcon } from '../components/icons';
+import { ChevronDownIcon, CloseIcon, CopyIcon, InfoIcon, PencilIcon, PlusIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
@@ -480,12 +480,15 @@ export function DiaryPage() {
                           <CopyIcon width={15} height={15} />
                         </button>
                         <button
-                          className="btn btn-sm btn-ghost"
+                          type="button"
+                          className="btn btn-sm btn-icon"
                           onClick={() =>
                             setEditor({ type: i.type, existing: i })
                           }
+                          title="Edit"
+                          aria-label={`Edit ${mealName(i.meal)}`}
                         >
-                          Edit
+                          <PencilIcon width={15} height={15} />
                         </button>
                         {/* The round cross delete — the editors' picked-row
                             pattern: quiet until hover, then danger-soft. */}
