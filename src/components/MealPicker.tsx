@@ -13,7 +13,7 @@ import {
   searchSupabaseFoods,
   spSearchUnavailable,
 } from '../lib/foodSearch';
-import { ExternalLinkIcon } from './icons';
+import { CheckIcon, ExternalLinkIcon } from './icons';
 
 // Same tuning as the phone app's search-as-you-type: one remote request per
 // typing pause, and nothing runs remotely until the query is two characters.
@@ -74,7 +74,7 @@ function sourceChipLabel(meal: Meal): string {
   return (backend && FOOD_SOURCE_SHORT_NAMES[backend]) || backend || 'Food database';
 }
 
-function MealLine({ meal, chip }: { meal: Meal; chip?: string }) {
+export function MealLine({ meal, chip }: { meal: Meal; chip?: string }) {
   const kcal = meal.nutriments.energyKcal100;
   // Backend reference foods (FDC/BLS/…) ship no photos, so mirror the phone
   // app's MealItemCard fallback: a head-noun emoji placeholder in the
@@ -120,6 +120,38 @@ function MealLine({ meal, chip }: { meal: Meal; chip?: string }) {
   );
 }
 
+/** One search-result row. In multi mode the row toggles into the editor's
+ * picked list and shows a check; in single mode it commits the choice. */
+function PickRow({
+  meal,
+  chip,
+  picked,
+  multi,
+  onPick,
+}: {
+  meal: Meal;
+  chip?: string;
+  picked: boolean;
+  multi: boolean;
+  onPick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`pick-item${picked ? ' picked' : ''}`}
+      aria-pressed={multi ? picked : undefined}
+      onClick={onPick}
+    >
+      <MealLine meal={meal} chip={chip} />
+      {picked ? (
+        <span className="pick-check">
+          <CheckIcon width={14} height={14} />
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
 /**
  * Tabbed search-and-pick, mirroring the phone app's Add Meal screen. The
  * "My food" tab lists every meal snapshot the user has logged or cooked and
@@ -131,13 +163,26 @@ function MealLine({ meal, chip }: { meal: Meal; chip?: string }) {
  * results are debounced and deduped against the known meals; a failing source
  * only affects its own tab. The editors that allow it add a manual-entry
  * escape hatch for misses.
+ *
+ * With `multi`, clicks toggle rows into the caller's picked list (marked with
+ * `picked`) instead of committing a single choice — the add-intake editor
+ * uses that to log several foods at once.
  */
 export function MealPicker({
   meals,
   onSelect,
+  multi = false,
+  picked = [],
+  onToggle,
 }: {
   meals: Meal[];
-  onSelect: (meal: Meal) => void;
+  /** Single mode: the meal the user committed to. Unused when `multi`. */
+  onSelect?: (meal: Meal) => void;
+  /** Multi-select mode: rows toggle instead of committing. */
+  multi?: boolean;
+  /** The meals currently picked (multi mode only) — they show a check. */
+  picked?: Meal[];
+  onToggle?: (meal: Meal) => void;
 }) {
   const { client } = useStore();
   const [tab, setTab] = useState<PickTab>('mine');
@@ -268,6 +313,29 @@ export function MealPicker({
     return out;
   }, [meals, sectionView.meals]);
 
+  // Dedupe keys of the picked meals — the same identity the remote
+  // deduping uses, so a picked row is recognised wherever it is found.
+  const pickedKeys = useMemo(() => {
+    const keys = new Set<string>();
+    if (multi) {
+      for (const m of picked) {
+        const k = mealDedupeKey(m);
+        if (k) keys.add(k);
+      }
+    }
+    return keys;
+  }, [multi, picked]);
+
+  const isPicked = (meal: Meal): boolean => {
+    const k = mealDedupeKey(meal);
+    return k !== '' && pickedKeys.has(k);
+  };
+
+  const onPick = (meal: Meal) => {
+    if (multi) onToggle?.(meal);
+    else onSelect?.(meal);
+  };
+
   /** Loading / error / rows / empty for whichever remote tab is active. */
   const renderRemote = (state: SectionState, emptyNote: string) => (
     <>
@@ -278,14 +346,14 @@ export function MealPicker({
         <div className="pick-note pick-note-error">{state.error}</div>
       ) : null}
       {remoteShown.map((meal, i) => (
-        <button
-          type="button"
+        <PickRow
           key={`${meal.code ?? mealName(meal)}-${i}`}
-          className="pick-item"
-          onClick={() => onSelect(meal)}
-        >
-          <MealLine meal={meal} chip={sourceChipLabel(meal)} />
-        </button>
+          meal={meal}
+          chip={sourceChipLabel(meal)}
+          picked={isPicked(meal)}
+          multi={multi}
+          onPick={() => onPick(meal)}
+        />
       ))}
       {!state.loading && !state.error && remoteShown.length === 0 ? (
         <div className="pick-note">{emptyNote}</div>
@@ -323,14 +391,13 @@ export function MealPicker({
         {tab === 'mine' ? (
           localMatches.length > 0 ? (
             localMatches.map((meal, i) => (
-              <button
-                type="button"
+              <PickRow
                 key={`local-${meal.code ?? mealName(meal)}-${i}`}
-                className="pick-item"
-                onClick={() => onSelect(meal)}
-              >
-                <MealLine meal={meal} />
-              </button>
+                meal={meal}
+                picked={isPicked(meal)}
+                multi={multi}
+                onPick={() => onPick(meal)}
+              />
             ))
           ) : (
             <div className="pick-note">

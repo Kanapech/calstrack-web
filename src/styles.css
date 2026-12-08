@@ -1136,6 +1136,112 @@ h3 {
   background: var(--surface-2);
 }
 
+/* Multi-select picker: rows already picked by the editor get an accent tint
+   and a check mark on the right. */
+.pick-item.picked {
+  background: var(--accent-soft);
+}
+
+.pick-item.picked:hover {
+  background: var(--accent-soft);
+}
+
+.pick-check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+
+/* Add-intake editor's picked-food tray: one row per selected food with its
+   own amount and unit, above the shared meal type / date / time fields. */
+.picked-tray {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.picked-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.picked-row:last-child {
+  border-bottom: none;
+}
+
+.picked-row .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The picker's title/sub lines are spans; block them for the ellipsis. */
+.picked-row .row-title,
+.picked-row .row-sub {
+  display: block;
+}
+
+.picked-amount,
+.picked-unit {
+  flex: none;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.picked-amount {
+  width: 76px;
+}
+
+.picked-unit {
+  width: 68px;
+}
+
+.picked-amount:focus,
+.picked-unit:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.picked-remove {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.picked-remove:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* Hint lines around the tray / above the picker in add mode. */
+.picked-hint {
+  margin: 6px 2px 12px;
+}
+
+.picked-intro {
+  margin: 8px 2px 0;
+}
+
 .summary-emoji {
   width: 56px;
   height: 56px;
