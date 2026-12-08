@@ -930,6 +930,30 @@ input[type='number']::-webkit-outer-spin-button {
   margin-bottom: 14px;
 }
 
+/* A heading row carrying actions beside the title — only the modals that
+   pass headerActions get it. The title drops its own bottom margin and
+   the row carries the spacing; the actions sit right, vertically centred
+   with the title. */
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.modal-head h3 {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.modal-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
 .modal-actions {
   display: flex;
   justify-content: flex-end;

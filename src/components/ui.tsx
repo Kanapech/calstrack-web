@@ -13,6 +13,7 @@ export function Modal({
   title,
   ariaLabel,
   wide = false,
+  headerActions,
   onClose,
   children,
 }: {
@@ -25,6 +26,10 @@ export function Modal({
   /** Roomier dialog for content-heavy presentations, like the nutrition
    * modal's item page. */
   wide?: boolean;
+  /** Controls beside the dialog heading — actions that belong to the
+   * dialog's identity rather than its content, like the recipe editor's
+   * nutrition-facts button. Rendered in a header row with the title. */
+  headerActions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -65,7 +70,14 @@ export function Modal({
         aria-modal="true"
         aria-label={ariaLabel ?? title}
       >
-        {title ? <h3>{title}</h3> : null}
+        {headerActions ? (
+          <div className="modal-head">
+            {title ? <h3>{title}</h3> : null}
+            <div className="modal-head-actions">{headerActions}</div>
+          </div>
+        ) : title ? (
+          <h3>{title}</h3>
+        ) : null}
         {children}
       </div>
     </div>,
