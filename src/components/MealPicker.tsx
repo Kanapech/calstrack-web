@@ -14,6 +14,7 @@ import {
   spSearchUnavailable,
 } from '../lib/foodSearch';
 import { CheckIcon, ExternalLinkIcon, InfoIcon } from './icons';
+import { NutritionModal } from './NutritionModal';
 
 // Same tuning as the phone app's search-as-you-type: one remote request per
 // typing pause, and nothing runs remotely until the query is two characters.
@@ -76,6 +77,15 @@ function sourceChipLabel(meal: Meal): string {
 
 export function MealLine({ meal, chip }: { meal: Meal; chip?: string }) {
   const kcal = meal.nutriments.energyKcal100;
+  // The three macros as chips — the diary rows' pattern — so they read at
+  // a glance wherever the line appears. Only macros the food reports get
+  // a chip; a food with none shows just the energy line.
+  const n = meal.nutriments;
+  const chips = [
+    { macro: 'carbs', label: 'carbs', value: n.carbohydrates100 },
+    { macro: 'fat', label: 'fat', value: n.fat100 },
+    { macro: 'protein', label: 'protein', value: n.proteins100 },
+  ].filter((c) => c.value != null);
   // Backend reference foods (FDC/BLS/…) ship no photos, so mirror the phone
   // app's MealItemCard fallback: a head-noun emoji placeholder in the
   // thumbnail slot. OFF products are branded and keep their photo (or
@@ -115,40 +125,67 @@ export function MealLine({ meal, chip }: { meal: Meal; chip?: string }) {
           {meal.brands ? `${meal.brands} · ` : ''}
           {kcal != null ? `${fmtKcal(kcal)} kcal/100 g` : 'no energy data'}
         </span>
+        {chips.length > 0 ? (
+          <span className="macro-chips">
+            {chips.map((c) => (
+              <span className="macro-chip" key={c.macro}>
+                <span className={`macro-dot ${c.macro}`} aria-hidden="true" />
+                <span>
+                  <b>{fmtNum(c.value)}</b> g {c.label}
+                </span>
+              </span>
+            ))}
+          </span>
+        ) : null}
       </span>
     </>
   );
 }
 
 /** One search-result row. In multi mode the row toggles into the editor's
- * picked list and shows a check; in single mode it commits the choice. */
+ * picked list and shows a check; in single mode it commits the choice.
+ * The ⓘ button is a sibling of the row button, never a child — buttons
+ * cannot nest — so tapping it opens the facts without picking the food. */
 function PickRow({
   meal,
   chip,
   picked,
   multi,
   onPick,
+  onInfo,
 }: {
   meal: Meal;
   chip?: string;
   picked: boolean;
   multi: boolean;
   onPick: () => void;
+  onInfo: () => void;
 }) {
   return (
-    <button
-      type="button"
-      className={`pick-item${picked ? ' picked' : ''}`}
-      aria-pressed={multi ? picked : undefined}
-      onClick={onPick}
-    >
-      <MealLine meal={meal} chip={chip} />
-      {picked ? (
-        <span className="pick-check">
-          <CheckIcon width={14} height={14} />
-        </span>
-      ) : null}
-    </button>
+    <div className={`pick-item${picked ? ' picked' : ''}`}>
+      <button
+        type="button"
+        className="pick-main"
+        aria-pressed={multi ? picked : undefined}
+        onClick={onPick}
+      >
+        <MealLine meal={meal} chip={chip} />
+        {picked ? (
+          <span className="pick-check">
+            <CheckIcon width={14} height={14} />
+          </span>
+        ) : null}
+      </button>
+      <button
+        type="button"
+        className="btn btn-sm btn-icon pick-info"
+        onClick={onInfo}
+        title="Full nutrition facts"
+        aria-label={`Nutrition facts for ${mealName(meal)}`}
+      >
+        <InfoIcon width={15} height={15} />
+      </button>
+    </div>
   );
 }
 
@@ -189,6 +226,10 @@ export function MealPicker({
   const [query, setQuery] = useState('');
   const [foods, setFoods] = useState<SectionState>(IDLE_SECTION);
   const [off, setOff] = useState<SectionState>(IDLE_SECTION);
+  // The row whose ⓘ was tapped — the picker's own nutrition-facts modal.
+  // It renders over whatever editor hosts the picker; the modal stack keeps
+  // Escape closing only the top layer.
+  const [infoMeal, setInfoMeal] = useState<Meal | null>(null);
 
   const trimmed = query.trim();
   const q = trimmed.toLowerCase();
@@ -353,6 +394,7 @@ export function MealPicker({
           picked={isPicked(meal)}
           multi={multi}
           onPick={() => onPick(meal)}
+          onInfo={() => setInfoMeal(meal)}
         />
       ))}
       {!state.loading && !state.error && remoteShown.length === 0 ? (
@@ -397,6 +439,7 @@ export function MealPicker({
                 picked={isPicked(meal)}
                 multi={multi}
                 onPick={() => onPick(meal)}
+                onInfo={() => setInfoMeal(meal)}
               />
             ))
           ) : (
@@ -427,6 +470,16 @@ export function MealPicker({
           renderRemote(sectionView, 'No foods found.')
         )}
       </div>
+      {infoMeal ? (
+        <NutritionModal
+          title={mealName(infoMeal)}
+          nutriments={infoMeal.nutriments}
+          // No amount in play yet on a search row — the per-100 reference
+          // is the whole story; the editor's rows add the logged amount.
+          columns={[{ label: 'Per 100 g/ml', scale: 1 }]}
+          onClose={() => setInfoMeal(null)}
+        />
+      ) : null}
     </>
   );
 }
