@@ -68,6 +68,35 @@ function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
+/**
+ * A food's picture: its product photo when it carries one, else the
+ * head-noun emoji placeholder for photo-less backend foods (FDC/BLS ship
+ * no images) — mirroring the phone app's MealItemCard fallback. OFF
+ * products are branded and keep their photo (or nothing); custom and
+ * recipe rows are untouched.
+ */
+export function MealThumb({ meal }: { meal: Meal }) {
+  const emoji =
+    meal.source === 'fdc' && !meal.thumbnailImageUrl
+      ? resolveFoodEmoji(mealName(meal))
+      : null;
+  return meal.thumbnailImageUrl ? (
+    <img
+      className="pick-thumb"
+      src={meal.thumbnailImageUrl}
+      alt=""
+      loading="lazy"
+      onError={(e) => {
+        e.currentTarget.style.display = 'none';
+      }}
+    />
+  ) : emoji ? (
+    <span className="pick-emoji" aria-hidden="true">
+      {emoji}
+    </span>
+  ) : null;
+}
+
 export function MealLine({
   meal,
   chip,
@@ -97,31 +126,9 @@ export function MealLine({
     (c): c is { macro: string; label: string; value: number } =>
       c.value != null,
   );
-  // Backend reference foods (FDC/BLS/…) ship no photos, so mirror the phone
-  // app's MealItemCard fallback: a head-noun emoji placeholder in the
-  // thumbnail slot. OFF products are branded and keep their photo (or
-  // nothing); custom and recipe rows are untouched.
-  const emoji =
-    meal.source === 'fdc' && !meal.thumbnailImageUrl
-      ? resolveFoodEmoji(mealName(meal))
-      : null;
   return (
     <>
-      {meal.thumbnailImageUrl ? (
-        <img
-          className="pick-thumb"
-          src={meal.thumbnailImageUrl}
-          alt=""
-          loading="lazy"
-          onError={(e) => {
-            e.currentTarget.style.display = 'none';
-          }}
-        />
-      ) : emoji ? (
-        <span className="pick-emoji" aria-hidden="true">
-          {emoji}
-        </span>
-      ) : null}
+      <MealThumb meal={meal} />
       <span className="grow">
         <span className="row-title">
           {mealName(meal)}
