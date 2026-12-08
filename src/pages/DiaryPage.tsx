@@ -11,6 +11,10 @@ import { collectKnownMeals } from '../lib/meals';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
 import { activityBurned, intakeTotals, sumTotals } from '../lib/totals';
 import {
+  computeRecipeNutrition,
+  type RecipeMathResult,
+} from '../lib/recipeMath';
+import {
   INTAKE_TYPES,
   localDayKey,
   mealName,
@@ -34,6 +38,9 @@ export function DiaryPage() {
   const [day, setDay] = useState(() => localDayKey(new Date()));
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [nutrition, setNutrition] = useState<IntakePayload | null>(null);
+  // Which scope's full nutrition facts are open: one meal's section, or the
+  // whole day. The per-row modal above stays single-food.
+  const [facts, setFacts] = useState<IntakeType | 'day' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirm, confirmDialog] = useConfirm();
 
@@ -82,6 +89,61 @@ export function DiaryPage() {
     return map;
   }, [dayIntakes]);
 
+  // Each meal section's headline: its kcal and the macros its foods actually
+  // report — the rows' reported-only rule applied at section scale, so a
+  // value no food reported never shows up as a real 0 (the phone app's
+  // #1474 rule).
+  const mealStats = useMemo(() => {
+    const out = {} as Record<
+      IntakeType,
+      { kcal: number; chips: { macro: string; label: string; value: number }[] }
+    >;
+    for (const t of INTAKE_TYPES) {
+      const list = byType[t];
+      const totals = sumTotals(list.map(intakeTotals));
+      const chips = [
+        {
+          macro: 'carbs',
+          label: 'carbs',
+          value: totals.carbs,
+          reported: list.some((i) => i.meal.nutriments.carbohydrates100 != null),
+        },
+        {
+          macro: 'fat',
+          label: 'fat',
+          value: totals.fat,
+          reported: list.some((i) => i.meal.nutriments.fat100 != null),
+        },
+        {
+          macro: 'protein',
+          label: 'protein',
+          value: totals.protein,
+          reported: list.some((i) => i.meal.nutriments.proteins100 != null),
+        },
+      ].filter((c) => c.reported);
+      out[t] = { kcal: totals.kcal, chips };
+    }
+    return out;
+  }, [byType]);
+
+  // The full-nutrient picture of each meal and of the whole day, aggregated
+  // the way a recipe's is: every food's per-100 values scaled by its amount.
+  // A nutrient stays null when no food reported it, so the modal never shows
+  // a misleading 0 — the same math intakeTotals uses.
+  const nutritionByScope = useMemo(() => {
+    const aggregate = (list: IntakePayload[]): RecipeMathResult =>
+      computeRecipeNutrition(
+        list.map((i) => ({
+          nutriments: i.meal.nutriments,
+          convertedAmountG: i.amount,
+        })),
+      );
+    const out = {} as Record<IntakeType | 'day', RecipeMathResult>;
+    out.day = aggregate(dayIntakes);
+    for (const t of INTAKE_TYPES) out[t] = aggregate(byType[t]);
+    return out;
+  }, [dayIntakes, byType]);
+
   async function onDelete(intake: IntakePayload) {
     const ok = await confirm(
       `Delete "${mealName(intake.meal)}"?`,
@@ -95,6 +157,16 @@ export function DiaryPage() {
       setError(e instanceof Error ? e.message : String(e));
     }
   }
+
+  // The open facts scope's numbers, ready for the modal: its aggregated
+  // per-100 values and how many foods it covers.
+  const factsNutrition = facts == null ? null : nutritionByScope[facts];
+  const factsCount =
+    facts == null
+      ? 0
+      : facts === 'day'
+        ? dayIntakes.length
+        : byType[facts].length;
 
   return (
     <>
@@ -130,6 +202,22 @@ export function DiaryPage() {
           ) : null}
         </div>
         <DatePicker value={day} onChange={setDay} />
+      </div>
+
+      {/* The day's own heading row: the totals below are the headline, and
+          the ⓘ opens the whole day's full nutrient table. */}
+      <div className="section-title">
+        <span>Day summary</span>
+        <button
+          type="button"
+          className="btn btn-sm btn-icon"
+          onClick={() => setFacts('day')}
+          title="Full nutrition facts for the day"
+          aria-label="Nutrition facts for the whole day"
+          disabled={dayIntakes.length === 0}
+        >
+          <InfoIcon width={15} height={15} />
+        </button>
       </div>
 
       <div className="totals">
@@ -169,12 +257,49 @@ export function DiaryPage() {
         <section key={type}>
           <div className="section-title">
             <span>{sectionLabel(type)}</span>
-            <button
-              className="btn btn-sm"
-              onClick={() => setEditor({ type, existing: null })}
-            >
-              + Add
-            </button>
+            <div className="section-title-side">
+              {byType[type].length > 0 ? (
+                <>
+                  {/* The meal's running total: its kcal and the macros its
+                      foods report — the rows' chips at section scale. */}
+                  <span className="meal-summary">
+                    <span>
+                      <b>{fmtKcal(mealStats[type].kcal)}</b> kcal
+                    </span>
+                    {mealStats[type].chips.length > 0 ? (
+                      <span className="macro-chips">
+                        {mealStats[type].chips.map((c) => (
+                          <span className="macro-chip" key={c.macro}>
+                            <span
+                              className={`macro-dot ${c.macro}`}
+                              aria-hidden="true"
+                            />
+                            <span>
+                              <b>{fmtNum(c.value)}</b> g {c.label}
+                            </span>
+                          </span>
+                        ))}
+                      </span>
+                    ) : null}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-icon"
+                    onClick={() => setFacts(type)}
+                    title="Full nutrition facts for this meal"
+                    aria-label={`Nutrition facts for ${sectionLabel(type)}`}
+                  >
+                    <InfoIcon width={15} height={15} />
+                  </button>
+                </>
+              ) : null}
+              <button
+                className="btn btn-sm"
+                onClick={() => setEditor({ type, existing: null })}
+              >
+                + Add
+              </button>
+            </div>
           </div>
           <div className="card">
             {byType[type].length === 0 ? (
@@ -303,6 +428,31 @@ export function DiaryPage() {
             },
           ]}
           onClose={() => setNutrition(null)}
+        />
+      ) : null}
+
+      {/* The meal's or the day's full nutrient table: the same modal the
+          recipes use, with the per-100 reference beside the scope's total —
+          the aggregation treats the whole meal (or day) as one combined
+          food. No `meal` prop, so it keeps the plain heading. */}
+      {facts && factsNutrition ? (
+        <NutritionModal
+          title={
+            facts === 'day' ? 'Day summary' : `${sectionLabel(facts)} total`
+          }
+          description={`${factsCount} food${factsCount === 1 ? '' : 's'} · ${fmtNum(factsNutrition.totalWeightG)} g`}
+          nutriments={factsNutrition.per100}
+          columns={[
+            { label: 'Per 100 g/ml', scale: 1 },
+            {
+              // What the whole meal (or day) adds up to: the aggregated
+              // per-100 values spread over the combined weight.
+              label: facts === 'day' ? 'Day total' : 'Meal total',
+              scale: factsNutrition.totalWeightG / 100,
+              hero: true,
+            },
+          ]}
+          onClose={() => setFacts(null)}
         />
       ) : null}
     </>

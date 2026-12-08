@@ -288,6 +288,42 @@ h3 {
   color: var(--muted);
 }
 
+/* The diary meal section's right side: the meal's running totals and its
+   actions (ⓘ facts, + Add) share one wrapping group, so the label keeps the
+   left edge however many chips the meal's foods report. */
+.section-title-side {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The meal's mini summary: normal case inside the uppercase heading — the
+   kcal headline and the macro chips the section's foods actually report,
+   the diary rows' chips at section scale. */
+.meal-summary {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.meal-summary .macro-chips {
+  margin-top: 0;
+}
+
+.meal-summary b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 /* -------------------------------------------------------------- buttons -- */
 
 .btn {
@@ -2059,12 +2095,29 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 /* Add-intake editor's picked-food tray: one row per selected food with its
-   own amount and unit, above the shared meal type / date / time fields. */
+   own amount and unit, inside the foldable zone under the picker. It scrolls
+   in place — the picker's and the recipe ingredient list's pattern — so a
+   long selection keeps the totals and the save button reachable. */
 .picked-tray {
   border: 1px solid var(--border);
   border-radius: 8px;
-  overflow: hidden;
+  max-height: 260px;
+  overflow-y: auto;
+  overflow-x: hidden;
   margin-top: 8px;
+}
+
+/* The picked zone's disclosure heading: the recipe editor's ingredient
+   toggle, so the selection reads as its own part of the editor. Full-width
+   target; the hairline above splits it off from the custom-food button, and
+   the count (with the running kcal) stays in the heading even folded. */
+.picked-toggle {
+  width: 100%;
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .picked-row {

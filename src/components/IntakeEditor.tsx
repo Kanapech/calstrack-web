@@ -5,7 +5,7 @@ import { DatePicker } from './DatePicker';
 import { TimePicker } from './TimePicker';
 import { useConfirm } from './ConfirmDialog';
 import { Banner, Field, Modal, Segmented } from './ui';
-import { CloseIcon, InfoIcon, PlusIcon } from './icons';
+import { ChevronDownIcon, CloseIcon, InfoIcon, PlusIcon } from './icons';
 import { NutritionModal } from './NutritionModal';
 import { manualMeal, mealDedupeKey } from '../lib/meals';
 import { computeRecipeNutrition } from '../lib/recipeMath';
@@ -57,12 +57,13 @@ function defaultUnitFor(
  * (g / ml), matching how the app stores them — the record's `unit` field is
  * only a display label.
  *
- * Adding supports multi-select: foods are tapped into a picked list, each
+ * Adding supports multi-select: foods are tapped into a picked set, each
  * gets its own amount, and saving writes one intake record per food. The
- * picked list carries a running total — energy and macros over everything
- * picked — and the ⓘ beside the dialog title opens the selection's full
- * nutrition facts, the recipe editor's pattern. Editing stays single-record,
- * exactly like before.
+ * picker stays on top so the search never moves while foods are tapped in;
+ * the selection collects below it as a foldable zone with its own running
+ * total — energy and macros over everything picked — and the ⓘ beside the
+ * dialog title opens the selection's full nutrition facts, the recipe
+ * editor's pattern. Editing stays single-record, exactly like before.
  */
 export function IntakeEditor({
   initial,
@@ -100,6 +101,10 @@ export function IntakeEditor({
   // Add-mode multi-select: every food tapped in the picker lands here with
   // its own amount, and saving pushes one record per item.
   const [picked, setPicked] = useState<PickedItem[]>([]);
+  // The picked set's disclosure starts open — the first tap should show the
+  // row landing — and folds away from its heading when the user wants the
+  // search back, the recipe editor's ingredient-list pattern.
+  const [pickedOpen, setPickedOpen] = useState(true);
 
   // The picked set's combined nutrition, aggregated the way a recipe's is:
   // each food's per-100 values scaled by its amount — the stored amounts
@@ -530,121 +535,17 @@ export function IntakeEditor({
       ) : (
         // ---- Add mode: multi-select — tap foods, set each amount, save all ----
         <>
-          {picked.length > 0 ? (
-            <>
-              <div className="picked-tray">
-                {picked.map((p, i) => (
-                  <div
-                    className="picked-row"
-                    key={`${mealDedupeKey(p.meal)}-${i}`}
-                  >
-                    <MealLine
-                      meal={p.meal}
-                      // The chips follow the typed amount: per-100 g until
-                      // a valid quantity lands, then that portion's macros.
-                      amount={parseNumInput(p.amountStr)}
-                    />
-                    <input
-                      className="picked-amount"
-                      type="number"
-                      min="0"
-                      step="any"
-                      value={p.amountStr}
-                      onChange={(e) =>
-                        updatePicked(i, { amountStr: e.target.value })
-                      }
-                      aria-label={`Amount of ${mealName(p.meal)}`}
-                    />
-                    <Segmented
-                      compact
-                      value={p.unit}
-                      onChange={(u) => updatePicked(i, { unit: u })}
-                      ariaLabel={`Unit for ${mealName(p.meal)}`}
-                      options={BASE_UNITS.map((u) => ({ value: u, label: u }))}
-                    />
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-icon"
-                      aria-label={`Nutrition facts for ${mealName(p.meal)}`}
-                      title="Full nutrition facts"
-                      onClick={() =>
-                        setNutrition({
-                          meal: p.meal,
-                          amount: parseNumInput(p.amountStr),
-                          unit: p.unit,
-                        })
-                      }
-                    >
-                      <InfoIcon width={15} height={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className="picked-remove"
-                      aria-label={`Remove ${mealName(p.meal)}`}
-                      title={`Remove ${mealName(p.meal)}`}
-                      onClick={() =>
-                        setPicked((prev) => prev.filter((_, j) => j !== i))
-                      }
-                    >
-                      <CloseIcon width={14} height={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <p className="muted small picked-hint">
-                Each food keeps its own amount, in base units — the phone
-                reads them as grams or millilitres.
-              </p>
-              {/* The running total over everything picked, the diary day
-                  totals' pattern — energy headlined, macros beside it. A
-                  nutrient no picked food reported reads "—". */}
-              {totalWeightG > 0 ? (
-                <div className="totals">
-                  <div className="total-item is-primary">
-                    <div className="label">Energy</div>
-                    <div className="value">
-                      {pickedTotals.kcal != null
-                        ? fmtKcal(pickedTotals.kcal)
-                        : '—'}{' '}
-                      <small>kcal</small>
-                    </div>
-                  </div>
-                  <div className="total-item">
-                    <div className="label">Carbs</div>
-                    <div className="value">
-                      {pickedTotals.carbs != null
-                        ? fmtNum(pickedTotals.carbs)
-                        : '—'}{' '}
-                      <small>g</small>
-                    </div>
-                  </div>
-                  <div className="total-item">
-                    <div className="label">Fat</div>
-                    <div className="value">
-                      {pickedTotals.fat != null ? fmtNum(pickedTotals.fat) : '—'}{' '}
-                      <small>g</small>
-                    </div>
-                  </div>
-                  <div className="total-item">
-                    <div className="label">Protein</div>
-                    <div className="value">
-                      {pickedTotals.protein != null
-                        ? fmtNum(pickedTotals.protein)
-                        : '—'}{' '}
-                      <small>g</small>
-                    </div>
-                  </div>
-                </div>
-              ) : null}
-              {mealTypeField}
-              {dateTimeFields}
-            </>
-          ) : (
+          {/* The shared fields come first and never move: the meal and the
+              moment are set once, then the search stays put while foods are
+              tapped in below. */}
+          {mealTypeField}
+          {dateTimeFields}
+          {picked.length === 0 ? (
             <p className="muted small picked-intro">
               Tap foods to select them — each one becomes its own intake with
               the amount you set.
             </p>
-          )}
+          ) : null}
           <MealPicker
             meals={knownMeals}
             multi
@@ -659,6 +560,139 @@ export function IntakeEditor({
             <PlusIcon width={15} height={15} />
             Custom food
           </button>
+          {/* The selection collects below the picker — the search stays near
+              the top while foods are tapped in — as its own foldable zone,
+              the recipe editor's ingredient-list pattern. The heading keeps
+              the running kcal in view even folded away, and the tray inside
+              scrolls in place when the selection grows long. */}
+          {picked.length > 0 ? (
+            <>
+              <button
+                type="button"
+                className="row-expand picked-toggle"
+                aria-expanded={pickedOpen}
+                onClick={() => setPickedOpen((v) => !v)}
+              >
+                <ChevronDownIcon width={14} height={14} />
+                <span className="row-name">Picked foods</span>
+                <span className="muted small">
+                  ({picked.length}
+                  {pickedTotals.kcal != null
+                    ? ` · ${fmtKcal(pickedTotals.kcal)} kcal`
+                    : ''}
+                  )
+                </span>
+              </button>
+              {pickedOpen ? (
+                <>
+                  <div className="picked-tray">
+                    {picked.map((p, i) => (
+                      <div
+                        className="picked-row"
+                        key={`${mealDedupeKey(p.meal)}-${i}`}
+                      >
+                        <MealLine
+                          meal={p.meal}
+                          // The chips follow the typed amount: per-100 g until
+                          // a valid quantity lands, then that portion's macros.
+                          amount={parseNumInput(p.amountStr)}
+                        />
+                        <input
+                          className="picked-amount"
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={p.amountStr}
+                          onChange={(e) =>
+                            updatePicked(i, { amountStr: e.target.value })
+                          }
+                          aria-label={`Amount of ${mealName(p.meal)}`}
+                        />
+                        <Segmented
+                          compact
+                          value={p.unit}
+                          onChange={(u) => updatePicked(i, { unit: u })}
+                          ariaLabel={`Unit for ${mealName(p.meal)}`}
+                          options={BASE_UNITS.map((u) => ({ value: u, label: u }))}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-icon"
+                          aria-label={`Nutrition facts for ${mealName(p.meal)}`}
+                          title="Full nutrition facts"
+                          onClick={() =>
+                            setNutrition({
+                              meal: p.meal,
+                              amount: parseNumInput(p.amountStr),
+                              unit: p.unit,
+                            })
+                          }
+                        >
+                          <InfoIcon width={15} height={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="picked-remove"
+                          aria-label={`Remove ${mealName(p.meal)}`}
+                          title={`Remove ${mealName(p.meal)}`}
+                          onClick={() =>
+                            setPicked((prev) => prev.filter((_, j) => j !== i))
+                          }
+                        >
+                          <CloseIcon width={14} height={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="muted small picked-hint">
+                    Each food keeps its own amount, in base units — the phone
+                    reads them as grams or millilitres.
+                  </p>
+                  {/* The running total over everything picked, the diary day
+                      totals' pattern — energy headlined, macros beside it. A
+                      nutrient no picked food reported reads "—". */}
+                  {totalWeightG > 0 ? (
+                    <div className="totals">
+                      <div className="total-item is-primary">
+                        <div className="label">Energy</div>
+                        <div className="value">
+                          {pickedTotals.kcal != null
+                            ? fmtKcal(pickedTotals.kcal)
+                            : '—'}{' '}
+                          <small>kcal</small>
+                        </div>
+                      </div>
+                      <div className="total-item">
+                        <div className="label">Carbs</div>
+                        <div className="value">
+                          {pickedTotals.carbs != null
+                            ? fmtNum(pickedTotals.carbs)
+                            : '—'}{' '}
+                          <small>g</small>
+                        </div>
+                      </div>
+                      <div className="total-item">
+                        <div className="label">Fat</div>
+                        <div className="value">
+                          {pickedTotals.fat != null ? fmtNum(pickedTotals.fat) : '—'}{' '}
+                          <small>g</small>
+                        </div>
+                      </div>
+                      <div className="total-item">
+                        <div className="label">Protein</div>
+                        <div className="value">
+                          {pickedTotals.protein != null
+                            ? fmtNum(pickedTotals.protein)
+                            : '—'}{' '}
+                          <small>g</small>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
+            </>
+          ) : null}
         </>
       )}
 
