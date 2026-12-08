@@ -639,6 +639,20 @@ input[type='number']::-webkit-outer-spin-button {
   border-bottom-color: transparent;
 }
 
+/* Recipe editor's ingredient rows: a MealLine (thumbnail + title/sub spans +
+   macro chips) inside the card's row. The grow span takes the remaining
+   width, and the title/sub spans get block boxes for the ellipsis — the
+   same geometry .pick-item and .picked-row provide their MealLines. */
+.line-row .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.line-row .row-title,
+.line-row .row-sub {
+  display: block;
+}
+
 .thumb {
   width: 40px;
   height: 40px;
@@ -858,6 +872,153 @@ input[type='number']::-webkit-outer-spin-button {
   white-space: nowrap;
 }
 
+/* The recipe editor's ingredient disclosure: the same row-expand toggle,
+   sized like the heading it replaces so the list folds away and brings
+   the recipe's summary up. Full-width so the whole heading is the target;
+   the hairline above and the extra top margin split it off from the
+   name/description fields, so each zone of the editor reads as its own
+   part. */
+.ingredients-toggle {
+  width: 100%;
+  margin: 20px 0 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* The editor's ingredient list scrolls in place — the picker's result-list
+   pattern — so a long recipe keeps its summary on screen. Flat rows split
+   by hairlines; each carries the food line plus a compact amount/unit row. */
+.ing-list {
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* The add flow gets its own zone below the ingredient list: a hairline
+   and generous top margins keep the picker from hugging the list above —
+   the picker's tabs would otherwise sit flush against the list's border. */
+.ing-add {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* Tighter gutters than the page-level list rows — the compact row packs
+   in a picture, a text column, and its controls cluster. */
+.ing-list .row-item {
+  gap: 8px;
+}
+
+/* No extra right padding: the corner's full-facts button sits above the
+   controls cluster's line, and the cluster keeps its own full-width
+   line below the name — the row never needs a reserved gutter. */
+.ing-row {
+  position: relative;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ing-row:last-child {
+  border-bottom: none;
+}
+
+/* The picture sits level with the name: the title's line-height leaves a
+   few pixels of leading above the glyphs, so the top-left picture drops
+   by the same amount to align with the name's first line. */
+.ing-row .pick-thumb,
+.ing-row .pick-emoji {
+  margin-top: 3px;
+}
+
+/* Keep the name, brand, and chips clear of the corner's full-facts
+   button, which floats over the row's top-right. */
+.ing-row .grow {
+  padding-right: 32px;
+}
+
+/* The ingredient's full-nutrition-facts button, in the row's top-right
+   corner. Ghosted like the row's other buttons so it reads as part of
+   the row rather than a floating chip. */
+.ing-info {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+/* Amount/unit and the Change/Remove buttons share one line below the
+   food's name and macro chips: the quantity inputs stay on the left, the
+   buttons ride the right edge (`space-between`). The chips can't share
+   a line with the cluster in a 560 px dialog, so giving the cluster its
+   own line keeps the name column wide: names, brands, and the one-line
+   macro resume above never get squeezed. */
+.ing-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+/* The row's own box hugs its content (the negative-margin list rows would
+   otherwise bleed the hover background past the hairline), and its
+   children align to the top: the picture sits top-left and the name
+   aligns with its top edge, while the controls cluster takes a
+   full-width line of its own below. */
+.ing-row .row-item {
+  margin: 0;
+  align-items: flex-start;
+}
+
+/* The name/chips column keeps a readable floor, so the cluster wraps
+   below it instead of squeezing the name to nothing. */
+.line-row.ing-main .grow {
+  min-width: 120px;
+}
+
+/* Amount and unit side by side, no stacked labels — the placeholder and
+   the aria-labels carry the meaning. */
+.ing-amounts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ing-amounts input {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  width: 60px;
+  flex: none;
+}
+
+.ing-amounts input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+/* The unit dropdown takes a compact slot beside the amount — wide enough
+   for the longest unit ("serving"); its trigger reuses the shared
+   .date-input styling, tightened to match the amount input. */
+.ing-amounts .select-picker {
+  width: 84px;
+  flex: none;
+}
+
+.ing-amounts .date-input {
+  padding: 6px 7px;
+  gap: 5px;
+  font-size: 13px;
+}
+
 /* --------------------------------------------------------------- totals -- */
 
 .totals {
@@ -891,6 +1052,22 @@ input[type='number']::-webkit-outer-spin-button {
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
+}
+
+/* The recipe editor's summary row under the totals: the recipe's per-100 g
+   macro pills. Its full nutrition facts open from the ⓘ beside the dialog
+   title. */
+.recipe-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.recipe-summary .macro-chips {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
 }
 
 /* The headline number (diary energy) gets the accent treatment. */
