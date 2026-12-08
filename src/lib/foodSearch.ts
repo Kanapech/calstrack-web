@@ -261,6 +261,9 @@ const LEGACY_SEARCH_URL = 'https://world.openfoodfacts.org/cgi/search.pl';
 // included), where Search-a-licious only indexes a thin projection.
 const OFF_PRODUCT_URL = 'https://world.openfoodfacts.org/api/v2/product/';
 
+// The same products on the public site, as pages humans read.
+const OFF_SITE_PRODUCT_URL = 'https://world.openfoodfacts.org/product/';
+
 // The fields the picker displays. English only, so no localized name
 // fields; the serving_* fields are absent from Search-a-licious' index
 // anyway (the legacy endpoint may still return them, and the mapping reads
@@ -480,6 +483,20 @@ function offHitToMeal(hit: OffHit, detailed = false): Meal | null {
     // would double-apply the conversions OFF_NUTRIENT_FIELDS already did.
     dataVersion: 1,
   };
+}
+
+/**
+ * The meal's page on the Open Food Facts site, when it has one: the URL OFF
+ * shipped with the product, else one built from its barcode — the same
+ * product the v2 API endpoint serves, for humans to read. Null for meals
+ * that did not come from OFF (custom foods, backend reference foods) and
+ * for OFF rows with neither a URL nor a barcode.
+ */
+export function offProductPageUrl(meal: Meal): string | null {
+  if (meal.source !== 'off') return null;
+  if (meal.url) return meal.url;
+  const code = meal.code?.trim();
+  return code ? `${OFF_SITE_PRODUCT_URL}${encodeURIComponent(code)}` : null;
 }
 
 async function fetchOffMatches(

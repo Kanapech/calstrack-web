@@ -7,11 +7,13 @@ import { resolveFoodEmoji } from '../lib/foodEmoji';
 import {
   FOOD_SOURCE_SHORT_NAMES,
   isBarcodeQuery,
+  offProductPageUrl,
   searchOffByBarcode,
   searchOpenFoodFacts,
   searchSupabaseFoods,
   spSearchUnavailable,
 } from '../lib/foodSearch';
+import { ExternalLinkIcon } from './icons';
 
 // Same tuning as the phone app's search-as-you-type: one remote request per
 // typing pause, and nothing runs remotely until the query is two characters.
@@ -379,6 +381,9 @@ export function MealSummary({
   // get their emoji in the picture slot instead of an empty gap.
   const emoji =
     !image && meal.source === 'fdc' ? resolveFoodEmoji(mealName(meal)) : null;
+  // OFF products link through to their page on the Open Food Facts site;
+  // custom and backend foods have none, so the link simply does not render.
+  const offUrl = offProductPageUrl(meal);
   return (
     <div className="card" style={{ margin: '8px 0 12px', padding: 12 }}>
       <div className="row-item" style={{ padding: 0, border: 'none' }}>
@@ -405,6 +410,17 @@ export function MealSummary({
             carbs · {fmtNum(n.fat100)} g fat · {fmtNum(n.proteins100)} g
             protein per 100 g
           </div>
+          {offUrl ? (
+            <a
+              className="summary-off-link"
+              href={offUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ExternalLinkIcon width={12} height={12} />
+              View on Open Food Facts
+            </a>
+          ) : null}
         </div>
         <button type="button" className="btn btn-sm btn-ghost" onClick={onChange}>
           Change
