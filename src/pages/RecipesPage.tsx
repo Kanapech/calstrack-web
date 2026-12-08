@@ -4,8 +4,8 @@ import { useRecords } from '../state/useRecords';
 import { RecipeEditor } from '../components/RecipeEditor';
 import { MealThumb } from '../components/MealPicker';
 import { NutritionModal, type NutrColumn } from '../components/NutritionModal';
-import { useConfirm } from '../components/ConfirmDialog';
-import { ChevronDownIcon, CloseIcon, InfoIcon, PencilIcon } from '../components/icons';
+import { DeleteButton } from '../components/DeleteButton';
+import { ChevronDownIcon, InfoIcon, PencilIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { fmtKcal, fmtNum } from '../lib/format';
@@ -88,7 +88,6 @@ export function RecipesPage() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [nutrition, setNutrition] = useState<RecipePayload | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [confirm, confirmDialog] = useConfirm();
 
   const knownMeals = useMemo(
     () =>
@@ -107,11 +106,6 @@ export function RecipesPage() {
   );
 
   async function onDelete(recipe: RecipePayload) {
-    const ok = await confirm(
-      `Delete "${recipe.name}"?`,
-      'The phone removes it on its next sync.',
-    );
-    if (!ok) return;
     setError(null);
     try {
       await remove('recipe', recipe.id, recipe);
@@ -122,7 +116,6 @@ export function RecipesPage() {
 
   return (
     <>
-      {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
 
       <div className="page-head">
@@ -229,16 +222,12 @@ export function RecipesPage() {
                     >
                       <PencilIcon width={15} height={15} />
                     </button>
-                    {/* The round cross delete — the diary rows' pattern. */}
-                    <button
-                      type="button"
-                      className="picked-remove"
-                      onClick={() => void onDelete(r)}
-                      title="Delete"
-                      aria-label={`Delete ${r.name}`}
-                    >
-                      <CloseIcon width={14} height={14} />
-                    </button>
+                    {/* The round cross delete, two-step: cross → ? → ✓
+                        before the recipe leaves — no dialog. */}
+                    <DeleteButton
+                      label={`Delete ${r.name}`}
+                      onRemove={() => void onDelete(r)}
+                    />
                   </div>
                   {isOpen ? (
                     <div style={{ flexBasis: '100%' }}>

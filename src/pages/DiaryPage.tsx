@@ -11,8 +11,8 @@ import { IntakeEditor } from '../components/IntakeEditor';
 import { CopyMealsModal } from '../components/CopyMealsModal';
 import { NutritionModal } from '../components/NutritionModal';
 import { DatePicker } from '../components/DatePicker';
-import { useConfirm } from '../components/ConfirmDialog';
-import { ChevronDownIcon, CloseIcon, CopyIcon, InfoIcon, PencilIcon } from '../components/icons';
+import { DeleteButton } from '../components/DeleteButton';
+import { ChevronDownIcon, CopyIcon, InfoIcon, PencilIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
@@ -98,7 +98,6 @@ export function DiaryPage() {
     snack: true,
   });
   const [error, setError] = useState<string | null>(null);
-  const [confirm, confirmDialog] = useConfirm();
 
   const today = localDayKey(new Date());
 
@@ -260,11 +259,6 @@ export function DiaryPage() {
   }, [dayIntakes, byType]);
 
   async function onDelete(intake: IntakePayload) {
-    const ok = await confirm(
-      `Delete "${mealName(intake.meal)}"?`,
-      'The phone removes it on its next sync.',
-    );
-    if (!ok) return;
     setError(null);
     try {
       await remove('intake', intake.id, intake);
@@ -477,7 +471,6 @@ export function DiaryPage() {
 
   return (
     <>
-      {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
 
       <div className="page-head">
@@ -884,18 +877,12 @@ export function DiaryPage() {
                         >
                           <PencilIcon width={15} height={15} />
                         </button>
-                        {/* The round cross delete — the editors' picked-row
-                            pattern: red at rest so it reads as the
-                            destructive action, danger-soft on hover. */}
-                        <button
-                          type="button"
-                          className="picked-remove"
-                          onClick={() => void onDelete(i)}
-                          title="Delete"
-                          aria-label={`Delete ${mealName(i.meal)}`}
-                        >
-                          <CloseIcon width={14} height={14} />
-                        </button>
+                        {/* The round cross delete, two-step: cross → ? → ✓
+                            before the entry leaves — no dialog. */}
+                        <DeleteButton
+                          label={`Delete ${mealName(i.meal)}`}
+                          onRemove={() => void onDelete(i)}
+                        />
                       </div>
                     </div>
                   );

@@ -28,6 +28,12 @@
   --warn-border: #e0c98f;
   --warn-soft: #faf3e1;
 
+  /* The two-step delete confirm's success green — fixed, not the accent,
+     which the user may have tinted red. */
+  --confirm-done: #178a4c;
+  --confirm-done-soft: #e1f2e8;
+  --confirm-done-ink: #ffffff;
+
   /* The phone app's fixed macro trio — carbs amber, fat coral, protein teal
      (AppPalette.light). Like the app, these never follow the accent. */
   --macro-carbs: #b87410;
@@ -75,6 +81,10 @@
   --warn: #d9a94e;
   --warn-border: rgba(217, 169, 78, 0.45);
   --warn-soft: rgba(217, 169, 78, 0.12);
+
+  --confirm-done: #56d389;
+  --confirm-done-soft: rgba(86, 211, 137, 0.14);
+  --confirm-done-ink: #0b2e1c;
 
   /* AppPalette.dark's macro trio. */
   --macro-carbs: #f2b45a;
@@ -1197,10 +1207,6 @@ input[type='number']::-webkit-outer-spin-button {
   margin-top: 18px;
 }
 
-.confirm-message {
-  margin: 0;
-}
-
 /* ---------------------------------------------------- nutrition modal -- */
 
 /* The recipe's description under the dialog title — the recipe presents
@@ -2166,6 +2172,75 @@ input[type='number']::-webkit-outer-spin-button {
 .picked-remove:hover {
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+/* The remove buttons' two-step confirm, no dialog: the first click arms
+   the button — the cross morphs into a question mark and the circle takes
+   a warn wash — and a second click confirms with a green tick, a beat
+   before the row leaves the screen. Armed states disarm on their own
+   after a few quiet seconds, so a stray tap never waits around. */
+
+.confirm-delete {
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.12s ease;
+}
+
+.confirm-delete:active {
+  transform: scale(0.88);
+}
+
+.confirm-delete-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The phase swap: the icon (or the text variant's label) pops in with a
+   slight overshoot so the morph reads as a change, not a flicker. Only
+   the armed and confirmed phases animate — the cross sitting at rest on
+   mount stays still. The span's key remounts it on every phase change,
+   replaying the animation. */
+.confirm-delete-armed .confirm-delete-icon,
+.confirm-delete-gone .confirm-delete-icon {
+  animation: confirm-swap 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes confirm-swap {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* Armed: the question mark asks "sure?" — warn amber steps in for the
+   danger red while the decision is open. The compound selectors keep the
+   wash above the plain hover rules. */
+.picked-remove.confirm-delete-armed,
+.picked-remove.confirm-delete-armed:hover,
+.btn.confirm-delete-text.confirm-delete-armed,
+.btn.confirm-delete-text.confirm-delete-armed:hover {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+/* Confirmed: the tick lands in the fixed success green — not the accent,
+   which the user may have tinted red — and holds for the beat before the
+   row goes. */
+.picked-remove.confirm-delete-gone,
+.picked-remove.confirm-delete-gone:hover {
+  background: var(--confirm-done-soft);
+  color: var(--confirm-done);
+}
+
+.btn.confirm-delete-text.confirm-delete-gone,
+.btn.confirm-delete-text.confirm-delete-gone:hover {
+  background: var(--confirm-done);
+  border-color: var(--confirm-done);
+  color: var(--confirm-done-ink);
 }
 
 /* Hint lines around the tray / above the picker in add mode. */

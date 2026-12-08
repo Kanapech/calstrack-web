@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { WeightEditor } from '../components/WeightEditor';
-import { useConfirm } from '../components/ConfirmDialog';
-import { CloseIcon, PencilIcon } from '../components/icons';
+import { DeleteButton } from '../components/DeleteButton';
+import { PencilIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { dayLabel, fmtNum } from '../lib/format';
 import { payloadDay } from '../lib/protocol';
@@ -93,7 +93,6 @@ export function WeightPage() {
     existing: WeightRecord | null;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [confirm, confirmDialog] = useConfirm();
 
   const newestFirst = useMemo(
     () => [...weights].sort((a, b) => byDay(b, a)),
@@ -111,11 +110,6 @@ export function WeightPage() {
   }, [weights]);
 
   async function onDelete(w: WeightRecord) {
-    const ok = await confirm(
-      `Delete the ${payloadDay(w.payload.date)} entry?`,
-      'The phone removes it on its next sync.',
-    );
-    if (!ok) return;
     setError(null);
     try {
       await remove('weight', w.recordId, w.payload);
@@ -126,7 +120,6 @@ export function WeightPage() {
 
   return (
     <>
-      {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
 
       <div className="page-head">
@@ -198,16 +191,12 @@ export function WeightPage() {
                 >
                   <PencilIcon width={15} height={15} />
                 </button>
-                {/* The round cross delete — the diary rows' pattern. */}
-                <button
-                  type="button"
-                  className="picked-remove"
-                  onClick={() => void onDelete(w)}
-                  title="Delete"
-                  aria-label={`Delete the ${dayLabel(payloadDay(w.payload.date))} entry`}
-                >
-                  <CloseIcon width={14} height={14} />
-                </button>
+                {/* The round cross delete, two-step: cross → ? → ✓ before
+                    the entry leaves — no dialog. */}
+                <DeleteButton
+                  label={`Delete the ${dayLabel(payloadDay(w.payload.date))} entry`}
+                  onRemove={() => void onDelete(w)}
+                />
               </div>
             </div>
           ))

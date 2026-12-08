@@ -3,9 +3,9 @@ import { useStore } from '../state/store';
 import { MealLine, MealPicker, MealSummary } from './MealPicker';
 import { DatePicker } from './DatePicker';
 import { TimePicker } from './TimePicker';
-import { useConfirm } from './ConfirmDialog';
+import { DeleteButton } from './DeleteButton';
 import { Banner, Field, Modal, Segmented } from './ui';
-import { ChevronDownIcon, CloseIcon, InfoIcon, PlusIcon } from './icons';
+import { ChevronDownIcon, InfoIcon, PlusIcon } from './icons';
 import { NutritionModal } from './NutritionModal';
 import { manualMeal, mealDedupeKey } from '../lib/meals';
 import { computeRecipeNutrition } from '../lib/recipeMath';
@@ -128,7 +128,6 @@ export function IntakeEditor({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirm, confirmDialog] = useConfirm();
 
   // Add-mode multi-select: every food tapped in the picker lands here with
   // its own amount, and saving pushes one record per item. Meal-edit mode
@@ -363,11 +362,6 @@ export function IntakeEditor({
 
   async function deleteExisting() {
     if (!initial) return;
-    const ok = await confirm(
-      'Delete this entry?',
-      'The phone removes it on its next sync.',
-    );
-    if (!ok) return;
     setBusy(true);
     setError(null);
     try {
@@ -591,7 +585,6 @@ export function IntakeEditor({
       // compact dialog.
       className={initial || manual ? undefined : 'modal-split'}
     >
-      {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
 
       {initial ? (
@@ -775,15 +768,11 @@ export function IntakeEditor({
                               <InfoIcon width={15} height={15} />
                             </button>
                           </div>
-                          <button
-                            type="button"
-                            className="picked-remove"
-                            aria-label={`Remove ${mealName(p.meal)}`}
-                            title={`Remove ${mealName(p.meal)}`}
-                            onClick={() => dropPicked(i)}
-                          >
-                            <CloseIcon width={14} height={14} />
-                          </button>
+                          {/* Two-step remove, no dialog: cross → ? → ✓. */}
+                          <DeleteButton
+                            label={`Remove ${mealName(p.meal)}`}
+                            onRemove={() => dropPicked(i)}
+                          />
                         </div>
                       ))}
                     </div>
@@ -848,15 +837,15 @@ export function IntakeEditor({
       {initial ? (
         meal ? (
           <div className="modal-actions">
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={() => void deleteExisting()}
+            {/* Two-step delete, no dialog: Delete → Sure? → ✓, then the
+                record goes and the editor closes. */}
+            <DeleteButton
+              variant="text"
+              label="Delete"
               disabled={busy}
               style={{ marginRight: 'auto' }}
-            >
-              Delete
-            </button>
+              onRemove={() => void deleteExisting()}
+            />
             <button
               type="button"
               className="btn"

@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { MealLine, MealPicker } from './MealPicker';
 import { Select } from './Select';
-import { useConfirm } from './ConfirmDialog';
+import { DeleteButton } from './DeleteButton';
 import { Banner, Field, Modal } from './ui';
-import { ChevronDownIcon, CloseIcon, InfoIcon, PlusIcon } from './icons';
+import { ChevronDownIcon, InfoIcon, PlusIcon } from './icons';
 import { NutritionModal, type NutrColumn } from './NutritionModal';
 import { manualMeal, mealDedupeKey } from '../lib/meals';
 import { parseNumInput, fmtKcal, fmtNum } from '../lib/format';
@@ -125,7 +125,6 @@ export function RecipeEditor({
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirm, confirmDialog] = useConfirm();
 
   // Gram equivalent per draft row, null when the unit cannot convert.
   const grams = useMemo(
@@ -273,11 +272,6 @@ export function RecipeEditor({
 
   async function deleteExisting() {
     if (!initial) return;
-    const ok = await confirm(
-      `Delete "${initial.name}"?`,
-      'The phone removes it on its next sync.',
-    );
-    if (!ok) return;
     setBusy(true);
     setError(null);
     try {
@@ -340,7 +334,6 @@ export function RecipeEditor({
       // screens; the transient custom-food form keeps the compact dialog.
       className={manual ? undefined : 'modal-split'}
     >
-      {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
 
       <Field label="Name">
@@ -616,23 +609,17 @@ export function RecipeEditor({
                                 <InfoIcon width={15} height={15} />
                               </button>
                             </div>
-                            {/* The round cross remove, top right beside the
-                                food — the meal editor's picked-row pattern:
+                            {/* Two-step remove, no dialog: cross → ? → ✓ —
                                 drop the ingredient, then tap its replacement
                                 back in. */}
-                            <button
-                              type="button"
-                              className="picked-remove"
-                              aria-label={`Remove ${mealName(ing.meal)}`}
-                              title={`Remove ${mealName(ing.meal)}`}
-                              onClick={() =>
+                            <DeleteButton
+                              label={`Remove ${mealName(ing.meal)}`}
+                              onRemove={() =>
                                 setIngredients((list) =>
                                   list.filter((_, j) => j !== i),
                                 )
                               }
-                            >
-                              <CloseIcon width={14} height={14} />
-                            </button>
+                            />
                           </div>
                         );
                       })}
@@ -723,15 +710,15 @@ export function RecipeEditor({
       {!manual ? (
         <div className="modal-actions">
           {initial ? (
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={() => void deleteExisting()}
+            /* Two-step delete, no dialog: Delete → Sure? → ✓, then the
+               recipe goes and the editor closes. */
+            <DeleteButton
+              variant="text"
+              label="Delete"
               disabled={busy}
               style={{ marginRight: 'auto' }}
-            >
-              Delete
-            </button>
+              onRemove={() => void deleteExisting()}
+            />
           ) : null}
           <button
             type="button"

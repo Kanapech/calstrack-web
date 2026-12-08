@@ -3,8 +3,8 @@ import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { ActivityEditor } from '../components/ActivityEditor';
 import { DatePicker } from '../components/DatePicker';
-import { useConfirm } from '../components/ConfirmDialog';
-import { CloseIcon, PencilIcon } from '../components/icons';
+import { DeleteButton } from '../components/DeleteButton';
+import { PencilIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
 import { activityBurned } from '../lib/totals';
@@ -29,7 +29,6 @@ export function ActivitiesPage() {
     existing: ActivityPayload | null;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [confirm, confirmDialog] = useConfirm();
 
   const today = localDayKey(new Date());
 
@@ -53,11 +52,6 @@ export function ActivitiesPage() {
   );
 
   async function onDelete(activity: ActivityPayload) {
-    const ok = await confirm(
-      `Delete "${activityLabel(activity)}"?`,
-      'The phone removes it on its next sync.',
-    );
-    if (!ok) return;
     setError(null);
     try {
       await remove('activity', activity.id, activity);
@@ -68,7 +62,6 @@ export function ActivitiesPage() {
 
   return (
     <>
-      {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
 
       <div className="page-head">
@@ -175,16 +168,12 @@ export function ActivitiesPage() {
                       <PencilIcon width={15} height={15} />
                     </button>
                   ) : null}
-                  {/* The round cross delete — the diary rows' pattern. */}
-                  <button
-                    type="button"
-                    className="picked-remove"
-                    onClick={() => void onDelete(a)}
-                    title="Delete"
-                    aria-label={`Delete ${activityLabel(a)}`}
-                  >
-                    <CloseIcon width={14} height={14} />
-                  </button>
+                  {/* The round cross delete, two-step: cross → ? → ✓
+                      before the entry leaves — no dialog. */}
+                  <DeleteButton
+                    label={`Delete ${activityLabel(a)}`}
+                    onRemove={() => void onDelete(a)}
+                  />
                 </div>
               </div>
             );
