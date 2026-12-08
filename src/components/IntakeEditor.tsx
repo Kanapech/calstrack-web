@@ -4,7 +4,8 @@ import { MealLine, MealPicker, MealSummary } from './MealPicker';
 import { DatePicker } from './DatePicker';
 import { TimePicker } from './TimePicker';
 import { useConfirm } from './ConfirmDialog';
-import { Banner, Field, Modal } from './ui';
+import { Banner, Field, Modal, Segmented } from './ui';
+import { CloseIcon, PlusIcon } from './icons';
 import { manualMeal, mealDedupeKey } from '../lib/meals';
 import { parseNumInput } from '../lib/format';
 import {
@@ -370,16 +371,15 @@ export function IntakeEditor({
   const mealTypeField = (
     <div className="field">
       <label>Meal</label>
-      <select
+      <Segmented
         value={type}
-        onChange={(e) => setType(e.target.value as IntakeType)}
-      >
-        {INTAKE_TYPES.map((t) => (
-          <option key={t} value={t}>
-            {t.charAt(0).toUpperCase() + t.slice(1)}
-          </option>
-        ))}
-      </select>
+        onChange={setType}
+        ariaLabel="Meal type"
+        options={INTAKE_TYPES.map((t) => ({
+          value: t,
+          label: t.charAt(0).toUpperCase() + t.slice(1),
+        }))}
+      />
     </div>
   );
 
@@ -428,16 +428,12 @@ export function IntakeEditor({
                 />
               </Field>
               <Field label="Unit">
-                <select
+                <Segmented
                   value={unit}
-                  onChange={(e) => setUnit(e.target.value)}
-                >
-                  {BASE_UNITS.map((u) => (
-                    <option key={u} value={u}>
-                      {u}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setUnit}
+                  ariaLabel="Unit"
+                  options={BASE_UNITS.map((u) => ({ value: u, label: u }))}
+                />
               </Field>
             </div>
           </>
@@ -451,11 +447,11 @@ export function IntakeEditor({
             />
             <button
               type="button"
-              className="btn btn-sm"
-              style={{ marginTop: 10 }}
+              className="btn-add"
               onClick={() => setManual(true)}
             >
-              + Custom food
+              <PlusIcon width={15} height={15} />
+              Custom food
             </button>
           </>
         )
@@ -482,20 +478,13 @@ export function IntakeEditor({
                       }
                       aria-label={`Amount of ${mealName(p.meal)}`}
                     />
-                    <select
-                      className="picked-unit"
+                    <Segmented
+                      compact
                       value={p.unit}
-                      onChange={(e) =>
-                        updatePicked(i, { unit: e.target.value })
-                      }
-                      aria-label={`Unit for ${mealName(p.meal)}`}
-                    >
-                      {BASE_UNITS.map((u) => (
-                        <option key={u} value={u}>
-                          {u}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(u) => updatePicked(i, { unit: u })}
+                      ariaLabel={`Unit for ${mealName(p.meal)}`}
+                      options={BASE_UNITS.map((u) => ({ value: u, label: u }))}
+                    />
                     <button
                       type="button"
                       className="picked-remove"
@@ -505,7 +494,7 @@ export function IntakeEditor({
                         setPicked((prev) => prev.filter((_, j) => j !== i))
                       }
                     >
-                      ×
+                      <CloseIcon width={14} height={14} />
                     </button>
                   </div>
                 ))}
@@ -531,11 +520,11 @@ export function IntakeEditor({
           />
           <button
             type="button"
-            className="btn btn-sm"
-            style={{ marginTop: 10 }}
+            className="btn-add"
             onClick={() => setManual(true)}
           >
-            + Custom food
+            <PlusIcon width={15} height={15} />
+            Custom food
           </button>
         </>
       )}

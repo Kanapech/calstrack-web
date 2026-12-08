@@ -76,6 +76,46 @@ export function Field({
   );
 }
 
+/**
+ * Themed pill radio group, the web counterpart of the phone app's
+ * ChoiceChips/segmented selectors. Native <select> is browser chrome we
+ * cannot restyle, so small fixed choice sets (meal type, unit) use this.
+ */
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  compact,
+}: {
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (value: T) => void;
+  ariaLabel?: string;
+  compact?: boolean;
+}) {
+  return (
+    <div
+      className={`segmented${compact ? ' segmented-compact' : ''}`}
+      role="radiogroup"
+      aria-label={ariaLabel}
+    >
+      {options.map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          role="radio"
+          aria-checked={value === opt.value}
+          className={`seg-option${value === opt.value ? ' active' : ''}`}
+          onClick={() => onChange(opt.value)}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Banner({
   kind,
   children,

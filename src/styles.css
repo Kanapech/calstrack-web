@@ -361,6 +361,36 @@ h3 {
   padding: 6px 8px;
 }
 
+/* Full-width dashed "create something new" affordance (custom food) —
+   reads as an add action rather than a regular button. */
+.btn-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.btn-add:hover {
+  color: var(--accent-strong);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 /* --------------------------------------------------------------- forms -- */
 
 .field {
@@ -423,6 +453,70 @@ h3 {
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 12px;
+}
+
+/* Number inputs: the native spin buttons are browser chrome that clashes
+   with the themed fields (and the phone app has no equivalent), so they go. */
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Themed pill radio group (Segmented in ui.tsx) — the web counterpart of
+   the phone app's ChoiceChips. A native <select> is browser chrome we
+   cannot restyle, so fixed choice sets (meal type, unit) use this instead. */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.seg-option {
+  flex: 1;
+  appearance: none;
+  background: none;
+  border: none;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.seg-option:hover {
+  color: var(--text);
+}
+
+.seg-option.active {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+/* Compact variant: inline inside the picked-food tray rows. */
+.segmented-compact {
+  flex: none;
+  padding: 2px;
+}
+
+.segmented-compact .seg-option {
+  flex: none;
+  padding: 3px 9px;
+  font-size: 12px;
 }
 
 /* --------------------------------------------------------------- tables -- */
@@ -1186,9 +1280,9 @@ h3 {
   display: block;
 }
 
-.picked-amount,
-.picked-unit {
+.picked-amount {
   flex: none;
+  width: 76px;
   font: inherit;
   color: var(--text);
   background: var(--surface);
@@ -1197,16 +1291,7 @@ h3 {
   padding: 6px 8px;
 }
 
-.picked-amount {
-  width: 76px;
-}
-
-.picked-unit {
-  width: 68px;
-}
-
-.picked-amount:focus,
-.picked-unit:focus {
+.picked-amount:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-ring);
@@ -1223,8 +1308,6 @@ h3 {
   border-radius: 999px;
   background: none;
   color: var(--muted);
-  font-size: 18px;
-  line-height: 1;
   cursor: pointer;
 }
 
