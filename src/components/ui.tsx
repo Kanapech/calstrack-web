@@ -12,6 +12,7 @@ let nextModalId = 1;
 export function Modal({
   title,
   ariaLabel,
+  wide = false,
   onClose,
   children,
 }: {
@@ -21,6 +22,9 @@ export function Modal({
   title?: string;
   /** Accessible name for a dialog without a visible heading. */
   ariaLabel?: string;
+  /** Roomier dialog for content-heavy presentations, like the nutrition
+   * modal's item page. */
+  wide?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -56,7 +60,7 @@ export function Modal({
       }}
     >
       <div
-        className="modal"
+        className={`modal${wide ? ' modal-wide' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel ?? title}

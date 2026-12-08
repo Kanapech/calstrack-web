@@ -187,6 +187,7 @@ export function NutritionModal({
 
   return (
     <Modal
+      wide
       // Foods present themselves in the hero header — the name sits beside
       // its photo there, not as a top-of-dialog heading. Recipes carry no
       // meal and keep the plain heading; either way the dialog is named

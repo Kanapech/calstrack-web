@@ -779,6 +779,13 @@ input[type='number']::-webkit-outer-spin-button {
   animation: modal-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* The roomy variant for content-heavy presentations — the nutrition
+   modal's item page — so its photos, tables, and stat trio breathe. */
+.modal-wide {
+  max-width: 640px;
+  padding: 24px;
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -1021,13 +1028,18 @@ input[type='number']::-webkit-outer-spin-button {
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  margin: 12px 0 8px;
+  margin: 12px 0 9px;
   padding: 0 6px;
   border: none;
   background: none;
   font: inherit;
-  font-size: 13.5px;
-  font-weight: 700;
+  /* Eyebrow-style label: small, uppercase, and tracked — reads as a
+     designed heading rather than a bolded line of text, and stays a step
+     above the muted column headers beneath it. */
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
   color: var(--text);
   text-align: left;
 }
