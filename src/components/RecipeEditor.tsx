@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { MealPicker } from './MealPicker';
+import { Select } from './Select';
 import { useConfirm } from './ConfirmDialog';
 import { Banner, Field, Modal } from './ui';
 import { PlusIcon } from './icons';
@@ -483,22 +484,22 @@ export function RecipeEditor({
                       />
                     </Field>
                     <Field label="Unit">
-                      <select
+                      <Select
                         value={ing.unit}
-                        onChange={(e) =>
+                        onChange={(u) =>
                           setIngredients((list) =>
                             list.map((row, j) =>
-                              j === i ? { ...row, unit: e.target.value } : row,
+                              j === i ? { ...row, unit: u } : row,
                             ),
                           )
                         }
-                      >
-                        {INGREDIENT_UNITS.map((u) => (
-                          <option key={u} value={u}>
-                            {u}
-                          </option>
-                        ))}
-                      </select>
+                        options={INGREDIENT_UNITS.map((u) => ({
+                          value: u,
+                          label: u,
+                        }))}
+                        ariaLabel="Ingredient unit"
+                        align="left"
+                      />
                     </Field>
                   </div>
                 </div>

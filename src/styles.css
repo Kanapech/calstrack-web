@@ -721,7 +721,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 /* Trigger styled like a form input (inside Field) or a compact control.
-   Shared by DatePicker and TimePicker. */
+   Shared by DatePicker, TimePicker, and Select. */
 .date-input {
   font: inherit;
   color: var(--text);
@@ -952,6 +952,55 @@ input[type='number']::-webkit-outer-spin-button {
 .time-now:hover {
   background: var(--accent-soft);
   border-color: var(--accent-ring);
+}
+
+/* ---------------------------------------------------------- select pop -- */
+
+/* Dropdown root; the trigger reuses the shared .date-input styling. */
+.select-picker {
+  position: relative;
+}
+
+/* Option list: narrows to the trigger, scrolls when the choice set is long. */
+.date-popover.select-pop {
+  width: auto;
+  min-width: 100%;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 5px;
+  scrollbar-width: thin;
+}
+
+.select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: none;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease;
+}
+
+.select-option:hover {
+  background: var(--surface-2);
+}
+
+.select-option.selected {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.select-option svg {
+  flex: none;
 }
 
 /* ------------------------------------------------------ accent picker -- */
