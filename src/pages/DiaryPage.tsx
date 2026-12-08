@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { IntakeEditor } from '../components/IntakeEditor';
+import { NutritionModal } from '../components/NutritionModal';
 import { DatePicker } from '../components/DatePicker';
 import { useConfirm } from '../components/ConfirmDialog';
+import { InfoIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
@@ -31,6 +33,7 @@ export function DiaryPage() {
   const { intakes, activities, recipes } = useRecords();
   const [day, setDay] = useState(() => localDayKey(new Date()));
   const [editor, setEditor] = useState<EditorState | null>(null);
+  const [nutrition, setNutrition] = useState<IntakePayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirm, confirmDialog] = useConfirm();
 
@@ -182,6 +185,15 @@ export function DiaryPage() {
                 // The app labels intakes with the meal's own unit, not the
                 // stored unit string — mirror that.
                 const unitLabel = i.meal.mealUnit ?? 'g/ml';
+                // Only macros the food actually reports become chips, so a
+                // missing value never shows up as a real 0 (the phone
+                // app's #1474 rule).
+                const n = i.meal.nutriments;
+                const chips = [
+                  { label: 'carbs', value: t.carbs, reported: n.carbohydrates100 != null },
+                  { label: 'fat', value: t.fat, reported: n.fat100 != null },
+                  { label: 'protein', value: t.protein, reported: n.proteins100 != null },
+                ].filter((c) => c.reported);
                 return (
                   <div className="row-item" key={i.id}>
                     {i.meal.thumbnailImageUrl ? (
@@ -197,15 +209,31 @@ export function DiaryPage() {
                     <div className="row-main">
                       <div className="row-title">{mealName(i.meal)}</div>
                       <div className="row-sub">
-                        {fmtNum(i.amount)} {unitLabel} · {fmtNum(t.carbs)} g
-                        carbs · {fmtNum(t.fat)} g fat · {fmtNum(t.protein)} g
-                        protein
+                        {fmtNum(i.amount)} {unitLabel}
                       </div>
+                      {chips.length > 0 ? (
+                        <div className="macro-chips">
+                          {chips.map((c) => (
+                            <span className="macro-chip" key={c.label}>
+                              <b>{fmtNum(c.value)}</b> g {c.label}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                     <div className="row-value">
                       {fmtKcal(t.kcal)} <span className="unit">kcal</span>
                     </div>
                     <div className="row-actions">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-icon"
+                        onClick={() => setNutrition(i)}
+                        title="Full nutrition facts"
+                        aria-label={`Nutrition facts for ${mealName(i.meal)}`}
+                      >
+                        <InfoIcon width={15} height={15} />
+                      </button>
                       <button
                         className="btn btn-sm btn-ghost"
                         onClick={() =>
@@ -235,6 +263,13 @@ export function DiaryPage() {
           initialType={editor.type}
           knownMeals={knownMeals}
           onClose={() => setEditor(null)}
+        />
+      ) : null}
+
+      {nutrition ? (
+        <NutritionModal
+          intake={nutrition}
+          onClose={() => setNutrition(null)}
         />
       ) : null}
     </>

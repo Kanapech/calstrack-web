@@ -592,6 +592,35 @@ input[type='number']::-webkit-outer-spin-button {
   flex-shrink: 0;
 }
 
+/* Macro chips under a diary row's title: the three macros at a glance,
+   each one a pill with the value in front. Replaces the old run-on text
+   line so the numbers are scannable instead of buried in prose. */
+.macro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.macro-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.macro-chip b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* --------------------------------------------------------------- totals -- */
 
 .totals {
@@ -712,6 +741,81 @@ input[type='number']::-webkit-outer-spin-button {
 
 .confirm-message {
   margin: 0;
+}
+
+/* ---------------------------------------------------- nutrition modal -- */
+
+/* Two value columns (per 100 g/ml, and the logged entry) on a real table
+   so the columns stay aligned; the entry column carries the weight. */
+.nutr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.nutr-table th {
+  padding: 2px 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.nutr-table th:first-child {
+  text-align: left;
+}
+
+.nutr-table td {
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.nutr-table td.sub {
+  padding-left: 16px;
+  color: var(--muted);
+}
+
+.nutr-table td.entry {
+  font-weight: 600;
+}
+
+.nutr-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* Micronutrients disclosure, the web stand-in for the phone's
+   ExpansionTile: a bold row that toggles the micro table below it. */
+.nutr-micro-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 8px 2px;
+  border: none;
+  border-top: 1px solid var(--border);
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.nutr-micro-toggle svg {
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.nutr-micro-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
 
 /* ------------------------------------------------------- date picker -- */
