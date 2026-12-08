@@ -1105,12 +1105,13 @@ input[type='number']::-webkit-outer-spin-button {
    colgroup: the label column takes 40% and the value columns split the
    rest evenly, so the macro and micronutrient tables' columns land in
    the same places whatever the cells hold. The min-width keeps the
-   columns readable on narrow screens — the scroll wrapper takes over
-   there. */
+   columns readable on narrow screens — at 540px the three value columns
+   still fit the longest single-line title ("Recipe total") — and the
+   scroll wrapper takes over below that. */
 .nutr-table {
   width: 100%;
   table-layout: fixed;
-  min-width: 480px;
+  min-width: 540px;
   border-collapse: collapse;
   font-size: 13.5px;
 }
@@ -1127,11 +1128,12 @@ input[type='number']::-webkit-outer-spin-button {
   letter-spacing: 0.04em;
   color: var(--muted);
   text-align: right;
-  /* Fixed-layout columns are narrower than their longest header, so
-     headers wrap ("Per serving" / "(÷ 4)") instead of overflowing; the
-     bottom alignment keeps one- and two-line headers on the same line. */
-  white-space: normal;
-  vertical-align: bottom;
+  /* Column titles never wrap — one line each, whatever the label, so all
+     titles render at the same height instead of a two-line header sitting
+     at a different one. The table's min-width (below) keeps the longest
+     title inside its column; the scroll wrapper takes over on narrow
+     screens. */
+  white-space: nowrap;
 }
 
 .nutr-table th:first-child,
