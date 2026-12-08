@@ -620,10 +620,12 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 /* Diary rows are grabbable — drag one onto another meal's section to move
-   it. The source row dims while it flies, and the meal section under the
-   pointer lights up as the drop target, so the landing spot reads before
-   the drop. */
+   it, or onto another row of its own meal to reorder the list. The source
+   row dims while it flies, the meal section under the pointer lights up as
+   the drop target, and the insertion line shows exactly where the entry
+   will land within a meal. */
 .diary-row {
+  position: relative;
   cursor: grab;
 }
 
@@ -633,6 +635,28 @@ input[type='number']::-webkit-outer-spin-button {
 
 .diary-row.is-dragging {
   opacity: 0.45;
+}
+
+/* The insertion line: above or below the row under the pointer, whichever
+   half of it the entry lands on. */
+.diary-row.drop-before::before,
+.diary-row.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.diary-row.drop-before::before {
+  top: -1px;
+}
+
+.diary-row.drop-after::after {
+  bottom: -1px;
 }
 
 .diary-meal.is-drop-target > .card {

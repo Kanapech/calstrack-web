@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { IntakeEditor } from '../components/IntakeEditor';
@@ -20,6 +20,7 @@ import {
   localDayKey,
   mealName,
   payloadDay,
+  toLocalIso,
   type IntakePayload,
   type IntakeType,
 } from '../lib/protocol';
@@ -37,6 +38,26 @@ function sectionLabel(type: IntakeType): string {
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
+/**
+ * The timestamp for an entry re-timed into a slot: strictly between its two
+ * neighbours when there is room (their midpoint, rounded to whole seconds),
+ * or one second off the neighbour when they share a timestamp and no slot
+ * exists between them. The diary's order comes from dateTime alone — the
+ * payload carries no separate sort field — so a reorder is a timestamp
+ * between the neighbours, and the phone reads the same order back.
+ */
+function slotBefore(prevMs: number | null, targetMs: number): number {
+  if (prevMs == null) return targetMs - 1000;
+  const mid = Math.floor((prevMs + targetMs) / 2000) * 1000;
+  return mid > prevMs && mid < targetMs ? mid : targetMs - 1000;
+}
+
+function slotAfter(targetMs: number, nextMs: number | null): number {
+  if (nextMs == null) return targetMs + 1000;
+  const mid = Math.floor((targetMs + nextMs) / 2000) * 1000;
+  return mid > targetMs && mid < nextMs ? mid : targetMs + 1000;
+}
+
 export function DiaryPage() {
   const { remove, push } = useStore();
   const { intakes, activities, recipes } = useRecords();
@@ -45,10 +66,15 @@ export function DiaryPage() {
   // The diary entries the copy modal is working on — a whole meal section.
   // Copies land as fresh intakes on another meal or day.
   const [copy, setCopy] = useState<IntakePayload[] | null>(null);
-  // Drag & drop moves: the entry's id while it flies between meals, and the
-  // meal section currently hovered as the drop target.
+  // Drag & drop: the entry's id while it flies, the meal section hovered as
+  // the drop target, and — within a meal — the insertion slot: the row the
+  // pointer is over and which side of it the entry lands.
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<IntakeType | null>(null);
+  const [dropRow, setDropRow] = useState<{
+    rowId: string;
+    place: 'before' | 'after';
+  } | null>(null);
   const [nutrition, setNutrition] = useState<IntakePayload | null>(null);
   // Which scope's full nutrition facts are open: one meal's section, or the
   // whole day. The per-row modal above stays single-food.
@@ -201,18 +227,72 @@ export function DiaryPage() {
     }
   }
 
-  /** Move an entry onto another meal of the day. Same record id, new meal
-   * type — an in-place update the phone syncs like any edit, never a
-   * duplicate. The entry keeps its logged time; only its meal slot changes. */
-  async function onMove(intake: IntakePayload, type: IntakeType) {
-    if (intake.type === type) return;
+  /** Move or re-time an entry in place: the same record id with a new
+   * payload — an in-place update the phone syncs like any edit, never a
+   * duplicate. */
+  async function applyMove(intake: IntakePayload, patch: Partial<IntakePayload>) {
     setError(null);
     try {
-      await push('intake', intake.id, { ...intake, type });
+      await push('intake', intake.id, { ...intake, ...patch });
+      // The rows have landed in their new slots — run the FLIP pass over
+      // them so they glide instead of popping into place.
+      setFlipGen((g) => g + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
   }
+
+  // Where every diary row sits right now, by intake id — the FLIP pass's
+  // "first" snapshot, taken at drop time while the old layout is still up.
+  const flipRects = useRef<Map<string, DOMRect> | null>(null);
+  const [flipGen, setFlipGen] = useState(0);
+
+  function captureRows() {
+    const map = new Map<string, DOMRect>();
+    for (const el of document.querySelectorAll<HTMLElement>('.diary-row')) {
+      const id = el.dataset.intakeId;
+      if (id != null) map.set(id, el.getBoundingClientRect());
+    }
+    flipRects.current = map;
+  }
+
+  // The FLIP pass: after a move lands, each row glides from its old spot to
+  // its new one instead of popping. Keyed on flipGen — bumped only after a
+  // successful move — so unrelated row changes never animate. Rows that
+  // weren't on the page at drop time (their meal unfolded to receive them)
+  // settle in with a soft fade instead.
+  useLayoutEffect(() => {
+    const before = flipRects.current;
+    flipRects.current = null;
+    if (before == null) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (const el of document.querySelectorAll<HTMLElement>('.diary-row')) {
+      const id = el.dataset.intakeId;
+      if (id == null) continue;
+      const next = el.getBoundingClientRect();
+      const prev = before.get(id);
+      if (prev == null) {
+        el.animate(
+          [
+            { opacity: 0.25, transform: 'scale(0.985)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 220, easing: 'ease-out' },
+        );
+        continue;
+      }
+      const dx = prev.left - next.left;
+      const dy = prev.top - next.top;
+      if (dx === 0 && dy === 0) continue;
+      el.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px)` },
+          { transform: 'translate(0px, 0px)' },
+        ],
+        { duration: 260, easing: 'cubic-bezier(0.22, 0, 0, 1)' },
+      );
+    }
+  }, [flipGen]);
 
   // The open facts scope's numbers, ready for the modal: its aggregated
   // per-100 values and how many foods it covers.
@@ -335,11 +415,13 @@ export function DiaryPage() {
             const id = e.dataTransfer.getData('text/plain');
             setDragging(null);
             setDropTarget(null);
+            setDropRow(null);
             const intake = dayIntakes.find((x) => x.id === id);
-            if (intake == null) return;
+            if (intake == null || intake.type === type) return;
             // Unfold the target meal so the moved row stays in view.
             setMealOpen((o) => ({ ...o, [type]: true }));
-            void onMove(intake, type);
+            captureRows();
+            void applyMove(intake, { type });
           }}
         >
           <div className="section-title">
@@ -473,21 +555,93 @@ export function DiaryPage() {
                   ].filter((c) => c.reported);
                   return (
                     <div
-                      className={`row-item diary-row${dragging === i.id ? ' is-dragging' : ''}`}
+                      className={[
+                        'row-item',
+                        'diary-row',
+                        dragging === i.id ? 'is-dragging' : '',
+                        dropRow?.rowId === i.id ? `drop-${dropRow.place}` : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
                       key={i.id}
-                      // The row is grabbable: drag it onto another meal's
-                      // section to move it there. The id rides in the drag
-                      // payload; the drop looks it up in the day's entries.
+                      data-intake-id={i.id}
+                      // The row is grabbable: within its meal, dropping it on
+                      // another row reorders the list; dropping it on another
+                      // meal's section moves it there. The id rides in the
+                      // drag payload; the drops look it up in the day's entries.
                       draggable
-                      title="Drag to another meal to move it"
+                      title="Drag to reorder, or drop on another meal to move it"
                       onDragStart={(e) => {
                         e.dataTransfer.setData('text/plain', i.id);
                         e.dataTransfer.effectAllowed = 'move';
                         setDragging(i.id);
                       }}
+                      onDragOver={(e) => {
+                        if (dragging == null || dragging === i.id) {
+                          setDropRow(null);
+                          return;
+                        }
+                        if (i.type !== type) {
+                          // A different meal's row: no insertion slot here —
+                          // the drop moves the entry onto that meal, and the
+                          // section handler takes it.
+                          setDropRow(null);
+                          return;
+                        }
+                        // Same meal: the insertion line goes above or below
+                        // this row, whichever half of it the pointer is over.
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const place =
+                          e.clientY < rect.top + rect.height / 2
+                            ? ('before' as const)
+                            : ('after' as const);
+                        setDropRow((d) =>
+                          d != null && d.rowId === i.id && d.place === place
+                            ? d
+                            : { rowId: i.id, place },
+                        );
+                      }}
+                      onDragLeave={(e) => {
+                        // Dragging along a row's own content fires dragleave
+                        // too — only clear when the pointer truly left it.
+                        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+                        setDropRow((d) => (d?.rowId === i.id ? null : d));
+                      }}
+                      onDrop={(e) => {
+                        if (dragging == null || dragging === i.id || i.type !== type) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        // Reorder within the meal: the entry takes a timestamp
+                        // between its new neighbours — the list is ordered by
+                        // dateTime alone, so that is the whole move.
+                        const others = byType[type].filter((x) => x.id !== dragging);
+                        const j = others.findIndex((x) => x.id === i.id);
+                        const intake = dayIntakes.find((x) => x.id === dragging);
+                        if (intake == null || j < 0) return;
+                        const targetMs = new Date(i.dateTime).getTime();
+                        const prevMs =
+                          j > 0 ? new Date(others[j - 1].dateTime).getTime() : null;
+                        const nextMs =
+                          j + 1 < others.length
+                            ? new Date(others[j + 1].dateTime).getTime()
+                            : null;
+                        const newMs =
+                          dropRow?.place === 'after'
+                            ? slotAfter(targetMs, nextMs)
+                            : slotBefore(prevMs, targetMs);
+                        const newIso = toLocalIso(new Date(newMs));
+                        // A slot that would cross midnight would move the
+                        // entry to another day — not what a reorder means, so
+                        // the entry stays put rather than vanish into a
+                        // different day.
+                        if (payloadDay(newIso) !== payloadDay(intake.dateTime)) return;
+                        captureRows();
+                        void applyMove(intake, { dateTime: newIso });
+                      }}
                       onDragEnd={() => {
                         setDragging(null);
                         setDropTarget(null);
+                        setDropRow(null);
                       }}
                     >
                       {i.meal.thumbnailImageUrl ? (
