@@ -619,6 +619,32 @@ input[type='number']::-webkit-outer-spin-button {
   border-bottom-color: transparent;
 }
 
+/* Diary rows are grabbable — drag one onto another meal's section to move
+   it. The source row dims while it flies, and the meal section under the
+   pointer lights up as the drop target, so the landing spot reads before
+   the drop. */
+.diary-row {
+  cursor: grab;
+}
+
+.diary-row:active {
+  cursor: grabbing;
+}
+
+.diary-row.is-dragging {
+  opacity: 0.45;
+}
+
+.diary-meal.is-drop-target > .card {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+/* A folded meal has no card to light up — its heading carries the signal. */
+.diary-meal.is-drop-target > .section-title .meal-toggle {
+  color: var(--accent);
+}
+
 .row-main {
   flex: 1;
   min-width: 0;

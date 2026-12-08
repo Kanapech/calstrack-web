@@ -29,7 +29,7 @@ export function CopyMealsModal({
   intakes,
   onClose,
 }: {
-  /** The diary entries to copy — one row, or a whole meal section. */
+  /** The diary entries to copy — a whole meal section. */
   intakes: IntakePayload[];
   onClose: () => void;
 }) {

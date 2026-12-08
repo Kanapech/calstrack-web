@@ -38,13 +38,17 @@ function sectionLabel(type: IntakeType): string {
 }
 
 export function DiaryPage() {
-  const { remove } = useStore();
+  const { remove, push } = useStore();
   const { intakes, activities, recipes } = useRecords();
   const [day, setDay] = useState(() => localDayKey(new Date()));
   const [editor, setEditor] = useState<EditorState | null>(null);
-  // The diary entries the copy modal is working on: one row, or a whole meal
-  // section. Copies land as fresh intakes on another meal or day.
+  // The diary entries the copy modal is working on — a whole meal section.
+  // Copies land as fresh intakes on another meal or day.
   const [copy, setCopy] = useState<IntakePayload[] | null>(null);
+  // Drag & drop moves: the entry's id while it flies between meals, and the
+  // meal section currently hovered as the drop target.
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<IntakeType | null>(null);
   const [nutrition, setNutrition] = useState<IntakePayload | null>(null);
   // Which scope's full nutrition facts are open: one meal's section, or the
   // whole day. The per-row modal above stays single-food.
@@ -197,6 +201,19 @@ export function DiaryPage() {
     }
   }
 
+  /** Move an entry onto another meal of the day. Same record id, new meal
+   * type — an in-place update the phone syncs like any edit, never a
+   * duplicate. The entry keeps its logged time; only its meal slot changes. */
+  async function onMove(intake: IntakePayload, type: IntakeType) {
+    if (intake.type === type) return;
+    setError(null);
+    try {
+      await push('intake', intake.id, { ...intake, type });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   // The open facts scope's numbers, ready for the modal: its aggregated
   // per-100 values and how many foods it covers.
   const factsNutrition = facts == null ? null : nutritionByScope[facts];
@@ -294,7 +311,37 @@ export function DiaryPage() {
       </div>
 
       {INTAKE_TYPES.map((type) => (
-        <section key={type}>
+        <section
+          key={type}
+          className={`diary-meal${dropTarget === type ? ' is-drop-target' : ''}`}
+          // The whole section accepts drops — heading included — so an entry
+          // can land on a folded meal too; the drop unfolds it. Foreign
+          // drags (text from elsewhere) are ignored: only our own dragged
+          // row sets the dragging state.
+          onDragOver={(e) => {
+            if (dragging == null) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            setDropTarget(type);
+          }}
+          onDragLeave={(e) => {
+            // Dragging across the section's own rows fires dragleave too —
+            // only clear when the pointer truly left the section.
+            if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+            setDropTarget((t) => (t === type ? null : t));
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            const id = e.dataTransfer.getData('text/plain');
+            setDragging(null);
+            setDropTarget(null);
+            const intake = dayIntakes.find((x) => x.id === id);
+            if (intake == null) return;
+            // Unfold the target meal so the moved row stays in view.
+            setMealOpen((o) => ({ ...o, [type]: true }));
+            void onMove(intake, type);
+          }}
+        >
           <div className="section-title">
             {/* The meal's name folds its rows away under this toggle — the
                 editors' disclosure pattern at diary scale. The heading's
@@ -425,7 +472,24 @@ export function DiaryPage() {
                     },
                   ].filter((c) => c.reported);
                   return (
-                    <div className="row-item" key={i.id}>
+                    <div
+                      className={`row-item diary-row${dragging === i.id ? ' is-dragging' : ''}`}
+                      key={i.id}
+                      // The row is grabbable: drag it onto another meal's
+                      // section to move it there. The id rides in the drag
+                      // payload; the drop looks it up in the day's entries.
+                      draggable
+                      title="Drag to another meal to move it"
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData('text/plain', i.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                        setDragging(i.id);
+                      }}
+                      onDragEnd={() => {
+                        setDragging(null);
+                        setDropTarget(null);
+                      }}
+                    >
                       {i.meal.thumbnailImageUrl ? (
                         <img
                           className="thumb"
@@ -469,15 +533,6 @@ export function DiaryPage() {
                           aria-label={`Nutrition facts for ${mealName(i.meal)}`}
                         >
                           <InfoIcon width={15} height={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-icon"
-                          onClick={() => setCopy([i])}
-                          title="Copy to another meal or day"
-                          aria-label={`Copy ${mealName(i.meal)} to another meal or day`}
-                        >
-                          <CopyIcon width={15} height={15} />
                         </button>
                         <button
                           type="button"
