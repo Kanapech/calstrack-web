@@ -5,7 +5,7 @@ import { IntakeEditor } from '../components/IntakeEditor';
 import { NutritionModal } from '../components/NutritionModal';
 import { DatePicker } from '../components/DatePicker';
 import { useConfirm } from '../components/ConfirmDialog';
-import { ChevronDownIcon, InfoIcon } from '../components/icons';
+import { ChevronDownIcon, InfoIcon, PlusIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
@@ -26,6 +26,10 @@ import {
 interface EditorState {
   type: IntakeType;
   existing: IntakePayload | null;
+  /** The meal's current intakes when adding — the editor prefills them, so
+   * the round + opens a meal editor that shows what's already logged instead
+   * of a blank add form. */
+  mealIntakes?: IntakePayload[];
 }
 
 function sectionLabel(type: IntakeType): string {
@@ -349,16 +353,24 @@ export function DiaryPage() {
                   </button>
                 </>
               ) : null}
+              {/* The round, palette-colored + — the meal's add action. It
+                  opens the meal editor prefilled with this meal's current
+                  intakes, and unfolds the section so the rows stay in view. */}
               <button
-                className="btn btn-sm"
+                type="button"
+                className="btn btn-add-round"
                 onClick={() => {
-                  // Folded sections unfold on add, so the new row is never
-                  // hidden behind the fold.
                   setMealOpen((o) => ({ ...o, [type]: true }));
-                  setEditor({ type, existing: null });
+                  setEditor({
+                    type,
+                    existing: null,
+                    mealIntakes: byType[type],
+                  });
                 }}
+                title={`Add to ${sectionLabel(type)}`}
+                aria-label={`Add to ${sectionLabel(type)}`}
               >
-                + Add
+                <PlusIcon width={16} height={16} />
               </button>
             </div>
           </div>
@@ -471,6 +483,8 @@ export function DiaryPage() {
           initial={editor.existing}
           initialType={editor.type}
           knownMeals={knownMeals}
+          existingIntakes={editor.mealIntakes}
+          initialDate={day}
           onClose={() => setEditor(null)}
         />
       ) : null}

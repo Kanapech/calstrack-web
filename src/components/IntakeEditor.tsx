@@ -29,6 +29,11 @@ interface PickedItem {
   meal: Meal;
   amountStr: string;
   unit: string;
+  /** Set when this row started life as a logged record (the meal editor's
+   * prefilled rows): saving pushes back onto that id instead of creating a
+   * new one, and dropping the row queues the record for deletion. */
+  existingId?: string;
+  existingPayload?: IntakePayload;
 }
 
 function nowTime(): string {
@@ -64,26 +69,49 @@ function defaultUnitFor(
  * total — energy and macros over everything picked — and the ⓘ beside the
  * dialog title opens the selection's full nutrition facts, the recipe
  * editor's pattern. Editing stays single-record, exactly like before.
+ *
+ * Meal-edit mode sits between the two: opening a diary section's round +
+ * prefills the picked set with the meal's current intakes, so the dialog
+ * shows what's already logged instead of a blank add form. Saving pushes
+ * those rows back onto their existing ids, gives fresh ids to foods added
+ * now, and deletes the rows the user dropped — after every push landed, so
+ * a failed save never leaves the diary half-edited.
  */
 export function IntakeEditor({
   initial,
   initialType,
   knownMeals,
+  existingIntakes,
+  initialDate,
   onClose,
 }: {
   /** Existing record when editing; null when adding. */
   initial: IntakePayload | null;
   initialType: IntakeType;
   knownMeals: Meal[];
+  /** The meal's current intakes when opening from a diary section's round +
+   * — the editor prefills them so it becomes a meal editor, not a blank add
+   * form. Saving updates these records in place and deletes the dropped
+   * ones. */
+  existingIntakes?: IntakePayload[];
+  /** The diary day the editor was opened from; foods added now land on it. */
+  initialDate?: string;
   onClose: () => void;
 }) {
   const { push, remove } = useStore();
+
+  // Meal-edit mode: opened from a diary section's round + with the meal's
+  // current intakes. The add UI below, but prefilled — an empty meal stays
+  // in plain add mode, where "Add intake" describes it better.
+  const mealEditing = !initial && (existingIntakes?.length ?? 0) > 0;
 
   const [meal, setMeal] = useState<Meal | null>(initial?.meal ?? null);
   const [manual, setManual] = useState(false);
   const [type, setType] = useState<IntakeType>(initial?.type ?? initialType);
   const [date, setDate] = useState(
-    initial ? initial.dateTime.slice(0, 10) : localDayKey(new Date()),
+    initial
+      ? initial.dateTime.slice(0, 10)
+      : (initialDate ?? localDayKey(new Date())),
   );
   const [time, setTime] = useState(
     initial ? initial.dateTime.slice(11, 16) : nowTime(),
@@ -99,8 +127,22 @@ export function IntakeEditor({
   const [confirm, confirmDialog] = useConfirm();
 
   // Add-mode multi-select: every food tapped in the picker lands here with
-  // its own amount, and saving pushes one record per item.
-  const [picked, setPicked] = useState<PickedItem[]>([]);
+  // its own amount, and saving pushes one record per item. Meal-edit mode
+  // starts with the meal's logged intakes already in the set, each carrying
+  // the record it came from.
+  const [picked, setPicked] = useState<PickedItem[]>(() =>
+    (existingIntakes ?? []).map((r) => ({
+      meal: r.meal,
+      amountStr: String(r.amount),
+      unit: r.unit || 'g',
+      existingId: r.id,
+      existingPayload: r,
+    })),
+  );
+  // Existing records the user dropped from the prefilled set. They queue
+  // here and are deleted only once every push of a save has landed, so a
+  // failed save never removes entries that are still being worked on.
+  const [removedRecords, setRemovedRecords] = useState<IntakePayload[]>([]);
   // The picked set's disclosure starts open — the first tap should show the
   // row landing — and folds away from its heading when the user wants the
   // search back, the recipe editor's ingredient-list pattern.
@@ -181,19 +223,33 @@ export function IntakeEditor({
     }
   }
 
+  /** Drop a picked row; a row that started as a logged record queues its
+   * record for deletion once the save's pushes have landed. */
+  function dropPicked(index: number) {
+    const dropped = picked[index];
+    if (dropped?.existingPayload) {
+      const record = dropped.existingPayload;
+      setRemovedRecords((prev) =>
+        prev.some((r) => r.id === record.id) ? prev : [...prev, record],
+      );
+    }
+    setPicked((prev) => prev.filter((_, j) => j !== index));
+  }
+
   /** Toggle a food in the add-mode picked list; picking twice removes it. */
   function togglePicked(next: Meal) {
     const key = mealDedupeKey(next);
-    setPicked((prev) => {
-      if (key) {
-        const i = prev.findIndex((p) => mealDedupeKey(p.meal) === key);
-        if (i >= 0) return prev.filter((_, j) => j !== i);
+    if (key) {
+      const i = picked.findIndex((p) => mealDedupeKey(p.meal) === key);
+      if (i >= 0) {
+        dropPicked(i);
+        return;
       }
-      return [
-        ...prev,
-        { meal: next, amountStr: '100', unit: unitForMeal(next) },
-      ];
-    });
+    }
+    setPicked((prev) => [
+      ...prev,
+      { meal: next, amountStr: '100', unit: unitForMeal(next) },
+    ]);
   }
 
   function updatePicked(index: number, patch: Partial<PickedItem>) {
@@ -203,13 +259,17 @@ export function IntakeEditor({
   }
 
   /**
-   * Write every picked food as its own intake, sharing the meal type and
-   * date-time. If a push fails mid-way, the rows that already landed stay in
-   * the diary; the unsent ones stay selected so a second press retries only
-   * those — never duplicates.
+   * Write the picked set: rows that started as logged records push back
+   * onto their existing id (the upsert updates them in place, keeping the
+   * moment they were logged), new foods get a fresh id and the editor's
+   * date-time, and dropped records are deleted — but only after every push
+   * has landed, so a failed save never leaves the diary half-edited. If a
+   * push fails mid-way, the rows that already landed stay in the diary; the
+   * unsent ones stay selected so a second press retries only those — never
+   * duplicates.
    */
   async function saveAll() {
-    if (picked.length === 0) return;
+    if (picked.length === 0 && removedRecords.length === 0) return;
     const entries: { item: PickedItem; amount: number }[] = [];
     for (const p of picked) {
       const amount = parseNumInput(p.amountStr);
@@ -232,12 +292,16 @@ export function IntakeEditor({
     const unsent: PickedItem[] = [];
     for (const { item, amount } of entries) {
       const payload: IntakePayload = {
-        id: newRecordId(),
+        // A row that started life as a logged record keeps its id, so the
+        // push updates it; foods added now get a fresh one.
+        id: item.existingId ?? newRecordId(),
         unit: item.unit,
         amount,
         type,
         meal: item.meal,
-        dateTime: toLocalIso(when),
+        // Existing records keep the moment they were logged — the editor's
+        // date and time only stamp the foods added now.
+        dateTime: item.existingPayload?.dateTime ?? toLocalIso(when),
       };
       try {
         await push('intake', payload.id, payload);
@@ -248,16 +312,44 @@ export function IntakeEditor({
         unsent.push(item);
       }
     }
+    // The dropped records go only after every push landed, so retrying a
+    // failed save can never delete entries that are still being edited.
+    if (failed.length === 0 && removedRecords.length > 0) {
+      const deleteFailed: string[] = [];
+      for (const record of removedRecords) {
+        try {
+          await remove('intake', record.id, record);
+        } catch (e) {
+          deleteFailed.push(
+            `${mealName(record.meal)}: ${
+              e instanceof Error ? e.message : String(e)
+            }`,
+          );
+        }
+      }
+      setBusy(false);
+      if (deleteFailed.length === 0) {
+        onClose();
+        return;
+      }
+      setError(
+        deleteFailed.length === 1
+          ? `The meal is saved, but that entry could not be removed — ${deleteFailed[0]}. Press Save again to retry.`
+          : `The meal is saved, but ${deleteFailed.length} entries could not be removed — ${deleteFailed.join('; ')}. Press Save again to retry.`,
+      );
+      return;
+    }
     setBusy(false);
     if (failed.length === 0) {
       onClose();
       return;
     }
     setPicked(unsent);
+    const retryLabel = mealEditing ? 'Save' : 'Add';
     setError(
       failed.length === 1
-        ? `Could not add that food — ${failed[0]}. It is still selected; press Add again to retry.`
-        : `Could not add ${failed.length} foods — ${failed.join('; ')}. They are still selected; press Add again to retry.`,
+        ? `Could not add that food — ${failed[0]}. It is still selected; press ${retryLabel} again to retry.`
+        : `Could not add ${failed.length} foods — ${failed.join('; ')}. They are still selected; press ${retryLabel} again to retry.`,
     );
   }
 
@@ -450,7 +542,13 @@ export function IntakeEditor({
 
   return (
     <Modal
-      title={initial ? 'Edit intake' : 'Add intake'}
+      title={
+        initial
+          ? 'Edit intake'
+          : mealEditing
+            ? `Edit ${type.charAt(0).toUpperCase() + type.slice(1)}`
+            : 'Add intake'
+      }
       // Add mode only: the ⓘ beside the title opens the whole selection's
       // nutrition facts — the recipe editor's pattern. Edit mode's single
       // food carries its own ⓘ on its summary card instead.
@@ -635,9 +733,7 @@ export function IntakeEditor({
                           className="picked-remove"
                           aria-label={`Remove ${mealName(p.meal)}`}
                           title={`Remove ${mealName(p.meal)}`}
-                          onClick={() =>
-                            setPicked((prev) => prev.filter((_, j) => j !== i))
-                          }
+                          onClick={() => dropPicked(i)}
                         >
                           <CloseIcon width={14} height={14} />
                         </button>
@@ -740,13 +836,17 @@ export function IntakeEditor({
             type="button"
             className="btn btn-primary"
             onClick={() => void saveAll()}
-            disabled={busy || picked.length === 0}
+            // Meal-edit mode also saves with an empty picked set: that's how
+            // the user commits removing every entry of the meal.
+            disabled={busy || (picked.length === 0 && removedRecords.length === 0)}
           >
             {busy
               ? 'Saving…'
-              : picked.length > 0
-                ? `Add ${picked.length} intake${picked.length === 1 ? '' : 's'}`
-                : 'Add intake'}
+              : mealEditing
+                ? 'Save meal'
+                : picked.length > 0
+                  ? `Add ${picked.length} intake${picked.length === 1 ? '' : 's'}`
+                  : 'Add intake'}
           </button>
         </div>
       )}

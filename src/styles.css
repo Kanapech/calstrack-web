@@ -416,6 +416,26 @@ h3 {
   padding: 6px 8px;
 }
 
+/* The diary meal's round + — a filled accent disc carrying the meal's add
+   action. It opens the meal editor prefilled with the meal's current
+   intakes, so it reads as "work on this meal", not just "append". Sized to
+   sit level with the heading's totals and ⓘ beside it. */
+.btn-add-round {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  flex: none;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn-add-round:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
 /* Full-width dashed "create something new" affordance (custom food) —
    reads as an add action rather than a regular button. */
 .btn-add {
