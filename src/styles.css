@@ -575,6 +575,15 @@ input[type='number']::-webkit-outer-spin-button {
   white-space: nowrap;
 }
 
+/* A recipe's description under its title in the list: the full text,
+   wrapping, muted like the meta line below it. */
+.row-desc {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+
 .row-value {
   text-align: right;
   font-weight: 600;
@@ -591,6 +600,43 @@ input[type='number']::-webkit-outer-spin-button {
 .row-actions {
   display: flex;
   gap: 4px;
+}
+
+/* The recipe list: each recipe is its own card, so they read as separate
+   pop-out units instead of hairline-separated rows crammed into one slab.
+   The gap keeps them from sticking together, and a hover lift gives each
+   one a bit of presence on the screen. */
+.recipe-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.recipe-card {
+  margin-bottom: 0; /* the gap above owns the spacing */
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.recipe-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+/* Inside its own card the row IS the card — drop the stray hairline, the
+   negative-margin bleed, and the row-level hover highlight (the card lift
+   replaces it). The card's own padding insets the content. */
+.recipe-card .row-item {
+  margin: 0;
+  padding: 0;
+  border-bottom: none;
+  border-radius: 0;
+}
+
+.recipe-card .row-item:hover {
+  background: none;
+  border-bottom-color: transparent;
 }
 
 .thumb {
@@ -1980,6 +2026,15 @@ input[type='number']::-webkit-outer-spin-button {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/* An ingredient's picture beside its name in the recipe detail table —
+   the thumbnail/emoji slot plus a name that wraps within its column. */
+.ing-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 /* ------------------------------------------------------- realtime badge -- */
