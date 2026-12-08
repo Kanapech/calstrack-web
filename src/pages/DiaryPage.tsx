@@ -75,6 +75,20 @@ export function DiaryPage() {
     [dayIntakes],
   );
 
+  // Which nutrients the day's foods actually report — the rows' reported-only
+  // rule at day scale, so the totals block never shows a misleading 0 (the
+  // phone app's #1474 rule). Burned energy is activities, not foods, and
+  // stays a plain number.
+  const dayReported = useMemo(
+    () => ({
+      energy: dayIntakes.some((i) => i.meal.nutriments.energyKcal100 != null),
+      carbs: dayIntakes.some((i) => i.meal.nutriments.carbohydrates100 != null),
+      fat: dayIntakes.some((i) => i.meal.nutriments.fat100 != null),
+      protein: dayIntakes.some((i) => i.meal.nutriments.proteins100 != null),
+    }),
+    [dayIntakes],
+  );
+
   const byType = useMemo(() => {
     const map: Record<IntakeType, IntakePayload[]> = {
       breakfast: [],
@@ -96,7 +110,11 @@ export function DiaryPage() {
   const mealStats = useMemo(() => {
     const out = {} as Record<
       IntakeType,
-      { kcal: number; chips: { macro: string; label: string; value: number }[] }
+      {
+        kcal: number;
+        energyReported: boolean;
+        chips: { macro: string; label: string; value: number }[];
+      }
     >;
     for (const t of INTAKE_TYPES) {
       const list = byType[t];
@@ -121,7 +139,11 @@ export function DiaryPage() {
           reported: list.some((i) => i.meal.nutriments.proteins100 != null),
         },
       ].filter((c) => c.reported);
-      out[t] = { kcal: totals.kcal, chips };
+      out[t] = {
+        kcal: totals.kcal,
+        energyReported: list.some((i) => i.meal.nutriments.energyKcal100 != null),
+        chips,
+      };
     }
     return out;
   }, [byType]);
@@ -224,25 +246,26 @@ export function DiaryPage() {
         <div className="total-item is-primary">
           <div className="label">Energy</div>
           <div className="value">
-            {fmtKcal(totals.kcal)} <small>kcal</small>
+            {dayReported.energy ? fmtKcal(totals.kcal) : '—'}{' '}
+            <small>kcal</small>
           </div>
         </div>
         <div className="total-item">
           <div className="label">Carbs</div>
           <div className="value">
-            {fmtNum(totals.carbs)} <small>g</small>
+            {dayReported.carbs ? fmtNum(totals.carbs) : '—'} <small>g</small>
           </div>
         </div>
         <div className="total-item">
           <div className="label">Fat</div>
           <div className="value">
-            {fmtNum(totals.fat)} <small>g</small>
+            {dayReported.fat ? fmtNum(totals.fat) : '—'} <small>g</small>
           </div>
         </div>
         <div className="total-item">
           <div className="label">Protein</div>
           <div className="value">
-            {fmtNum(totals.protein)} <small>g</small>
+            {dayReported.protein ? fmtNum(totals.protein) : '—'} <small>g</small>
           </div>
         </div>
         <div className="total-item">
@@ -264,7 +287,15 @@ export function DiaryPage() {
                       foods report — the rows' chips at section scale. */}
                   <span className="meal-summary">
                     <span>
-                      <b>{fmtKcal(mealStats[type].kcal)}</b> kcal
+                      {/* "—" when no food in the meal reported energy, never
+                          a misleading 0 — the phone app's #1474 rule. */}
+                      {mealStats[type].energyReported ? (
+                        <>
+                          <b>{fmtKcal(mealStats[type].kcal)}</b> kcal
+                        </>
+                      ) : (
+                        <b>—</b>
+                      )}
                     </span>
                     {mealStats[type].chips.length > 0 ? (
                       <span className="macro-chips">
