@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { MealLine, MealPicker, MealSummary } from './MealPicker';
 import { DatePicker } from './DatePicker';
@@ -8,7 +8,8 @@ import { Banner, Field, Modal, Segmented } from './ui';
 import { CloseIcon, InfoIcon, PlusIcon } from './icons';
 import { NutritionModal } from './NutritionModal';
 import { manualMeal, mealDedupeKey } from '../lib/meals';
-import { fmtNum, parseNumInput } from '../lib/format';
+import { computeRecipeNutrition } from '../lib/recipeMath';
+import { fmtNum, parseNumInput, fmtKcal } from '../lib/format';
 import {
   INTAKE_TYPES,
   localDayKey,
@@ -57,8 +58,11 @@ function defaultUnitFor(
  * only a display label.
  *
  * Adding supports multi-select: foods are tapped into a picked list, each
- * gets its own amount, and saving writes one intake record per food. Editing
- * stays single-record, exactly like before.
+ * gets its own amount, and saving writes one intake record per food. The
+ * picked list carries a running total — energy and macros over everything
+ * picked — and the ⓘ beside the dialog title opens the selection's full
+ * nutrition facts, the recipe editor's pattern. Editing stays single-record,
+ * exactly like before.
  */
 export function IntakeEditor({
   initial,
@@ -97,14 +101,34 @@ export function IntakeEditor({
   // its own amount, and saving pushes one record per item.
   const [picked, setPicked] = useState<PickedItem[]>([]);
 
-  // The full-nutrition modal, opened from the edit summary's ⓘ or a picked
-  // row's ⓘ. The amount is whatever is typed in at that moment, so the
-  // modal's second column matches the entry being built.
+  // The picked set's combined nutrition, aggregated the way a recipe's is:
+  // each food's per-100 values scaled by its amount — the stored amounts
+  // are already in base units, so no unit conversion happens, the same math
+  // intakeTotals uses. A nutrient stays null when no picked food reported
+  // it, so the totals never show a misleading 0 (the phone app's #1474
+  // rule).
+  const pickedNutrition = useMemo(() => {
+    const rows = picked
+      .map((p) => ({
+        nutriments: p.meal.nutriments,
+        convertedAmountG: parseNumInput(p.amountStr) ?? 0,
+      }))
+      .filter((r) => r.convertedAmountG > 0);
+    return computeRecipeNutrition(rows);
+  }, [picked]);
+
+  // The full-nutrition modal, opened from the edit summary's ⓘ, a picked
+  // row's ⓘ, or the dialog title's ⓘ (the whole selection). The amount is
+  // whatever is typed in at that moment, so the modal's second column
+  // matches the entry being built.
   const [nutrition, setNutrition] = useState<{
     meal: Meal;
     amount: number | null;
     unit: string;
   } | null>(null);
+  // The selection's own full-nutrition modal, opened from the ⓘ beside the
+  // dialog title — the recipe editor's pattern.
+  const [pickedFacts, setPickedFacts] = useState(false);
 
   // Manual (custom-food) form state.
   const [mName, setMName] = useState('');
@@ -404,8 +428,43 @@ export function IntakeEditor({
     </div>
   );
 
+  // The picked set's headline totals: the aggregated per-100 values spread
+  // over the combined weight. A nutrient no picked food reported stays
+  // null and reads as "—" instead of a fake 0 — the recipe editor's
+  // totals pattern.
+  const per100 = pickedNutrition.per100;
+  const totalWeightG = pickedNutrition.totalWeightG;
+  const pickedTotal = (v: number | null): number | null =>
+    v == null ? null : (v * totalWeightG) / 100;
+  const pickedTotals = {
+    kcal: pickedTotal(per100.energyKcal100),
+    carbs: pickedTotal(per100.carbohydrates100),
+    fat: pickedTotal(per100.fat100),
+    protein: pickedTotal(per100.proteins100),
+  };
+
   return (
-    <Modal title={initial ? 'Edit intake' : 'Add intake'} onClose={onClose}>
+    <Modal
+      title={initial ? 'Edit intake' : 'Add intake'}
+      // Add mode only: the ⓘ beside the title opens the whole selection's
+      // nutrition facts — the recipe editor's pattern. Edit mode's single
+      // food carries its own ⓘ on its summary card instead.
+      headerActions={
+        initial ? undefined : (
+          <button
+            type="button"
+            className="btn btn-sm btn-icon"
+            onClick={() => setPickedFacts(true)}
+            title="Full nutrition facts"
+            aria-label="Nutrition facts for the selected foods"
+            disabled={totalWeightG <= 0}
+          >
+            <InfoIcon width={15} height={15} />
+          </button>
+        )
+      }
+      onClose={onClose}
+    >
       {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
 
@@ -536,6 +595,47 @@ export function IntakeEditor({
                 Each food keeps its own amount, in base units — the phone
                 reads them as grams or millilitres.
               </p>
+              {/* The running total over everything picked, the diary day
+                  totals' pattern — energy headlined, macros beside it. A
+                  nutrient no picked food reported reads "—". */}
+              {totalWeightG > 0 ? (
+                <div className="totals">
+                  <div className="total-item is-primary">
+                    <div className="label">Energy</div>
+                    <div className="value">
+                      {pickedTotals.kcal != null
+                        ? fmtKcal(pickedTotals.kcal)
+                        : '—'}{' '}
+                      <small>kcal</small>
+                    </div>
+                  </div>
+                  <div className="total-item">
+                    <div className="label">Carbs</div>
+                    <div className="value">
+                      {pickedTotals.carbs != null
+                        ? fmtNum(pickedTotals.carbs)
+                        : '—'}{' '}
+                      <small>g</small>
+                    </div>
+                  </div>
+                  <div className="total-item">
+                    <div className="label">Fat</div>
+                    <div className="value">
+                      {pickedTotals.fat != null ? fmtNum(pickedTotals.fat) : '—'}{' '}
+                      <small>g</small>
+                    </div>
+                  </div>
+                  <div className="total-item">
+                    <div className="label">Protein</div>
+                    <div className="value">
+                      {pickedTotals.protein != null
+                        ? fmtNum(pickedTotals.protein)
+                        : '—'}{' '}
+                      <small>g</small>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
               {mealTypeField}
               {dateTimeFields}
             </>
@@ -638,6 +738,25 @@ export function IntakeEditor({
               : [{ label: 'Per 100 g/ml', scale: 1 }]
           }
           onClose={() => setNutrition(null)}
+        />
+      ) : null}
+
+      {pickedFacts ? (
+        <NutritionModal
+          title="Selected foods"
+          nutriments={per100}
+          columns={[
+            { label: 'Per 100 g/ml', scale: 1 },
+            {
+              // What the whole selection will log: the aggregated per-100
+              // values spread over the combined weight, so this column
+              // holds each nutrient's total across the picked foods.
+              label: 'Selection total',
+              scale: totalWeightG / 100,
+              hero: true,
+            },
+          ]}
+          onClose={() => setPickedFacts(false)}
         />
       ) : null}
     </Modal>
