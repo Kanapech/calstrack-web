@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { mealName, type Meal } from '../lib/protocol';
 import { fmtKcal, fmtNum } from '../lib/format';
 import { mealDedupeKey } from '../lib/meals';
+import { resolveFoodEmoji } from '../lib/foodEmoji';
 import {
   FOOD_SOURCE_SHORT_NAMES,
   isBarcodeQuery,
@@ -62,6 +63,14 @@ function sourceChipLabel(meal: Meal): string {
 
 function MealLine({ meal, chip }: { meal: Meal; chip?: string }) {
   const kcal = meal.nutriments.energyKcal100;
+  // Backend reference foods (FDC/BLS/…) ship no photos, so mirror the phone
+  // app's MealItemCard fallback: a head-noun emoji placeholder in the
+  // thumbnail slot. OFF products are branded and keep their photo (or
+  // nothing); custom and recipe rows are untouched.
+  const emoji =
+    meal.source === 'fdc' && !meal.thumbnailImageUrl
+      ? resolveFoodEmoji(mealName(meal))
+      : null;
   return (
     <>
       {meal.thumbnailImageUrl ? (
@@ -74,6 +83,10 @@ function MealLine({ meal, chip }: { meal: Meal; chip?: string }) {
             e.currentTarget.style.display = 'none';
           }}
         />
+      ) : emoji ? (
+        <span className="pick-emoji" aria-hidden="true">
+          {emoji}
+        </span>
       ) : null}
       <span className="grow">
         <span className="row-title">
@@ -322,6 +335,10 @@ export function MealSummary({
   // foods with images); thumbnails first — they are what the rest of the
   // app shows, and they load lighter than the full-size front image.
   const image = meal.thumbnailImageUrl ?? meal.mainImageUrl;
+  // Same head-noun fallback as the picker rows: photo-less backend foods
+  // get their emoji in the picture slot instead of an empty gap.
+  const emoji =
+    !image && meal.source === 'fdc' ? resolveFoodEmoji(mealName(meal)) : null;
   return (
     <div className="card" style={{ margin: '8px 0 12px', padding: 12 }}>
       <div className="row-item" style={{ padding: 0, border: 'none' }}>
@@ -335,6 +352,10 @@ export function MealSummary({
               e.currentTarget.style.display = 'none';
             }}
           />
+        ) : emoji ? (
+          <span className="summary-emoji" aria-hidden="true">
+            {emoji}
+          </span>
         ) : null}
         <div className="row-main">
           <div className="row-title">{mealName(meal)}</div>
