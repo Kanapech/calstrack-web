@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { RecipeEditor } from '../components/RecipeEditor';
-import { NutritionModal } from '../components/NutritionModal';
+import { NutritionModal, type NutrColumn } from '../components/NutritionModal';
 import { useConfirm } from '../components/ConfirmDialog';
 import { ChevronDownIcon, InfoIcon } from '../components/icons';
 import { Banner } from '../components/ui';
@@ -44,6 +44,31 @@ function RecipeDetail({ recipe }: { recipe: RecipePayload }) {
       </table>
     </div>
   );
+}
+
+/**
+ * The modal's value columns for a recipe: the per-100 g reference, the
+ * whole-recipe total, and — when the recipe defines servings — a per-serving
+ * column, which then becomes the hero since that's the portion you log.
+ */
+function recipeColumns(recipe: RecipePayload): NutrColumn[] {
+  const totalScale = recipe.totalWeightG / 100;
+  const servings =
+    recipe.servingsCount != null && recipe.servingsCount > 0
+      ? recipe.servingsCount
+      : null;
+  const columns: NutrColumn[] = [
+    { label: 'Per 100 g', scale: 1 },
+    { label: 'Recipe total', scale: totalScale, hero: servings == null },
+  ];
+  if (servings != null) {
+    columns.push({
+      label: `Per serving (÷ ${servings})`,
+      scale: totalScale / servings,
+      hero: true,
+    });
+  }
+  return columns;
 }
 
 export function RecipesPage() {
@@ -215,11 +240,7 @@ export function RecipesPage() {
         <NutritionModal
           title={nutrition.name}
           nutriments={nutrition.aggregatedNutrimentsPer100}
-          // The second column is the whole recipe, so per-100 values scale
-          // by totalWeightG / 100.
-          scale={nutrition.totalWeightG / 100}
-          perLabel="Per 100 g"
-          entryLabel="Recipe total"
+          columns={recipeColumns(nutrition)}
           onClose={() => setNutrition(null)}
         />
       ) : null}

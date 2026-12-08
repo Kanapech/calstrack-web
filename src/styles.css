@@ -848,8 +848,15 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--muted);
 }
 
-/* Two value columns (per 100 g/ml, and the logged entry) on a real table
-   so the columns stay aligned; the entry column carries the weight. */
+/* Three value columns can outgrow a narrow dialog, so the tables scroll
+   sideways instead of clipping. */
+.nutr-scroll {
+  overflow-x: auto;
+}
+
+/* Value columns (per-100 reference, plus the logged entry and/or a
+   per-serving breakdown) on a real table so the columns stay aligned;
+   the hero column carries the weight. */
 .nutr-table {
   width: 100%;
   border-collapse: collapse;
@@ -869,6 +876,11 @@ input[type='number']::-webkit-outer-spin-button {
 
 .nutr-table th:first-child {
   text-align: left;
+}
+
+/* The hero column's header reads as text, not a muted reference label. */
+.nutr-table th.hero {
+  color: var(--text);
 }
 
 .nutr-table td {

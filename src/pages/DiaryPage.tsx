@@ -291,11 +291,16 @@ export function DiaryPage() {
         <NutritionModal
           title={mealName(nutrition.meal)}
           nutriments={nutrition.meal.nutriments}
-          // The stored amount is in base units, so every per-100 value
-          // scales by amount / 100 — the same math intakeTotals uses.
-          scale={nutrition.amount / 100}
-          perLabel="Per 100 g/ml"
-          entryLabel={`${fmtNum(nutrition.amount)} ${nutrition.meal.mealUnit ?? 'g/ml'}`}
+          columns={[
+            { label: 'Per 100 g/ml', scale: 1 },
+            {
+              label: `${fmtNum(nutrition.amount)} ${nutrition.meal.mealUnit ?? 'g/ml'}`,
+              // The stored amount is in base units, so every per-100 value
+              // scales by amount / 100 — the same math intakeTotals uses.
+              scale: nutrition.amount / 100,
+              hero: true,
+            },
+          ]}
           onClose={() => setNutrition(null)}
         />
       ) : null}

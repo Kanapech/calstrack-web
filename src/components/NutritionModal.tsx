@@ -55,26 +55,38 @@ const STATS: { macro: Macro; label: string; key: keyof MealNutriments }[] = [
   { macro: 'protein', label: 'Protein', key: 'proteins100' },
 ];
 
-/** [per-100 cell, entry cell]; a value the food never reported is "—" in
- * both, so it never reads as a real 0 (the phone app's #1474 rule). */
-function cells(
+/**
+ * One value column of the table. The per-100 reference is just a column
+ * with scale 1; a logged amount or recipe total is a larger scale.
+ */
+export interface NutrColumn {
+  label: string;
+  /** Multiplier applied to the per-100 values for this column. */
+  scale: number;
+  /** The hero column: bold values, and the scale the stat trio follows. */
+  hero?: boolean;
+}
+
+/** A value the food never reported is "—" in every column, so it never
+ * reads as a real 0 (the phone app's #1474 rule). */
+function cellText(
   per100: number | null,
   unit: string,
   scale: number,
-): [string, string] {
-  if (per100 == null) return ['—', '—'];
-  return [`${fmtNum(per100)} ${unit}`, `${fmtNum(per100 * scale)} ${unit}`];
+): string {
+  if (per100 == null) return '—';
+  return `${fmtNum(per100 * scale)} ${unit}`;
 }
 
 function NutrTable({
   rows,
   nutriments,
-  scale,
+  columns,
   header,
 }: {
   rows: NutrRow[];
   nutriments: MealNutriments;
-  scale: number;
+  columns: NutrColumn[];
   /** Optional column headers; the micronutrient table omits them. */
   header?: ReactNode;
 }) {
@@ -83,7 +95,7 @@ function NutrTable({
       {header}
       <tbody>
         {rows.map((row) => {
-          const [per100, entry] = cells(nutriments[row.key], row.unit, scale);
+          const per100 = nutriments[row.key];
           return (
             <tr key={row.key}>
               <td className={row.sub ? 'sub' : undefined}>
@@ -92,8 +104,11 @@ function NutrTable({
                 ) : null}
                 {row.label}
               </td>
-              <td>{per100}</td>
-              <td className="entry">{entry}</td>
+              {columns.map((col) => (
+                <td key={col.label} className={col.hero ? 'entry' : undefined}>
+                  {cellText(per100, row.unit, col.scale)}
+                </td>
+              ))}
             </tr>
           );
         })}
@@ -104,38 +119,41 @@ function NutrTable({
 
 /**
  * The full nutrient picture for one food: the phone app's
- * MealDetailNutrimentsTable, with a second column scaled to whatever the
- * caller logged (an intake's amount, or a recipe's total weight). The stat
- * trio on top mirrors MealDetailMacroNutrients. Micronutrients collapse
- * like the phone's ExpansionTile and open when the food carries micro data.
+ * MealDetailNutrimentsTable, with one reference column (per 100) plus
+ * whatever scaled columns the caller needs — a logged amount, a recipe
+ * total, a per-serving breakdown. The stat trio on top mirrors
+ * MealDetailMacroNutrients and follows the hero column. Micronutrients
+ * collapse like the phone's ExpansionTile and open when the food carries
+ * micro data.
  */
 export function NutritionModal({
   title,
   nutriments,
-  scale,
-  perLabel,
-  entryLabel,
+  columns,
   onClose,
 }: {
   title: string;
-  /** Per-100 g/ml values; the second column is these times `scale`. */
+  /** Per-100 g/ml values; each column scales these by its own factor. */
   nutriments: MealNutriments;
-  scale: number;
-  /** Header of the reference column, e.g. "Per 100 g/ml". */
-  perLabel: string;
-  /** Header of the scaled column, e.g. "150 g" or "Recipe total". */
-  entryLabel: string;
+  columns: NutrColumn[];
   onClose: () => void;
 }) {
   const hasMicro = MICRO_ROWS.some((r) => nutriments[r.key] != null);
   const [showMicro, setShowMicro] = useState(hasMicro);
 
-  const header = (
+  // The trio shows the hero column's numbers — the portion you'd actually
+  // log — falling back to the last column when none is flagged.
+  const hero = columns.find((c) => c.hero) ?? columns[columns.length - 1];
+
+  const header: ReactNode = (
     <thead>
       <tr>
         <th />
-        <th>{perLabel}</th>
-        <th>{entryLabel}</th>
+        {columns.map((col) => (
+          <th key={col.label} className={col.hero ? 'hero' : undefined}>
+            {col.label}
+          </th>
+        ))}
       </tr>
     </thead>
   );
@@ -149,35 +167,43 @@ export function NutritionModal({
             <div className="nutr-stat" key={s.macro}>
               <span className={`macro-dot ${s.macro}`} aria-hidden="true" />
               <b>
-                {per100 == null ? '—' : `${fmtNum(per100 * scale)} g`}
+                {per100 == null ? '—' : `${fmtNum(per100 * hero.scale)} g`}
               </b>
               <span className="stat-label">{s.label}</span>
             </div>
           );
         })}
       </div>
-      <NutrTable
-        rows={MAIN_ROWS}
-        nutriments={nutriments}
-        scale={scale}
-        header={header}
-      />
-      {hasMicro ? (
-        <>
-          <button
-            type="button"
-            className="nutr-micro-toggle"
-            aria-expanded={showMicro}
-            onClick={() => setShowMicro((v) => !v)}
-          >
-            Micronutrients
-            <ChevronDownIcon width={15} height={15} />
-          </button>
-          {showMicro ? (
-            <NutrTable rows={MICRO_ROWS} nutriments={nutriments} scale={scale} />
-          ) : null}
-        </>
-      ) : null}
+      {/* Three value columns can outgrow a narrow dialog, so the tables
+          scroll sideways instead of clipping. */}
+      <div className="nutr-scroll">
+        <NutrTable
+          rows={MAIN_ROWS}
+          nutriments={nutriments}
+          columns={columns}
+          header={header}
+        />
+        {hasMicro ? (
+          <>
+            <button
+              type="button"
+              className="nutr-micro-toggle"
+              aria-expanded={showMicro}
+              onClick={() => setShowMicro((v) => !v)}
+            >
+              Micronutrients
+              <ChevronDownIcon width={15} height={15} />
+            </button>
+            {showMicro ? (
+              <NutrTable
+                rows={MICRO_ROWS}
+                nutriments={nutriments}
+                columns={columns}
+              />
+            ) : null}
+          </>
+        ) : null}
+      </div>
     </Modal>
   );
 }
