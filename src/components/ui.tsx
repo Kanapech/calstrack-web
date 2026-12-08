@@ -11,10 +11,16 @@ let nextModalId = 1;
 
 export function Modal({
   title,
+  ariaLabel,
   onClose,
   children,
 }: {
-  title: string;
+  /** Visible dialog heading. Omit it when the content presents its own
+   * title — the nutrition modal's item header does — and name the dialog
+   * with `ariaLabel` instead. */
+  title?: string;
+  /** Accessible name for a dialog without a visible heading. */
+  ariaLabel?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -49,8 +55,13 @@ export function Modal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
-        <h3>{title}</h3>
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={ariaLabel ?? title}
+      >
+        {title ? <h3>{title}</h3> : null}
         {children}
       </div>
     </div>,

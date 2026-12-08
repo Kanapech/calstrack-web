@@ -121,10 +121,10 @@ function NutrTable({
 
 /**
  * The full nutrient picture for one food, presented like a product page:
- * when the caller passes the `meal`, an item header (photo or emoji
- * fallback, brand, source, and the OFF link) sits above the numbers. The
- * table itself is the phone app's MealDetailNutrimentsTable — one
- * reference column (per 100) plus whatever scaled columns the caller
+ * when the caller passes the `meal`, an item header heads the dialog — the
+ * name and brand beside the photo (or emoji fallback), the source, and the
+ * OFF link. The table itself is the phone app's MealDetailNutrimentsTable —
+ * one reference column (per 100) plus whatever scaled columns the caller
  * needs: a logged amount, a recipe total, a per-serving breakdown. The
  * stat trio mirrors MealDetailMacroNutrients and follows the hero column.
  * Micronutrients collapse like the phone's ExpansionTile and open when the
@@ -177,7 +177,15 @@ export function NutritionModal({
   );
 
   return (
-    <Modal title={title} onClose={onClose}>
+    <Modal
+      // Foods present themselves in the hero header — the name sits beside
+      // its photo there, not as a top-of-dialog heading. Recipes carry no
+      // meal and keep the plain heading; either way the dialog is named
+      // for assistive tech.
+      title={meal ? undefined : title}
+      ariaLabel={title}
+      onClose={onClose}
+    >
       {meal ? (
         <div className="nutr-hero">
           {heroImage ? (
@@ -196,6 +204,7 @@ export function NutritionModal({
             </span>
           ) : null}
           <div className="nutr-hero-info">
+            <div className="nutr-hero-name">{mealName(meal)}</div>
             {meal.brands ? (
               <div className="nutr-hero-brand">{meal.brands}</div>
             ) : null}
