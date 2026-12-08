@@ -2,8 +2,8 @@
 
 Web companion for the [CalsTrack](https://github.com/simonoppowa/OpenNutriTracker)
 nutritional tracking app. View and edit meals, activities, weight logs, and
-recipes from a browser; changes sync to the phone (and vice versa) through
-your own Supabase project.
+recipes from a browser, and follow trends and streaks; changes sync to the
+phone (and vice versa) through your own Supabase project.
 
 **Live**: https://kanapech.github.io/calstrack-web/ — sign in with your
 account's email and password; accounts that do not exist yet are created
@@ -14,6 +14,22 @@ automatically via `.github/workflows/deploy.yml`.
 The app-side half of this lives on the `feat/cloud-sync` branch of the app
 repository and is **disabled by default** — nothing syncs until you opt in per
 profile under Settings → Data → Cloud sync.
+
+## What's in the app
+
+- **Diary**: the day's meals with running totals. Drag an entry to reorder
+  it within its meal or drop it on another meal to move it; copy entries to
+  another meal or day; open any row, meal, or day in a nutrition-facts
+  modal — the phone's macro and micronutrient table, per 100 g/ml and scaled
+  to the logged amount, with a link to the product's page when it has one.
+- **Activities & weight**: full editors for logged activities and daily
+  weight entries.
+- **Recipes**: create and edit recipes; ingredient nutrition is aggregated
+  into a per-100 g/ml product table.
+- **Trends**: streaks, calorie and macro trends, and a weight projection
+  over a 7/30/90-day or full-history window — the phone's Trends view,
+  minus goals, water, and tracked days, which aren't on the sync wire.
+- **Theme**: light or dark, plus the phone app's sixteen accent colors.
 
 ## How it works
 
@@ -85,8 +101,9 @@ npm run lint      # oxlint
 
 - **Remote search is read-only.** The picker searches the Supabase food
   databases and Open Food Facts, but offers no portion dropdowns, no
-  per-product hydration, and no food-detail page — amounts are entered in
-  base units (g/ml), and everything past that stays on the phone.
+  per-product hydration, and no food-detail page before logging — amounts
+  are entered in base units (g/ml), and everything past that stays on the
+  phone. Logged rows still open in the nutrition-facts modal.
 - **Amounts are base units.** Intake amounts are entered in g/ml, matching
   how the app stores them; the app's oz/serving conversions happen on the
   phone.
