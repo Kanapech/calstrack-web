@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { IntakeEditor } from '../components/IntakeEditor';
+import { CopyMealsModal } from '../components/CopyMealsModal';
 import { NutritionModal } from '../components/NutritionModal';
 import { DatePicker } from '../components/DatePicker';
 import { useConfirm } from '../components/ConfirmDialog';
-import { ChevronDownIcon, InfoIcon, PlusIcon } from '../components/icons';
+import { ChevronDownIcon, CopyIcon, InfoIcon, PlusIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
@@ -41,6 +42,9 @@ export function DiaryPage() {
   const { intakes, activities, recipes } = useRecords();
   const [day, setDay] = useState(() => localDayKey(new Date()));
   const [editor, setEditor] = useState<EditorState | null>(null);
+  // The diary entries the copy modal is working on: one row, or a whole meal
+  // section. Copies land as fresh intakes on another meal or day.
+  const [copy, setCopy] = useState<IntakePayload[] | null>(null);
   const [nutrition, setNutrition] = useState<IntakePayload | null>(null);
   // Which scope's full nutrition facts are open: one meal's section, or the
   // whole day. The per-row modal above stays single-food.
@@ -351,6 +355,18 @@ export function DiaryPage() {
                   >
                     <InfoIcon width={15} height={15} />
                   </button>
+                  {/* Copy the whole meal onto another meal or day: every
+                      entry becomes a fresh intake, so the copies keep their
+                      food-level detail and sync to the phone like any log. */}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-icon"
+                    onClick={() => setCopy(byType[type])}
+                    title={`Copy this ${sectionLabel(type).toLowerCase()} to another meal or day`}
+                    aria-label={`Copy ${sectionLabel(type)} to another meal or day`}
+                  >
+                    <CopyIcon width={15} height={15} />
+                  </button>
                 </>
               ) : null}
               {/* The round, palette-colored + — the meal's add action. It
@@ -455,6 +471,15 @@ export function DiaryPage() {
                           <InfoIcon width={15} height={15} />
                         </button>
                         <button
+                          type="button"
+                          className="btn btn-sm btn-icon"
+                          onClick={() => setCopy([i])}
+                          title="Copy to another meal or day"
+                          aria-label={`Copy ${mealName(i.meal)} to another meal or day`}
+                        >
+                          <CopyIcon width={15} height={15} />
+                        </button>
+                        <button
                           className="btn btn-sm btn-ghost"
                           onClick={() =>
                             setEditor({ type: i.type, existing: i })
@@ -487,6 +512,10 @@ export function DiaryPage() {
           initialDate={day}
           onClose={() => setEditor(null)}
         />
+      ) : null}
+
+      {copy ? (
+        <CopyMealsModal intakes={copy} onClose={() => setCopy(null)} />
       ) : null}
 
       {nutrition ? (
