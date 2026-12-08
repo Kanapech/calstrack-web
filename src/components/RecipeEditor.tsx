@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { MealPicker } from './MealPicker';
 import { useConfirm } from './ConfirmDialog';
 import { Banner, Field, Modal } from './ui';
+import { PlusIcon } from './icons';
 import { manualMeal } from '../lib/meals';
 import { parseNumInput, fmtKcal, fmtNum } from '../lib/format';
 import {
@@ -403,11 +404,11 @@ export function RecipeEditor({
             />
             <button
               type="button"
-              className="btn btn-sm"
-              style={{ marginTop: 10 }}
+              className="btn-add"
               onClick={() => setManual(true)}
             >
-              + Custom food
+              <PlusIcon width={15} height={15} />
+              Custom food
             </button>
             <div className="modal-actions">
               <button
