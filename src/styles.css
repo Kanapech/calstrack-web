@@ -892,7 +892,9 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin-bottom: 16px;
+  /* The Macronutrients section header below supplies the rest of the
+     air between the trio and the table. */
+  margin-bottom: 2px;
 }
 
 .nutr-stat {
@@ -930,12 +932,22 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 /* Value columns (per-100 reference, plus the logged entry and/or a
-   per-serving breakdown) on a real table so the columns stay aligned;
-   the hero column carries the weight. */
+   per-serving breakdown) on a real table. Fixed layout over the shared
+   colgroup: the label column takes 40% and the value columns split the
+   rest evenly, so the macro and micronutrient tables' columns land in
+   the same places whatever the cells hold. The min-width keeps the
+   columns readable on narrow screens — the scroll wrapper takes over
+   there. */
 .nutr-table {
   width: 100%;
+  table-layout: fixed;
+  min-width: 480px;
   border-collapse: collapse;
   font-size: 13.5px;
+}
+
+.nutr-table col:first-child {
+  width: 40%;
 }
 
 .nutr-table th {
@@ -946,14 +958,15 @@ input[type='number']::-webkit-outer-spin-button {
   letter-spacing: 0.04em;
   color: var(--muted);
   text-align: right;
-  white-space: nowrap;
+  /* Fixed-layout columns are narrower than their longest header, so
+     headers wrap ("Per serving" / "(÷ 4)") instead of overflowing; the
+     bottom alignment keeps one- and two-line headers on the same line. */
+  white-space: normal;
+  vertical-align: bottom;
 }
 
-/* Both tables share the same label-column width, so the value columns
-   line up vertically between the macro and the micronutrient table. */
 .nutr-table th:first-child,
 .nutr-table td:first-child {
-  width: 40%;
   text-align: left;
 }
 
@@ -998,34 +1011,42 @@ input[type='number']::-webkit-outer-spin-button {
   border-bottom: none;
 }
 
-/* Micronutrients disclosure, the web stand-in for the phone's
-   ExpansionTile: a bold row that toggles the micro table below it. */
-.nutr-micro-toggle {
+/* Section headers above the two tables — the macro table's is a plain
+   label, the micronutrient table's doubles as its disclosure toggle (the
+   web stand-in for the phone's ExpansionTile). Both pad to the label
+   column's text so they line up with the table beneath them. */
+.nutr-section {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  margin-top: 14px;
-  /* Horizontal padding matches the table cells so the label lines up
-     with the label column's text. */
-  padding: 8px 6px;
+  margin: 12px 0 8px;
+  padding: 0 6px;
   border: none;
-  border-top: 1px solid var(--border);
   background: none;
   font: inherit;
   font-size: 13.5px;
   font-weight: 700;
   color: var(--text);
+  text-align: left;
+}
+
+.nutr-section-toggle {
+  /* Sits below the macro table, which gets more air and a divider than
+     the first header. */
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
   cursor: pointer;
 }
 
-.nutr-micro-toggle svg {
+.nutr-section-toggle svg {
   color: var(--muted);
   transition: transform 0.15s ease;
 }
 
-.nutr-micro-toggle[aria-expanded='true'] svg {
+.nutr-section-toggle[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
 

@@ -94,6 +94,15 @@ function NutrTable({
 }) {
   return (
     <table className="nutr-table">
+      {/* Shared column geometry: the label column takes 40% and the value
+          columns split the rest evenly, so every table's columns land in
+          the same places whatever the cells hold. */}
+      <colgroup>
+        <col />
+        {columns.map((col) => (
+          <col key={col.label} />
+        ))}
+      </colgroup>
       {header}
       <tbody>
         {rows.map((row) => {
@@ -127,8 +136,8 @@ function NutrTable({
  * one reference column (per 100) plus whatever scaled columns the caller
  * needs: a logged amount, a recipe total, a per-serving breakdown. The
  * stat trio mirrors MealDetailMacroNutrients and follows the hero column.
- * Micronutrients collapse like the phone's ExpansionTile and open when the
- * food carries micro data.
+ * Section headers label the two tables; micronutrients collapse like the
+ * phone's ExpansionTile and open when the food carries micro data.
  */
 export function NutritionModal({
   title,
@@ -242,6 +251,7 @@ export function NutritionModal({
       {/* Three value columns can outgrow a narrow dialog, so the tables
           scroll sideways instead of clipping. */}
       <div className="nutr-scroll">
+        <div className="nutr-section">Macronutrients</div>
         <NutrTable
           rows={MAIN_ROWS}
           nutriments={nutriments}
@@ -252,7 +262,7 @@ export function NutritionModal({
           <>
             <button
               type="button"
-              className="nutr-micro-toggle"
+              className="nutr-section nutr-section-toggle"
               aria-expanded={showMicro}
               onClick={() => setShowMicro((v) => !v)}
             >
