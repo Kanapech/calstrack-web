@@ -190,9 +190,24 @@ export function DiaryPage() {
                 // app's #1474 rule).
                 const n = i.meal.nutriments;
                 const chips = [
-                  { label: 'carbs', value: t.carbs, reported: n.carbohydrates100 != null },
-                  { label: 'fat', value: t.fat, reported: n.fat100 != null },
-                  { label: 'protein', value: t.protein, reported: n.proteins100 != null },
+                  {
+                    macro: 'carbs',
+                    label: 'carbs',
+                    value: t.carbs,
+                    reported: n.carbohydrates100 != null,
+                  },
+                  {
+                    macro: 'fat',
+                    label: 'fat',
+                    value: t.fat,
+                    reported: n.fat100 != null,
+                  },
+                  {
+                    macro: 'protein',
+                    label: 'protein',
+                    value: t.protein,
+                    reported: n.proteins100 != null,
+                  },
                 ].filter((c) => c.reported);
                 return (
                   <div className="row-item" key={i.id}>
@@ -214,8 +229,14 @@ export function DiaryPage() {
                       {chips.length > 0 ? (
                         <div className="macro-chips">
                           {chips.map((c) => (
-                            <span className="macro-chip" key={c.label}>
-                              <b>{fmtNum(c.value)}</b> g {c.label}
+                            <span className="macro-chip" key={c.macro}>
+                              <span
+                                className={`macro-dot ${c.macro}`}
+                                aria-hidden="true"
+                              />
+                              <span>
+                                <b>{fmtNum(c.value)}</b> g {c.label}
+                              </span>
                             </span>
                           ))}
                         </div>
@@ -268,7 +289,13 @@ export function DiaryPage() {
 
       {nutrition ? (
         <NutritionModal
-          intake={nutrition}
+          title={mealName(nutrition.meal)}
+          nutriments={nutrition.meal.nutriments}
+          // The stored amount is in base units, so every per-100 value
+          // scales by amount / 100 — the same math intakeTotals uses.
+          scale={nutrition.amount / 100}
+          perLabel="Per 100 g/ml"
+          entryLabel={`${fmtNum(nutrition.amount)} ${nutrition.meal.mealUnit ?? 'g/ml'}`}
           onClose={() => setNutrition(null)}
         />
       ) : null}

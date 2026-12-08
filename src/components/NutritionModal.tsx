@@ -1,12 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { fmtNum } from '../lib/format';
-import {
-  mealName,
-  type IntakePayload,
-  type MealNutriments,
-} from '../lib/protocol';
+import type { MealNutriments } from '../lib/protocol';
 import { ChevronDownIcon } from './icons';
 import { Modal } from './ui';
+
+type Macro = 'carbs' | 'fat' | 'protein';
 
 interface NutrRow {
   label: string;
@@ -14,17 +12,19 @@ interface NutrRow {
   key: keyof MealNutriments;
   /** Indented under the row above (sugars below carbs, like the phone app). */
   sub?: boolean;
+  /** Colored dot before the label, matching the stat trio above. */
+  dot?: Macro;
 }
 
 /** The phone app's main macro table — same rows, order, and units. */
 const MAIN_ROWS: NutrRow[] = [
   { label: 'Energy', unit: 'kcal', key: 'energyKcal100' },
-  { label: 'Fat', unit: 'g', key: 'fat100' },
+  { label: 'Fat', unit: 'g', key: 'fat100', dot: 'fat' },
   { label: 'Saturated fat', unit: 'g', key: 'saturatedFat100', sub: true },
-  { label: 'Carbohydrates', unit: 'g', key: 'carbohydrates100' },
+  { label: 'Carbohydrates', unit: 'g', key: 'carbohydrates100', dot: 'carbs' },
   { label: 'Sugars', unit: 'g', key: 'sugars100', sub: true },
   { label: 'Fiber', unit: 'g', key: 'fiber100' },
-  { label: 'Protein', unit: 'g', key: 'proteins100' },
+  { label: 'Protein', unit: 'g', key: 'proteins100', dot: 'protein' },
 ];
 
 /** The phone app's micronutrient expansion — same rows, order, and units. */
@@ -46,6 +46,13 @@ const MICRO_ROWS: NutrRow[] = [
   { label: 'Vitamin B6', unit: 'mg', key: 'vitaminB6100' },
   { label: 'Vitamin B12', unit: 'µg', key: 'vitaminB12100' },
   { label: 'Niacin', unit: 'mg', key: 'niacin100' },
+];
+
+/** The stat trio above the table, in the phone's carbs/fat/protein order. */
+const STATS: { macro: Macro; label: string; key: keyof MealNutriments }[] = [
+  { macro: 'carbs', label: 'Carbs', key: 'carbohydrates100' },
+  { macro: 'fat', label: 'Fat', key: 'fat100' },
+  { macro: 'protein', label: 'Protein', key: 'proteins100' },
 ];
 
 /** [per-100 cell, entry cell]; a value the food never reported is "—" in
@@ -79,7 +86,12 @@ function NutrTable({
           const [per100, entry] = cells(nutriments[row.key], row.unit, scale);
           return (
             <tr key={row.key}>
-              <td className={row.sub ? 'sub' : undefined}>{row.label}</td>
+              <td className={row.sub ? 'sub' : undefined}>
+                {row.dot ? (
+                  <span className={`macro-dot ${row.dot}`} aria-hidden="true" />
+                ) : null}
+                {row.label}
+              </td>
               <td>{per100}</td>
               <td className="entry">{entry}</td>
             </tr>
@@ -91,43 +103,62 @@ function NutrTable({
 }
 
 /**
- * The full nutrient picture for one logged intake: the phone app's
- * MealDetailNutrimentsTable, with a second column scaled to the logged
- * amount. Micronutrients collapse like the phone's ExpansionTile and open
- * when the food actually carries micro data.
+ * The full nutrient picture for one food: the phone app's
+ * MealDetailNutrimentsTable, with a second column scaled to whatever the
+ * caller logged (an intake's amount, or a recipe's total weight). The stat
+ * trio on top mirrors MealDetailMacroNutrients. Micronutrients collapse
+ * like the phone's ExpansionTile and open when the food carries micro data.
  */
 export function NutritionModal({
-  intake,
+  title,
+  nutriments,
+  scale,
+  perLabel,
+  entryLabel,
   onClose,
 }: {
-  intake: IntakePayload;
+  title: string;
+  /** Per-100 g/ml values; the second column is these times `scale`. */
+  nutriments: MealNutriments;
+  scale: number;
+  /** Header of the reference column, e.g. "Per 100 g/ml". */
+  perLabel: string;
+  /** Header of the scaled column, e.g. "150 g" or "Recipe total". */
+  entryLabel: string;
   onClose: () => void;
 }) {
-  const n = intake.meal.nutriments;
-  // The stored amount is in base units, so every per-100 value scales by
-  // amount / 100 — the same math intakeTotals uses.
-  const scale = intake.amount / 100;
-  const unitLabel = intake.meal.mealUnit ?? 'g/ml';
-  const hasMicro = MICRO_ROWS.some((r) => n[r.key] != null);
+  const hasMicro = MICRO_ROWS.some((r) => nutriments[r.key] != null);
   const [showMicro, setShowMicro] = useState(hasMicro);
 
-  const header: ReactNode = (
+  const header = (
     <thead>
       <tr>
         <th />
-        <th>Per 100 g/ml</th>
-        <th>
-          {fmtNum(intake.amount)} {unitLabel}
-        </th>
+        <th>{perLabel}</th>
+        <th>{entryLabel}</th>
       </tr>
     </thead>
   );
 
   return (
-    <Modal title={mealName(intake.meal)} onClose={onClose}>
+    <Modal title={title} onClose={onClose}>
+      <div className="nutr-stats">
+        {STATS.map((s) => {
+          const per100 = nutriments[s.key];
+          return (
+            <div className="nutr-stat" key={s.macro}>
+              <span className={`macro-dot ${s.macro}`} aria-hidden="true" />
+              <b>
+                {per100 == null ? '—' : `${fmtNum(per100 * scale)} g`}
+              </b>
+              <span className="stat-label">{s.label}</span>
+            </div>
+          );
+        })}
+      </div>
       <NutrTable
         rows={MAIN_ROWS}
-        nutriments={n}
+        nutriments={nutriments}
         scale={scale}
         header={header}
       />
@@ -143,7 +174,7 @@ export function NutritionModal({
             <ChevronDownIcon width={15} height={15} />
           </button>
           {showMicro ? (
-            <NutrTable rows={MICRO_ROWS} nutriments={n} scale={scale} />
+            <NutrTable rows={MICRO_ROWS} nutriments={nutriments} scale={scale} />
           ) : null}
         </>
       ) : null}

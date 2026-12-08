@@ -2,38 +2,19 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { RecipeEditor } from '../components/RecipeEditor';
+import { NutritionModal } from '../components/NutritionModal';
 import { useConfirm } from '../components/ConfirmDialog';
+import { ChevronDownIcon, InfoIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { fmtKcal, fmtNum } from '../lib/format';
-import { mealName, type MealNutriments, type RecipePayload } from '../lib/protocol';
+import { mealName, type RecipePayload } from '../lib/protocol';
 
-/** Macro rows shown in the detail view (micronutrients stay on the phone). */
-const DETAIL_ROWS: {
-  key: keyof MealNutriments;
-  label: string;
-  unit: string;
-}[] = [
-  { key: 'energyKcal100', label: 'Energy', unit: 'kcal' },
-  { key: 'carbohydrates100', label: 'Carbs', unit: 'g' },
-  { key: 'fat100', label: 'Fat', unit: 'g' },
-  { key: 'proteins100', label: 'Protein', unit: 'g' },
-  { key: 'fiber100', label: 'Fiber', unit: 'g' },
-  { key: 'sugars100', label: 'Sugars', unit: 'g' },
-  { key: 'saturatedFat100', label: 'Saturated fat', unit: 'g' },
-];
-
+/**
+ * The expanded row's ingredient list. Nutrition lives in the modal behind
+ * the row's ⓘ button, so it isn't duplicated here.
+ */
 function RecipeDetail({ recipe }: { recipe: RecipePayload }) {
-  const per = recipe.aggregatedNutrimentsPer100;
-  const totalKcal =
-    per.energyKcal100 != null
-      ? (per.energyKcal100 * recipe.totalWeightG) / 100
-      : null;
-  const servings =
-    recipe.servingsCount != null && recipe.servingsCount > 0
-      ? recipe.servingsCount
-      : null;
-
   return (
     <div style={{ padding: '4px 0 8px' }}>
       {recipe.description ? (
@@ -61,49 +42,6 @@ function RecipeDetail({ recipe }: { recipe: RecipePayload }) {
           ))}
         </tbody>
       </table>
-
-      <table className="table" style={{ marginTop: 10 }}>
-        <thead>
-          <tr>
-            <th>Nutrient</th>
-            <th className="num">Per 100 g</th>
-            <th className="num">
-              Recipe total{servings ? ` (÷ ${servings} servings)` : ''}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {DETAIL_ROWS.map(({ key, label, unit }) => {
-            const v = per[key];
-            if (v == null) return null;
-            const total = (v * recipe.totalWeightG) / 100;
-            return (
-              <tr key={key}>
-                <td>{label}</td>
-                <td className="num">
-                  {fmtNum(v)} {unit}
-                </td>
-                <td className="num">
-                  {fmtNum(total)} {unit}
-                  {servings ? (
-                    <span className="muted">
-                      {' '}
-                      ({fmtNum(total / servings)} / serving)
-                    </span>
-                  ) : null}
-                </td>
-              </tr>
-            );
-          })}
-          {totalKcal != null ? null : (
-            <tr>
-              <td colSpan={3} className="muted small">
-                No energy data on any ingredient.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
     </div>
   );
 }
@@ -115,6 +53,7 @@ export function RecipesPage() {
     existing: RecipePayload | null;
   } | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [nutrition, setNutrition] = useState<RecipePayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirm, confirmDialog] = useConfirm();
 
@@ -171,18 +110,36 @@ export function RecipesPage() {
         ) : (
           sorted.map((r) => {
             const isOpen = expanded === r.id;
-            const kcal100 = r.aggregatedNutrimentsPer100.energyKcal100;
+            const per = r.aggregatedNutrimentsPer100;
+            const kcal100 = per.energyKcal100;
+            // Per-100 g chips, same reported-only rule as the diary rows.
+            const chips = [
+              {
+                macro: 'carbs',
+                label: 'carbs',
+                value: per.carbohydrates100,
+              },
+              { macro: 'fat', label: 'fat', value: per.fat100 },
+              {
+                macro: 'protein',
+                label: 'protein',
+                value: per.proteins100,
+              },
+            ].filter(
+              (c): c is { macro: 'carbs' | 'fat' | 'protein'; label: string; value: number } =>
+                c.value != null,
+            );
             return (
               <div className="row-item" key={r.id}>
                 <div className="row-main">
                   <button
                     type="button"
-                    className="row-title btn btn-sm btn-ghost"
-                    style={{ padding: 0, textAlign: 'left' }}
+                    className="row-title row-expand"
+                    aria-expanded={isOpen}
                     onClick={() => setExpanded(isOpen ? null : r.id)}
                   >
-                    {isOpen ? '▾ ' : '▸ '}
-                    {r.name}
+                    <ChevronDownIcon width={14} height={14} />
+                    <span className="row-name">{r.name}</span>
                   </button>
                   <div className="row-sub">
                     {r.ingredients.length} ingredient
@@ -192,12 +149,36 @@ export function RecipesPage() {
                       ? ` · ${r.servingsCount} servings`
                       : ''}
                   </div>
+                  {chips.length > 0 ? (
+                    <div className="macro-chips">
+                      {chips.map((c) => (
+                        <span className="macro-chip" key={c.macro}>
+                          <span
+                            className={`macro-dot ${c.macro}`}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            <b>{fmtNum(c.value)}</b> g {c.label}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
                 <div className="row-value">
                   {kcal100 != null ? fmtKcal(kcal100) : '—'}{' '}
                   <span className="unit">kcal/100 g</span>
                 </div>
                 <div className="row-actions">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-icon"
+                    onClick={() => setNutrition(r)}
+                    title="Full nutrition facts"
+                    aria-label={`Nutrition facts for ${r.name}`}
+                  >
+                    <InfoIcon width={15} height={15} />
+                  </button>
                   <button
                     className="btn btn-sm btn-ghost"
                     onClick={() => setEditor({ existing: r })}
@@ -227,6 +208,19 @@ export function RecipesPage() {
           initial={editor.existing}
           knownMeals={knownMeals}
           onClose={() => setEditor(null)}
+        />
+      ) : null}
+
+      {nutrition ? (
+        <NutritionModal
+          title={nutrition.name}
+          nutriments={nutrition.aggregatedNutrimentsPer100}
+          // The second column is the whole recipe, so per-100 values scale
+          // by totalWeightG / 100.
+          scale={nutrition.totalWeightG / 100}
+          perLabel="Per 100 g"
+          entryLabel="Recipe total"
+          onClose={() => setNutrition(null)}
         />
       ) : null}
     </>
