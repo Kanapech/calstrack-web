@@ -6,7 +6,7 @@ import { CopyMealsModal } from '../components/CopyMealsModal';
 import { NutritionModal } from '../components/NutritionModal';
 import { DatePicker } from '../components/DatePicker';
 import { useConfirm } from '../components/ConfirmDialog';
-import { ChevronDownIcon, CopyIcon, InfoIcon, PlusIcon } from '../components/icons';
+import { ChevronDownIcon, CloseIcon, CopyIcon, InfoIcon, PlusIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
@@ -487,11 +487,16 @@ export function DiaryPage() {
                         >
                           Edit
                         </button>
+                        {/* The round cross delete — the editors' picked-row
+                            pattern: quiet until hover, then danger-soft. */}
                         <button
-                          className="btn btn-sm btn-ghost"
+                          type="button"
+                          className="picked-remove"
                           onClick={() => void onDelete(i)}
+                          title="Delete"
+                          aria-label={`Delete ${mealName(i.meal)}`}
                         >
-                          Delete
+                          <CloseIcon width={14} height={14} />
                         </button>
                       </div>
                     </div>
