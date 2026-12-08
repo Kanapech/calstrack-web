@@ -1018,39 +1018,48 @@ input[type='number']::-webkit-outer-spin-button {
   border-bottom: none;
 }
 
-/* Section headers above the two tables — the macro table's is a plain
-   label, the micronutrient table's doubles as its disclosure toggle (the
-   web stand-in for the phone's ExpansionTile). Both pad to the label
-   column's text so they line up with the table beneath them. */
+/* Section headers above the two tables: pill-shaped eyebrow labels with
+   an accent bar — they pop off the surface and read as designed headings
+   rather than bolded lines of text. The macro table's is a plain label;
+   the micronutrient table's doubles as its disclosure toggle (the web
+   stand-in for the phone's ExpansionTile). */
 .nutr-section {
   display: flex;
+  width: fit-content;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  margin: 12px 0 9px;
-  padding: 0 6px;
-  border: none;
-  background: none;
+  gap: 7px;
+  margin: 14px 0 9px;
+  padding: 5px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
   font: inherit;
-  /* Eyebrow-style label: small, uppercase, and tracked — reads as a
-     designed heading rather than a bolded line of text, and stays a step
-     above the muted column headers beneath it. */
   font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--text);
-  text-align: left;
+}
+
+/* The section's flag: a small accent bar before the label. */
+.nutr-section::before {
+  content: '';
+  flex: none;
+  width: 3px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--accent);
 }
 
 .nutr-section-toggle {
-  /* Sits below the macro table, which gets more air and a divider than
-     the first header. */
-  margin-top: 18px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
+  /* Sits below the macro table with extra air — the pill itself is the
+     divider now. */
+  margin-top: 20px;
   cursor: pointer;
+}
+
+.nutr-section-toggle:hover {
+  background: var(--accent-soft);
 }
 
 .nutr-section-toggle svg {
