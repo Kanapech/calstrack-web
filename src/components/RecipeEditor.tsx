@@ -4,7 +4,7 @@ import { MealLine, MealPicker } from './MealPicker';
 import { Select } from './Select';
 import { useConfirm } from './ConfirmDialog';
 import { Banner, Field, Modal } from './ui';
-import { ChevronDownIcon, InfoIcon, PlusIcon } from './icons';
+import { ChevronDownIcon, CloseIcon, InfoIcon, PlusIcon } from './icons';
 import { NutritionModal, type NutrColumn } from './NutritionModal';
 import { manualMeal, mealDedupeKey } from '../lib/meals';
 import { parseNumInput, fmtKcal, fmtNum } from '../lib/format';
@@ -56,14 +56,13 @@ function defaultUnitFor(meal: Meal): string {
  *
  * Adding supports multi-select: the picker sits near the top and tapping
  * foods toggles them in and out, each landing with its own amount and
- * unit — the add-intake editor's pattern. Editing keeps the single-row
- * "Change" flow for replacing one ingredient — and the same inline
- * picker for adding more. Every ingredient
- * row carries its picture top-left with the name aligned to its top
- * edge, macro chips beneath on one line, then the amount/unit pair
- * with its Change/Remove buttons sharing the line below (quantity
- * left, buttons right), with its full-facts ⓘ in the
- * row's top-right corner. On wide screens the ingredients collect in
+ * unit — the add-intake editor's pattern. Editing uses the same picker:
+ * an ingredient's round cross remove drops it — the meal editor's
+ * picked-row pattern — and its replacement gets tapped back in. Every
+ * ingredient row mirrors the meal editor's picked row: the picture,
+ * name, and macro chips with the round cross remove beside them, the
+ * amount/unit pair and the full-facts ⓘ on the controls line beneath.
+ * On wide screens the ingredients collect in
  * their own column beside the picker: the heading keeps the count and
  * the running kcal in view even folded away, the list inside scrolls in
  * place, and the summary with the totals and the per-100 g macro resume
@@ -99,10 +98,6 @@ export function RecipeEditor({
       : [],
   );
 
-  // Edit mode only: which ingredient slot the single picker is open for —
-  // an index to replace. null = picker closed. The add flow never sets this;
-  // its picker is inline and multi-select.
-  const [picking, setPicking] = useState<number | null>(null);
   // Whether the ingredient zone is unfolded. Folding it hides the list
   // and its summary — the heading keeps the count and running kcal in
   // view either way.
@@ -163,23 +158,11 @@ export function RecipeEditor({
 
   const servingsCount = parseNumInput(servingsStr);
 
-  function setIngredientAt(index: number, meal: Meal) {
-    setIngredients((list) => {
-      const next = [...list];
-      next[index] = { meal, amountStr: '100', unit: defaultUnitFor(meal) };
-      return next;
-    });
-    setPicking(null);
-    setManual(false);
-    setError(null);
-  }
-
   function appendIngredient(meal: Meal) {
     setIngredients((list) => [
       ...list,
       { meal, amountStr: '100', unit: defaultUnitFor(meal) },
     ]);
-    setPicking(null);
     setManual(false);
     setError(null);
   }
@@ -217,11 +200,7 @@ export function RecipeEditor({
       protein100: parseNumInput(mProtein),
       servingQuantity: parseNumInput(mServing),
     });
-    if (picking != null && picking >= 0) {
-      setIngredientAt(picking, meal);
-    } else {
-      appendIngredient(meal);
-    }
+    appendIngredient(meal);
     setMName('');
     setMBrands('');
     setMKcal('');
@@ -369,9 +348,8 @@ export function RecipeEditor({
       }
       onClose={onClose}
       // The ingredient-list flow opens into the two-pane split on wide
-      // screens; the custom-food form and the single-row replace flow keep
-      // the compact dialog.
-      className={picking == null && !manual ? 'modal-split' : undefined}
+      // screens; the transient custom-food form keeps the compact dialog.
+      className={manual ? undefined : 'modal-split'}
     >
       {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
@@ -497,36 +475,6 @@ export function RecipeEditor({
             </button>
           </div>
         </>
-      ) : picking != null ? (
-        // Edit mode's single-row replace: the picker swaps one ingredient.
-        <>
-          <MealPicker
-            meals={knownMeals}
-            onSelect={(m) => {
-              setIngredientAt(picking, m);
-            }}
-          />
-          <button
-            type="button"
-            className="btn-add"
-            onClick={() => setManual(true)}
-          >
-            <PlusIcon width={15} height={15} />
-            Custom food
-          </button>
-          <div className="modal-actions">
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                setPicking(null);
-                setManual(false);
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </>
       ) : (
         // ---- Add/edit mode: multi-select — tap foods, set amounts, save ----
         // Two panes on wide screens: the search holds the left, the ingredient
@@ -610,91 +558,91 @@ export function RecipeEditor({
                         const g = grams[i];
                         return (
                           <div
-                            className="ing-row"
+                            className="picked-row"
                             key={`${mealDedupeKey(ing.meal)}-${i}`}
                           >
-                            {/* The full-nutrition-facts button sits in the row's
-                                top-right corner, clear of the controls cluster. */}
+                            {/* The meal editor's picked-row structure, so the
+                                ingredient panel reads like the meal edit
+                                view: the food line with the round cross
+                                remove beside it, the controls beneath. */}
+                            <div className="picked-food">
+                              {/* Picture, name, kcal/100 g, and macro chips
+                                  scaled by the converted grams — the same
+                                  line the diary and the intake picker's
+                                  picked rows use. */}
+                              <MealLine meal={ing.meal} amount={g} />
+                            </div>
+                            {/* Amount/unit and the full-nutrition-facts ⓘ
+                                share the controls line — the meal editor's
+                                picked-row pattern. */}
+                            <div className="picked-controls">
+                              <div className="ing-amounts">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="any"
+                                  value={ing.amountStr}
+                                  onChange={(e) =>
+                                    setIngredients((list) =>
+                                      list.map((row, j) =>
+                                        j === i
+                                          ? {
+                                              ...row,
+                                              amountStr: e.target.value,
+                                            }
+                                          : row,
+                                      ),
+                                    )
+                                  }
+                                  placeholder="Amount"
+                                  aria-label={`Amount of ${mealName(ing.meal)}`}
+                                />
+                                <Select
+                                  value={ing.unit}
+                                  onChange={(u) =>
+                                    setIngredients((list) =>
+                                      list.map((row, j) =>
+                                        j === i ? { ...row, unit: u } : row,
+                                      ),
+                                    )
+                                  }
+                                  options={INGREDIENT_UNITS.map((u) => ({
+                                    value: u,
+                                    label: u,
+                                  }))}
+                                  ariaLabel="Ingredient unit"
+                                  align="left"
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-icon"
+                                onClick={() =>
+                                  setNutrition({ meal: ing.meal, grams: g })
+                                }
+                                title="Full nutrition facts"
+                                aria-label={`Nutrition facts for ${mealName(ing.meal)}`}
+                              >
+                                <InfoIcon width={15} height={15} />
+                              </button>
+                            </div>
+                            {/* The round cross remove, top right beside the
+                                food — the meal editor's picked-row pattern:
+                                drop the ingredient, then tap its replacement
+                                back in. */}
                             <button
                               type="button"
-                              className="btn btn-sm btn-icon btn-ghost ing-info"
-                              onClick={() => setNutrition({ meal: ing.meal, grams: g })}
-                              title="Full nutrition facts"
-                              aria-label={`Nutrition facts for ${mealName(ing.meal)}`}
+                              className="picked-remove"
+                              aria-label={`Remove ${mealName(ing.meal)}`}
+                              title={`Remove ${mealName(ing.meal)}`}
+                              onClick={() =>
+                                setIngredients((list) =>
+                                  list.filter((_, j) => j !== i),
+                                )
+                              }
                             >
-                              <InfoIcon width={15} height={15} />
+                              <CloseIcon width={14} height={14} />
                             </button>
-                            <div
-                              className="row-item line-row ing-main"
-                              style={{ padding: 0, border: 'none' }}
-                            >
-                              {/* Picture, name, kcal/100 g, and macro chips scaled by
-                                  the converted grams — the same line the diary and the
-                                  intake picker's picked rows use. */}
-                              <MealLine meal={ing.meal} amount={g} />
-                              {/* Amount/unit and the Change/Remove buttons share one
-                                  line below the name and macro chips — the quantity
-                                  inputs on the left, the buttons on the right. */}
-                              <div className="ing-controls">
-                                <div className="ing-amounts">
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    step="any"
-                                    value={ing.amountStr}
-                                    onChange={(e) =>
-                                      setIngredients((list) =>
-                                        list.map((row, j) =>
-                                          j === i
-                                            ? { ...row, amountStr: e.target.value }
-                                            : row,
-                                        ),
-                                      )
-                                    }
-                                    placeholder="Amount"
-                                    aria-label={`Amount of ${mealName(ing.meal)}`}
-                                  />
-                                  <Select
-                                    value={ing.unit}
-                                    onChange={(u) =>
-                                      setIngredients((list) =>
-                                        list.map((row, j) =>
-                                          j === i ? { ...row, unit: u } : row,
-                                        ),
-                                      )
-                                    }
-                                    options={INGREDIENT_UNITS.map((u) => ({
-                                      value: u,
-                                      label: u,
-                                    }))}
-                                    ariaLabel="Ingredient unit"
-                                    align="left"
-                                  />
-                                </div>
-                                <div className="row-actions">
-                                  {initial ? (
-                                    <button
-                                      type="button"
-                                      className="btn btn-sm btn-ghost"
-                                      onClick={() => setPicking(i)}
-                                    >
-                                      Change
-                                    </button>
-                                  ) : null}
-                                  <button
-                                    type="button"
-                                    className="btn btn-sm btn-ghost"
-                                    onClick={() =>
-                                      setIngredients((list) =>
-                                        list.filter((_, j) => j !== i),
-                                      )
-                                    }
-                                  >
-                                    Remove
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
                           </div>
                         );
                       })}
@@ -765,7 +713,7 @@ export function RecipeEditor({
         </div>
       )}
 
-      {picking == null && !manual ? (
+      {!manual ? (
         <div className="modal-actions">
           {initial ? (
             <button
