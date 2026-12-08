@@ -491,7 +491,8 @@ export function DiaryPage() {
                           <PencilIcon width={15} height={15} />
                         </button>
                         {/* The round cross delete — the editors' picked-row
-                            pattern: quiet until hover, then danger-soft. */}
+                            pattern: red at rest so it reads as the
+                            destructive action, danger-soft on hover. */}
                         <button
                           type="button"
                           className="picked-remove"

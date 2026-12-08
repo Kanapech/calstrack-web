@@ -2105,9 +2105,10 @@ input[type='number']::-webkit-outer-spin-button {
   box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
-/* The round cross remove — the meal editor's picked rows and the recipe
-   editor's ingredient rows share it: a quiet circle that turns danger-
-   soft on hover. */
+/* The round cross remove — the meal editor's picked rows, the recipe
+   editor's ingredient rows, and the diary rows share it: a red-tinted
+   circle so the destructive action reads at a glance, with a
+   danger-soft wash on hover. */
 .picked-remove {
   flex: none;
   width: 28px;
@@ -2118,7 +2119,7 @@ input[type='number']::-webkit-outer-spin-button {
   border: none;
   border-radius: 999px;
   background: none;
-  color: var(--muted);
+  color: var(--danger);
   cursor: pointer;
 }
 
