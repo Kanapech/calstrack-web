@@ -290,6 +290,7 @@ export function DiaryPage() {
       {nutrition ? (
         <NutritionModal
           title={mealName(nutrition.meal)}
+          meal={nutrition.meal}
           nutriments={nutrition.meal.nutriments}
           columns={[
             { label: 'Per 100 g/ml', scale: 1 },

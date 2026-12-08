@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { fmtNum } from '../lib/format';
-import type { MealNutriments } from '../lib/protocol';
-import { ChevronDownIcon } from './icons';
+import { resolveFoodEmoji } from '../lib/foodEmoji';
+import { offProductPageUrl, sourceChipLabel } from '../lib/foodSearch';
+import { mealName, type Meal, type MealNutriments } from '../lib/protocol';
+import { ChevronDownIcon, ExternalLinkIcon } from './icons';
 import { Modal } from './ui';
 
 type Macro = 'carbs' | 'fat' | 'protein';
@@ -118,21 +120,27 @@ function NutrTable({
 }
 
 /**
- * The full nutrient picture for one food: the phone app's
- * MealDetailNutrimentsTable, with one reference column (per 100) plus
- * whatever scaled columns the caller needs — a logged amount, a recipe
- * total, a per-serving breakdown. The stat trio on top mirrors
- * MealDetailMacroNutrients and follows the hero column. Micronutrients
- * collapse like the phone's ExpansionTile and open when the food carries
- * micro data.
+ * The full nutrient picture for one food, presented like a product page:
+ * when the caller passes the `meal`, an item header (photo or emoji
+ * fallback, brand, source, and the OFF link) sits above the numbers. The
+ * table itself is the phone app's MealDetailNutrimentsTable — one
+ * reference column (per 100) plus whatever scaled columns the caller
+ * needs: a logged amount, a recipe total, a per-serving breakdown. The
+ * stat trio mirrors MealDetailMacroNutrients and follows the hero column.
+ * Micronutrients collapse like the phone's ExpansionTile and open when the
+ * food carries micro data.
  */
 export function NutritionModal({
   title,
+  meal,
   nutriments,
   columns,
   onClose,
 }: {
   title: string;
+  /** The food behind the numbers, when there is one — its photo, brand,
+   * and source head the modal as an item presentation. Recipes pass none. */
+  meal?: Meal;
   /** Per-100 g/ml values; each column scales these by its own factor. */
   nutriments: MealNutriments;
   columns: NutrColumn[];
@@ -144,6 +152,16 @@ export function NutritionModal({
   // The trio shows the hero column's numbers — the portion you'd actually
   // log — falling back to the last column when none is flagged.
   const hero = columns.find((c) => c.hero) ?? columns[columns.length - 1];
+
+  // Item header pieces, mirroring MealSummary's picture rules: the product
+  // photo when the meal carries one, else the head-noun emoji for photo-less
+  // backend foods.
+  const heroImage = meal ? (meal.thumbnailImageUrl ?? meal.mainImageUrl) : null;
+  const heroEmoji =
+    meal && !heroImage && meal.source === 'fdc'
+      ? resolveFoodEmoji(mealName(meal))
+      : null;
+  const offUrl = meal ? offProductPageUrl(meal) : null;
 
   const header: ReactNode = (
     <thead>
@@ -160,6 +178,44 @@ export function NutritionModal({
 
   return (
     <Modal title={title} onClose={onClose}>
+      {meal ? (
+        <div className="nutr-hero">
+          {heroImage ? (
+            <img
+              className="nutr-hero-img"
+              src={heroImage}
+              alt=""
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+          ) : heroEmoji ? (
+            <span className="nutr-hero-emoji" aria-hidden="true">
+              {heroEmoji}
+            </span>
+          ) : null}
+          <div className="nutr-hero-info">
+            {meal.brands ? (
+              <div className="nutr-hero-brand">{meal.brands}</div>
+            ) : null}
+            <div className="nutr-hero-meta">
+              <span className="src-chip">{sourceChipLabel(meal)}</span>
+              {offUrl ? (
+                <a
+                  className="summary-off-link"
+                  href={offUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLinkIcon width={12} height={12} />
+                  View on Open Food Facts
+                </a>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
       <div className="nutr-stats">
         {STATS.map((s) => {
           const per100 = nutriments[s.key];

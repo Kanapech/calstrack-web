@@ -499,6 +499,16 @@ export function offProductPageUrl(meal: Meal): string | null {
   return code ? `${OFF_SITE_PRODUCT_URL}${encodeURIComponent(code)}` : null;
 }
 
+/** Compact source label for picker result chips and the nutrition modal's
+ * item header. */
+export function sourceChipLabel(meal: Meal): string {
+  if (meal.source === 'off') return 'Open Food Facts';
+  if (meal.source === 'custom') return 'Custom food';
+  if (meal.source === 'recipe') return 'Recipe';
+  const backend = meal.backendSource;
+  return (backend && FOOD_SOURCE_SHORT_NAMES[backend]) || backend || 'Food database';
+}
+
 async function fetchOffMatches(
   url: URL,
   signal: AbortSignal | undefined,

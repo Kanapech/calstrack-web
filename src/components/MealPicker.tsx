@@ -5,12 +5,12 @@ import { fmtKcal, fmtNum } from '../lib/format';
 import { mealDedupeKey } from '../lib/meals';
 import { resolveFoodEmoji } from '../lib/foodEmoji';
 import {
-  FOOD_SOURCE_SHORT_NAMES,
   isBarcodeQuery,
   offProductPageUrl,
   searchOffByBarcode,
   searchOpenFoodFacts,
   searchSupabaseFoods,
+  sourceChipLabel,
   spSearchUnavailable,
 } from '../lib/foodSearch';
 import { CheckIcon, ExternalLinkIcon, InfoIcon } from './icons';
@@ -66,13 +66,6 @@ const IDLE_SECTION: SectionState = {
 
 function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
-}
-
-/** Compact source label for a result chip. */
-function sourceChipLabel(meal: Meal): string {
-  if (meal.source === 'off') return 'Open Food Facts';
-  const backend = meal.backendSource;
-  return (backend && FOOD_SOURCE_SHORT_NAMES[backend]) || backend || 'Food database';
 }
 
 export function MealLine({
@@ -498,6 +491,7 @@ export function MealPicker({
       {infoMeal ? (
         <NutritionModal
           title={mealName(infoMeal)}
+          meal={infoMeal}
           nutriments={infoMeal.nutriments}
           // No amount in play yet on a search row — the per-100 reference
           // is the whole story; the editor's rows add the logged amount.

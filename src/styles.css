@@ -810,6 +810,66 @@ input[type='number']::-webkit-outer-spin-button {
 
 /* ---------------------------------------------------- nutrition modal -- */
 
+/* Item-presentation header: the food's photo (or the head-noun emoji
+   fallback), brand, and source — a product-page feel above the numbers.
+   Recipes carry no meal, so they get no header. */
+.nutr-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.nutr-hero-img {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.nutr-hero-emoji {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  line-height: 1;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.nutr-hero-info {
+  min-width: 0;
+}
+
+.nutr-hero-brand {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nutr-hero-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+/* The OFF link carries a top margin for stacked layouts; in the meta row
+   it sits flush with the source chip. */
+.nutr-hero-meta .summary-off-link {
+  margin-top: 0;
+}
+
 /* The phone's macro stat trio above the table: colored dot, bold value,
    muted label — MealDetailMacroNutrients, three across. Values are the
    logged entry's, not per-100, so they read as "what's in this portion". */

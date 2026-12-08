@@ -620,6 +620,7 @@ export function IntakeEditor({
       {nutrition ? (
         <NutritionModal
           title={mealName(nutrition.meal)}
+          meal={nutrition.meal}
           nutriments={nutrition.meal.nutriments}
           columns={
             nutrition.amount != null && nutrition.amount > 0
