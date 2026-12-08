@@ -1007,6 +1007,16 @@ h3 {
   box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
+/* Source tabs above the picker list: "My food", "Products", "Food" — the
+   phone app's Add Meal source chips. The .tab pill styling below does the
+   rest. */
+.pick-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 8px;
+}
+
 .pick-list {
   max-height: 260px;
   overflow-y: auto;

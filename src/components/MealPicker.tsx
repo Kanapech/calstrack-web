@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { mealName, type Meal } from '../lib/protocol';
 import { fmtKcal, fmtNum } from '../lib/format';
@@ -18,15 +18,37 @@ import {
 const DEBOUNCE_MS = 500;
 const MIN_QUERY_LENGTH = 2;
 
+/**
+ * The picker's source tabs, mirroring the phone app's Add Meal source chips:
+ * "My food" — every meal snapshot the user has logged or cooked — "Products"
+ * (Open Food Facts) and "Food" (the Supabase food databases).
+ */
+type PickTab = 'mine' | 'products' | 'food';
+
+const PICK_TABS: ReadonlyArray<{
+  id: PickTab;
+  label: string;
+  placeholder: string;
+}> = [
+  { id: 'mine', label: 'My food', placeholder: 'Search your foods…' },
+  {
+    id: 'products',
+    label: 'Products',
+    placeholder: 'Search Open Food Facts, or enter a barcode…',
+  },
+  { id: 'food', label: 'Food', placeholder: 'Search the food databases…' },
+];
+
 /** One remote source's slice of the picker: independent loading/error so a
- * failing source never blanks the other or the local list. `query` tags
- * which search term the state belongs to — while the user keeps typing, the
- * previous term's state reads as idle instead of showing stale results. */
+ * failing source never blanks the tab. `query` tags which search term the
+ * state belongs to — while the user keeps typing, the previous term's state
+ * reads as idle instead of showing stale results. */
 interface SectionState {
   query: string;
   loading: boolean;
   error: string | null;
-  /** The project has no food backend deployed — hide the section entirely. */
+  /** The project has no food backend deployed — say so instead of an empty
+   * list. */
   unavailable: boolean;
   meals: Meal[];
 }
@@ -38,17 +60,6 @@ const IDLE_SECTION: SectionState = {
   unavailable: false,
   meals: [],
 };
-
-/** The state to render for one section: its own if it belongs to the active
- * query, a searching hint while the debounce hasn't fired for it yet, or
- * idle when remote search is off. */
-function currentSection(s: SectionState, activeQuery: string | null): SectionState {
-  if (activeQuery == null) return IDLE_SECTION;
-  if (s.query !== activeQuery) {
-    return { ...IDLE_SECTION, query: activeQuery, loading: true };
-  }
-  return s;
-}
 
 function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
@@ -108,14 +119,16 @@ function MealLine({ meal, chip }: { meal: Meal; chip?: string }) {
 }
 
 /**
- * Search-and-pick over the user's known meal snapshots plus two remote
- * sources: the Supabase food databases (the same `search_food_summary`
- * backend the phone app searches) and Open Food Facts. A query shaped like
- * a product barcode skips the text search and looks the product up directly
- * on OFF, like the phone's scanner. Remote results are debounced, deduped
- * against the known meals, and settle independently — one source failing
- * leaves the other and the local list intact. The editors that allow it add
- * a manual-entry escape hatch for misses.
+ * Tabbed search-and-pick, mirroring the phone app's Add Meal screen. The
+ * "My food" tab lists every meal snapshot the user has logged or cooked and
+ * searches them locally. "Products" searches Open Food Facts, and "Food"
+ * searches the Supabase food databases through the same `search_food_summary`
+ * RPC the phone app uses — one source per tab, so switching tabs never mixes
+ * the two. A query shaped like a product barcode skips the text search and
+ * looks the product up directly on OFF, like the phone's scanner. Remote
+ * results are debounced and deduped against the known meals; a failing source
+ * only affects its own tab. The editors that allow it add a manual-entry
+ * escape hatch for misses.
  */
 export function MealPicker({
   meals,
@@ -125,6 +138,7 @@ export function MealPicker({
   onSelect: (meal: Meal) => void;
 }) {
   const { client } = useStore();
+  const [tab, setTab] = useState<PickTab>('mine');
   const [query, setQuery] = useState('');
   const [foods, setFoods] = useState<SectionState>(IDLE_SECTION);
   const [off, setOff] = useState<SectionState>(IDLE_SECTION);
@@ -137,12 +151,14 @@ export function MealPicker({
   // instead of a text search — the same shortcut the phone's scanner takes.
   const barcodeMode = remoteActive && isBarcodeQuery(trimmed);
 
-  // In barcode mode the food-database section is hidden outright — a
-  // numeric barcode can't match a food title, so there is nothing to find.
-  const foodsNow = barcodeMode
-    ? { ...IDLE_SECTION, query: trimmed, unavailable: true }
-    : currentSection(foods, activeQuery);
-  const offNow = currentSection(off, activeQuery);
+  // A query that turns into a barcode jumps to the Products tab, where the
+  // lookup runs — but only on the way in, so the barcode sitting in the box
+  // never drags the user back to a tab they chose themselves.
+  const wasBarcode = useRef(false);
+  useEffect(() => {
+    if (barcodeMode && !wasBarcode.current) setTab('products');
+    wasBarcode.current = barcodeMode;
+  }, [barcodeMode]);
 
   const localMatches = useMemo(
     () =>
@@ -157,17 +173,33 @@ export function MealPicker({
     [meals, q],
   );
 
-  // Debounced remote search. Each source settles on its own; a response
-  // that arrives after a newer query (or an unmount) is dropped.
+  // The active remote tab's state: Products reads Open Food Facts, Food
+  // reads the databases ("My food" never looks at either). While the state
+  // still belongs to an older query — the debounce hasn't fired yet — it
+  // reads as a searching hint instead of stale results; with remote search
+  // off, it reads as idle. Inlined rather than a helper: passing the query
+  // to a function that returns this shape made the compiler drop the memos'
+  // manual memoization (react/preserve-manual-memoization).
+  const section = tab === 'food' ? foods : off;
+  const sectionView =
+    activeQuery == null
+      ? IDLE_SECTION
+      : section.query !== activeQuery
+        ? { ...IDLE_SECTION, query: activeQuery, loading: true }
+        : section;
+
+  // Debounced remote search — only the active tab's source runs, the way the
+  // phone app loads the bloc of the selected chip. A response that arrives
+  // after a newer query, a tab switch, or an unmount is dropped.
   useEffect(() => {
-    if (!remoteActive) return;
+    if (!remoteActive || tab === 'mine') return;
     let cancelled = false;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       const runSupabase = async () => {
         if (!client) {
-          // Signed out: no client to search through — keep the section out
-          // of the way rather than spinning forever.
+          // Signed out: no client to search through — mark the section
+          // unavailable rather than spinning forever.
           setFoods({ query: trimmed, loading: false, error: null, unavailable: true, meals: [] });
           return;
         }
@@ -198,100 +230,97 @@ export function MealPicker({
           setOff({ query: trimmed, loading: false, error: messageOf(e), unavailable: false, meals: [] });
         }
       };
-      // Barcode mode swaps the OFF text search for a direct product lookup
-      // and skips the food-database RPC entirely.
-      if (!barcodeMode) void runSupabase();
-      void runOff();
+      // Barcode mode swaps the OFF text search for a direct product lookup;
+      // the food-database RPC never runs against a barcode.
+      if (barcodeMode || tab === 'products') {
+        void runOff();
+      } else {
+        void runSupabase();
+      }
     }, DEBOUNCE_MS);
     return () => {
       cancelled = true;
       controller.abort();
       clearTimeout(timer);
     };
-  }, [remoteActive, trimmed, client, barcodeMode]);
+  }, [remoteActive, trimmed, client, barcodeMode, tab]);
 
-  // Drop remote rows that duplicate a known meal (same barcode or name) or
-  // an earlier remote section — the user picks one row, and the known
-  // snapshot already carries whatever they logged with.
-  const { foodsShown, offShown } = useMemo(() => {
+  // Drop remote rows that duplicate a known meal (same barcode or name) —
+  // the user picks one row, and the known snapshot already carries whatever
+  // they logged with.
+  const remoteShown = useMemo(() => {
     const seen = new Set<string>();
     for (const m of meals) {
       const k = mealDedupeKey(m);
       if (k) seen.add(k);
     }
-    const take = (list: Meal[]): Meal[] => {
-      const out: Meal[] = [];
-      for (const m of list) {
-        const k = mealDedupeKey(m);
-        if (k) {
-          if (seen.has(k)) continue;
-          seen.add(k);
-        }
-        out.push(m);
+    const out: Meal[] = [];
+    for (const m of sectionView.meals) {
+      const k = mealDedupeKey(m);
+      if (k) {
+        if (seen.has(k)) continue;
+        seen.add(k);
       }
-      return out;
-    };
-    return { foodsShown: take(foodsNow.meals), offShown: take(offNow.meals) };
-  }, [meals, foodsNow.meals, offNow.meals]);
+      out.push(m);
+    }
+    return out;
+  }, [meals, sectionView.meals]);
 
-  const renderSection = (
-    title: string,
-    state: SectionState,
-    shown: Meal[],
-    emptyNote = 'No matches.',
-  ) => {
-    if (!remoteActive || state.unavailable) return null;
-    return (
-      <>
-        <div className="pick-section">{title}</div>
-        {state.loading && shown.length === 0 ? (
-          <div className="pick-note">Searching…</div>
-        ) : null}
-        {state.error ? (
-          <div className="pick-note pick-note-error">{state.error}</div>
-        ) : null}
-        {shown.map((meal, i) => (
-          <button
-            type="button"
-            key={`${title}-${meal.code ?? mealName(meal)}-${i}`}
-            className="pick-item"
-            onClick={() => onSelect(meal)}
-          >
-            <MealLine meal={meal} chip={sourceChipLabel(meal)} />
-          </button>
-        ))}
-        {!state.loading && !state.error && shown.length === 0 ? (
-          <div className="pick-note">{emptyNote}</div>
-        ) : null}
-      </>
-    );
-  };
+  /** Loading / error / rows / empty for whichever remote tab is active. */
+  const renderRemote = (state: SectionState, emptyNote: string) => (
+    <>
+      {state.loading && remoteShown.length === 0 ? (
+        <div className="pick-note">Searching…</div>
+      ) : null}
+      {state.error ? (
+        <div className="pick-note pick-note-error">{state.error}</div>
+      ) : null}
+      {remoteShown.map((meal, i) => (
+        <button
+          type="button"
+          key={`${meal.code ?? mealName(meal)}-${i}`}
+          className="pick-item"
+          onClick={() => onSelect(meal)}
+        >
+          <MealLine meal={meal} chip={sourceChipLabel(meal)} />
+        </button>
+      ))}
+      {!state.loading && !state.error && remoteShown.length === 0 ? (
+        <div className="pick-note">{emptyNote}</div>
+      ) : null}
+    </>
+  );
 
-  const everythingEmpty =
-    localMatches.length === 0 &&
-    foodsShown.length === 0 &&
-    offShown.length === 0 &&
-    !foodsNow.loading &&
-    !offNow.loading &&
-    !foodsNow.error &&
-    !offNow.error &&
-    !foodsNow.unavailable;
+  const activeTab = PICK_TABS.find((t) => t.id === tab)!;
 
   return (
     <>
+      <div className="pick-tabs" role="tablist" aria-label="Food source">
+        {PICK_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            className={`tab${tab === t.id ? ' active' : ''}`}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
       <input
         type="text"
         className="search-input"
-        placeholder="Search your foods, food databases, Open Food Facts, or a barcode…"
+        placeholder={activeTab.placeholder}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         autoFocus
       />
       <div className="pick-list">
-        {localMatches.length > 0 ? (
-          <>
-            <div className="pick-section">Your foods</div>
-            {localMatches.map((meal, i) => (
+        {tab === 'mine' ? (
+          localMatches.length > 0 ? (
+            localMatches.map((meal, i) => (
               <button
                 type="button"
                 key={`local-${meal.code ?? mealName(meal)}-${i}`}
@@ -300,23 +329,34 @@ export function MealPicker({
               >
                 <MealLine meal={meal} />
               </button>
-            ))}
-          </>
-        ) : null}
-
-        {renderSection('Food databases', foodsNow, foodsShown)}
-        {renderSection(
-          barcodeMode ? 'Barcode lookup' : 'Open Food Facts',
-          offNow,
-          offShown,
-          barcodeMode ? 'No product found for this barcode.' : undefined,
-        )}
-
-        {everythingEmpty ? (
-          <div className="empty small">
-            No matching food. Create a custom one instead.
+            ))
+          ) : (
+            <div className="pick-note">
+              {q
+                ? 'No matching food.'
+                : 'Nothing logged yet — search Products or Food, or create a custom food below.'}
+            </div>
+          )
+        ) : !remoteActive ? (
+          <div className="pick-note">
+            {tab === 'products'
+              ? 'Type at least two characters to search Open Food Facts, or enter a product barcode.'
+              : 'Type at least two characters to search the food databases.'}
           </div>
-        ) : null}
+        ) : tab === 'products' ? (
+          renderRemote(
+            sectionView,
+            barcodeMode
+              ? 'No product found for this barcode.'
+              : 'No products found.',
+          )
+        ) : sectionView.unavailable ? (
+          <div className="pick-note">
+            No food database backend is deployed for this project.
+          </div>
+        ) : (
+          renderRemote(sectionView, 'No foods found.')
+        )}
       </div>
     </>
   );
