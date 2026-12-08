@@ -151,7 +151,7 @@ export function Banner({
   kind,
   children,
 }: {
-  kind: 'error' | 'warn';
+  kind: 'error' | 'warn' | 'info';
   children: ReactNode;
 }) {
   return <div className={`banner banner-${kind}`}>{children}</div>;

@@ -10,10 +10,13 @@ import { FlameIcon } from './icons';
  * Sign-in form. The project URL, anon key and email may already be filled
  * from a previous visit, or pre-filled with the deployment's baked-in
  * defaults; the password is always typed fresh (it is never stored —
- * supabase-js keeps its own refresh token instead).
+ * supabase-js keeps its own refresh token instead). Accounts that do not
+ * exist yet are created on the spot: the first sign-in sends a confirmation
+ * link that activates them.
  */
 export function LoginView() {
-  const { signIn, error } = useStore();
+  const { signIn, error, notice, pendingEmail, resendConfirmation } =
+    useStore();
   const saved = loadCredentials();
   const [url, setUrl] = useState(saved?.url ?? DEFAULT_SUPABASE_URL);
   const [anonKey, setAnonKey] = useState(
@@ -46,9 +49,21 @@ export function LoginView() {
         </div>
         <p className="muted small login-intro">
           Sign in with your CalsTrack account. The project is pre-filled — you
-          only need email and password.
+          only need email and password. New here? The first sign-in sends you
+          a confirmation link that creates your account.
         </p>
         {error ? <Banner kind="error">{error}</Banner> : null}
+        {notice ? <Banner kind="info">{notice}</Banner> : null}
+        {pendingEmail ? (
+          <button
+            type="button"
+            className="btn"
+            style={{ width: '100%', marginBottom: 14 }}
+            onClick={() => void resendConfirmation()}
+          >
+            Resend confirmation email
+          </button>
+        ) : null}
         <form onSubmit={(e) => void onSubmit(e)}>
           <Field label="Project URL" hint="e.g. https://abcdefg.supabase.co">
             <input
@@ -96,9 +111,9 @@ export function LoginView() {
           </button>
         </form>
         <p className="muted small" style={{ marginBottom: 0 }}>
-          The account must exist in your Supabase project (Authentication →
-          Users) and the <code>sync_records</code> table must be set up — see
-          the README.
+          No dashboard setup needed per account — new ones are created through
+          the confirmation email. The <code>sync_records</code> table still
+          needs to be set up once per project — see the README.
         </p>
       </div>
     </div>

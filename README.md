@@ -6,7 +6,8 @@ recipes from a browser; changes sync to the phone (and vice versa) through
 your own Supabase project.
 
 **Live**: https://kanapech.github.io/calstrack-web/ — sign in with your
-account's email and password; the Supabase project (URL + anon key) is
+account's email and password; accounts that do not exist yet are created
+through a confirmation email. The Supabase project (URL + anon key) is
 pre-filled from `src/lib/config.ts`. Every push to `main` redeploys
 automatically via `.github/workflows/deploy.yml`.
 
@@ -28,6 +29,11 @@ profile under Settings → Data → Cloud sync.
 - **Records**: `intake:<id>`, `activity:<id>`, `weight:<yyyy-MM-dd>` (one
   entry per day), `recipe:<id>`. Payloads are the app's own DBO JSON shapes,
   including timestamp conventions (local time without a timezone suffix).
+- **Accounts**: no pre-created users are needed. Signing in with an email
+  that has no account yet asks Supabase to create one and sends a
+  confirmation link; the account appears under Authentication → Users right
+  away (unconfirmed) and activates once the link is clicked, after which the
+  same credentials work in the web app and the phone app.
 - **Realtime**: the web subscribes to Supabase `postgres_changes` on
   `sync_records`, so the page updates live whenever the phone syncs; the
   RLS policies filter the stream to your own rows. The phone still syncs on
@@ -45,10 +51,22 @@ profile under Settings → Data → Cloud sync.
 
 1. Create a Supabase project.
 2. Run `supabase/sync_records.sql` from the app repo in its SQL editor.
-3. Create a user under Authentication → Users (email + password).
-4. In the app: Settings → Data → Cloud sync, enable it, and enter the same
-   project URL, anon key, and user credentials.
-5. Here: `npm install`, then `npm run dev`. The project URL and anon key are
+3. Keep **Confirm email** enabled under Authentication → Providers → Email —
+   it is what lets new accounts activate through a confirmation link.
+4. Add the addresses confirmation links may return to under Authentication →
+   URL Configuration → **Redirect URLs**: the deployment
+   (`https://kanapech.github.io/calstrack-web/`, or a wildcard like
+   `https://kanapech.github.io/**`) and `http://localhost:5173/` for local
+   development.
+5. (Optional) Brand the confirmation email: paste the markup from
+   `supabase/email_templates/confirm_signup.html` into Authentication →
+   Emails → Templates → **Confirm signup**, and set the subject to
+   *Confirm your CalsTrack account*. The template's logo is served from this
+   deployment (`public/email-logo.png`, re-rendered from
+   `supabase/email_templates/logo.svg` with `rsvg-convert`).
+6. In the app: Settings → Data → Cloud sync, enable it, and enter the same
+   project URL, anon key, and account credentials.
+7. Here: `npm install`, then `npm run dev`. The project URL and anon key are
    pre-filled from `src/lib/config.ts` (public by design — RLS guards the
    data); you only type email + password. The password is kept only for the
    browser session; the URL, anon key, and email are remembered in

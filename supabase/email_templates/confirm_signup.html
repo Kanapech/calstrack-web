@@ -1,0 +1,73 @@
+<!--
+  CalsTrack — Supabase "Confirm signup" email template.
+
+  How to apply it (one-time, per Supabase project):
+    Dashboard → Authentication → Emails → Templates → "Confirm signup"
+    → paste everything from <table> down into the message body, and set the
+    subject to: Confirm your CalsTrack account
+
+  Email clients only honour inline styles and table layouts (no <style>
+  blocks, no classes, no scripts), so the markup below is deliberately
+  table-based; colours mirror the web app's light theme:
+    page     #f7f4ef   card      #ffffff
+    accent   #0e7a4d   soft      #e0eee8
+    text     #2b2a27   muted     #6e685e
+    border   #e7e1d6
+
+  The logo is served from the web deployment (public/email-logo.png).
+  Re-render it from logo.svg in this folder with:
+    rsvg-convert -w 128 -h 128 logo.svg -o ../../public/email-logo.png
+-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f7f4ef;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;width:100%;background-color:#ffffff;border:1px solid #e7e1d6;border-radius:12px;">
+        <!-- Brand mark + wordmark -->
+        <tr>
+          <td align="center" style="padding:32px 32px 0 32px;">
+            <img src="https://kanapech.github.io/calstrack-web/email-logo.png" width="56" height="56" alt="" style="display:block;border:0;outline:none;" />
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:10px 32px 0 32px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:20px;font-weight:700;color:#2b2a27;letter-spacing:0.2px;">
+            CalsTrack
+          </td>
+        </tr>
+        <!-- Heading -->
+        <tr>
+          <td align="center" style="padding:24px 32px 0 32px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:18px;font-weight:600;color:#2b2a27;">
+            Confirm your email
+          </td>
+        </tr>
+        <!-- Body -->
+        <tr>
+          <td align="center" style="padding:10px 32px 0 32px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:22px;color:#6e685e;">
+            Welcome to CalsTrack! Confirm your email address to activate
+            your account and sync your nutrition diary across devices.
+          </td>
+        </tr>
+        <!-- Button -->
+        <tr>
+          <td align="center" style="padding:24px 32px 8px 32px;">
+            <a href="{{ .ConfirmationURL }}" style="display:inline-block;background-color:#0e7a4d;color:#ffffff;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:8px;">Activate my account</a>
+          </td>
+        </tr>
+        <!-- Fallback link -->
+        <tr>
+          <td align="center" style="padding:8px 32px 0 32px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#6e685e;">
+            Button not working? Copy this link into your browser:<br />
+            <a href="{{ .ConfirmationURL }}" style="color:#0e7a4d;word-break:break-all;">{{ .ConfirmationURL }}</a>
+          </td>
+        </tr>
+        <!-- Footer -->
+        <tr>
+          <td align="center" style="padding:24px 32px 28px 32px;border-top:1px solid #e7e1d6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#6e685e;">
+            You're receiving this because someone tried to sign in to
+            CalsTrack with this email address. If it wasn't you, you can
+            safely ignore this message.
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
