@@ -620,12 +620,12 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 /* Diary rows are grabbable — drag one onto another meal's section to move
-   it, or onto another row of its own meal to reorder the list. The source
+   it, or onto another row to reorder, own meal or foreign: the rows of the
+   meal the landing slot lives in slide aside to open the space. The source
    row lifts off the list as the drag starts and the rows below glide up to
-   close its slot; as the entry hovers its own meal, the rows from the
+   close its slot; as the entry hovers a meal, that meal's rows from the
    landing slot down slide one row-height aside, opening the space where it
-   will drop. The meal section under the pointer lights up as the cross-meal
-   drop target. */
+   will drop, and the meal section under the pointer lights up. */
 .diary-row {
   position: relative;
   cursor: grab;
@@ -645,8 +645,18 @@ input[type='number']::-webkit-outer-spin-button {
 .diary-meal.is-drag-active .row-item {
   transition:
     transform 0.18s ease,
+    margin-bottom 0.18s ease,
     background-color 0.15s ease,
     border-color 0.15s ease;
+}
+
+/* The gap the preview opens is real space: while it stands open the meal's
+   card grows by one row-height below its last row, so the rows slid aside
+   stay inside the card instead of spilling past its edge. The height rides
+   in as --drag-shift, set on the section from the dragged row's measured
+   height. */
+.diary-meal.has-gap .row-item:last-child {
+  margin-bottom: var(--drag-shift, 0px);
 }
 
 .diary-meal.is-drop-target > .card {

@@ -1,4 +1,10 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { IntakeEditor } from '../components/IntakeEditor';
@@ -63,12 +69,15 @@ export function DiaryPage() {
   // Copies land as fresh intakes on another meal or day.
   const [copy, setCopy] = useState<IntakePayload[] | null>(null);
   // Drag & drop: the entry's id while it flies, the meal section hovered as
-  // the drop target, and — within a meal — the landing slot: the row the
-  // pointer is over and which side of it the entry lands. The slot is where
-  // the gap preview opens: the rows from it down slide one row-height aside.
+  // the drop target, and the landing slot: the row the pointer is over, the
+  // meal that row lives in, and which side of it the entry lands. The slot
+  // is where the gap preview opens — rows from it down slide one row-height
+  // aside — in the dragged entry's own meal or in a foreign one the entry
+  // flies into, so a drop always lands exactly where the gap showed.
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<IntakeType | null>(null);
   const [dropRow, setDropRow] = useState<{
+    meal: IntakeType;
     rowId: string;
     place: 'before' | 'after';
   } | null>(null);
@@ -150,8 +159,7 @@ export function DiaryPage() {
     return map;
   }, [dayIntakes]);
 
-  // The entry in flight, if any — the gap preview opens only inside this
-  // entry's own meal's section.
+  // The entry in flight, if any.
   const dragIntake =
     dragging == null
       ? null
@@ -159,24 +167,26 @@ export function DiaryPage() {
 
   // The gap preview for one meal's rows: a map of row id → how far the row
   // slides aside (one row-height) to open the space where the dragged entry
-  // will drop. Only the entry's own meal gets a gap, and only while the
-  // pointer hovers that meal's section; the slot follows the pointer as it
-  // walks the list, so rows glide aside and back rather than snapping.
+  // will drop. The gap opens inside the meal the landing slot lives in —
+  // the entry's own meal when it hovers there, a foreign meal's rows when
+  // the entry flies into them — and only while the pointer hovers that
+  // meal's section; the slot follows the pointer as it walks the list, so
+  // rows glide aside and back rather than snapping.
   const slideFor = (meal: IntakeType): Map<string, number> => {
     const slide = new Map<string, number>();
     if (
       dragging == null ||
       dragIntake == null ||
-      dragIntake.type !== meal ||
       dropTarget !== meal ||
-      dropRow == null
+      dropRow == null ||
+      dropRow.meal !== meal
     ) {
       return slide;
     }
     const others = byType[meal].filter((x) => x.id !== dragging);
     const j = others.findIndex((x) => x.id === dropRow.rowId);
     if (j < 0) return slide;
-    // The landing slot in the lifted list: the entry drops in above or
+    // The landing slot in the meal's list: the entry drops in above or
     // below the row under the pointer, and every row from the slot down
     // makes room by sliding one row-height aside.
     const at = dropRow.place === 'after' ? j + 1 : j;
@@ -292,16 +302,19 @@ export function DiaryPage() {
   }
 
   /** Land the dragged entry in the gap's slot: above or below `targetRowId`
-   * within its meal. The diary is ordered by dateTime alone — the payload
-   * carries no sort field — so the landing re-times records: the entry takes
-   * the slot the gap preview showed when its new neighbours leave room for a
-   * timestamp between them; when they don't — a copied meal's entries all
-   * share one timestamp, and none exists between equal ones — the whole meal
-   * is re-timed one second apart in the new order, so the slot means exactly
-   * what it showed and the order comes out strict. The gap closes and the
-   * entry lands in one batch: the rows mirror locally into their new order,
-   * the FLIP pass picks up from the preview positions, and the lifted row
-   * fades in where the gap opened. */
+   * within `meal` — its own meal for a reorder, a foreign one for a move.
+   * The diary is ordered by dateTime alone — the payload carries no sort
+   * field — so the landing re-times records: the entry takes the slot the
+   * gap preview showed when its new neighbours leave room for a timestamp
+   * between them; when they don't — a copied meal's entries all share one
+   * timestamp, and none exists between equal ones — the whole meal is re-
+   * timed one second apart in the new order, so the slot means exactly what
+   * it showed and the order comes out strict. A move into a foreign meal
+   * rides the same update: the entry's meal changes alongside its time, in
+   * one in-place write. The gap closes and the entry lands in one batch:
+   * the rows mirror locally into their new order, the FLIP pass picks up
+   * from the preview positions, and the lifted row fades in where the gap
+   * opened. */
   function landInSlot(
     meal: IntakeType,
     targetRowId: string,
@@ -374,6 +387,13 @@ export function DiaryPage() {
       );
       if (iso == null) return;
       moves.push({ intake, patch: { dateTime: iso } });
+    }
+
+    // A move into a foreign meal rides the same in-place update: the
+    // entry's meal changes alongside its new time.
+    if (intake.type !== meal) {
+      const mine = moves.find((m) => m.intake.id === intake.id);
+      if (mine != null) mine.patch.type = meal;
     }
 
     captureRows();
@@ -544,7 +564,13 @@ export function DiaryPage() {
       {INTAKE_TYPES.map((type) => (
         <section
           key={type}
-          className={`diary-meal${dropTarget === type ? ' is-drop-target' : ''}${dragging != null ? ' is-drag-active' : ''}`}
+          className={`diary-meal${dropTarget === type ? ' is-drop-target' : ''}${dragging != null ? ' is-drag-active' : ''}${slideFor(type).size > 0 ? ' has-gap' : ''}`}
+          // The gap's height rides to CSS as a custom property: while the
+          // gap stands open the meal's card grows by exactly that much, so
+          // the rows slid aside stay inside it.
+          style={
+            { '--drag-shift': `${shiftPx}px` } as CSSProperties
+          }
           // The whole section accepts drops — heading included — so an entry
           // can land on a folded meal too; the drop unfolds it. Foreign
           // drags (text from elsewhere) are ignored: only our own dragged
@@ -569,15 +595,20 @@ export function DiaryPage() {
             setDropRow(null);
             const intake = dayIntakes.find((x) => x.id === id);
             if (intake == null) return;
-            if (intake.type === type) {
-              // A drop on this meal's own heading or padding — no row under
-              // the pointer. The entry still lands where the gap preview
-              // showed it, if a slot was open.
-              if (dropRow != null) {
-                landInSlot(type, dropRow.rowId, dropRow.place);
-              }
+            // The pointer left the row boxes but kept a landing slot inside
+            // this section — over the heading or padding, the entry's own
+            // meal or a foreign one. The drop honors the slot the gap
+            // preview showed, so the preview never promises a spot the drop
+            // won't take.
+            if (dropRow != null && dropRow.meal === type) {
+              // Unfold the target meal so the landed row stays in view.
+              setMealOpen((o) => ({ ...o, [type]: true }));
+              landInSlot(type, dropRow.rowId, dropRow.place);
               return;
             }
+            if (intake.type === type) return;
+            // No slot previewed (an empty meal, say): the plain move — the
+            // entry joins the meal at the spot its time already sorts to.
             // Unfold the target meal so the moved row stays in view.
             setMealOpen((o) => ({ ...o, [type]: true }));
             captureRows();
@@ -761,25 +792,22 @@ export function DiaryPage() {
                           setDropRow(null);
                           return;
                         }
-                        if (i.type !== type) {
-                          // A different meal's row: no landing slot here —
-                          // the drop moves the entry onto that meal, and the
-                          // section handler takes it.
-                          setDropRow(null);
-                          return;
-                        }
-                        // Same meal: the entry lands above or below this
-                        // row, whichever half of it the pointer is over, and
-                        // the gap opens there.
+                        // The row under the pointer is the landing slot —
+                        // whether the entry flies home or in from another
+                        // meal: the gap opens beside it, and the drop re-
+                        // times the entry into this exact spot.
                         const rect = e.currentTarget.getBoundingClientRect();
                         const place =
                           e.clientY < rect.top + rect.height / 2
                             ? ('before' as const)
                             : ('after' as const);
                         setDropRow((d) =>
-                          d != null && d.rowId === i.id && d.place === place
+                          d != null &&
+                          d.meal === type &&
+                          d.rowId === i.id &&
+                          d.place === place
                             ? d
-                            : { rowId: i.id, place },
+                            : { meal: type, rowId: i.id, place },
                         );
                       }}
                       onDrop={(e) => {
