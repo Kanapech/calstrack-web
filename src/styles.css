@@ -324,6 +324,14 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
+/* The diary meal section's disclosure: the name folds its rows away — the
+   editors' row-expand toggle at diary scale, chevron rotating like the
+   phone's ExpansionTile arrow. A little vertical padding grows the tap
+   target without disturbing the heading's alignment. */
+.meal-toggle {
+  padding: 4px 0;
+}
+
 /* -------------------------------------------------------------- buttons -- */
 
 .btn {

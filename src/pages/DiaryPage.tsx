@@ -5,7 +5,7 @@ import { IntakeEditor } from '../components/IntakeEditor';
 import { NutritionModal } from '../components/NutritionModal';
 import { DatePicker } from '../components/DatePicker';
 import { useConfirm } from '../components/ConfirmDialog';
-import { InfoIcon } from '../components/icons';
+import { ChevronDownIcon, InfoIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
@@ -41,6 +41,15 @@ export function DiaryPage() {
   // Which scope's full nutrition facts are open: one meal's section, or the
   // whole day. The per-row modal above stays single-food.
   const [facts, setFacts] = useState<IntakeType | 'day' | null>(null);
+  // Which meal sections are unfolded. Folding one hides its rows but keeps
+  // the heading's running totals and actions in view — the editors'
+  // foldable-zone pattern at diary scale. All start open.
+  const [mealOpen, setMealOpen] = useState<Record<IntakeType, boolean>>({
+    breakfast: true,
+    lunch: true,
+    dinner: true,
+    snack: true,
+  });
   const [error, setError] = useState<string | null>(null);
   const [confirm, confirmDialog] = useConfirm();
 
@@ -279,7 +288,25 @@ export function DiaryPage() {
       {INTAKE_TYPES.map((type) => (
         <section key={type}>
           <div className="section-title">
-            <span>{sectionLabel(type)}</span>
+            {byType[type].length > 0 ? (
+              /* The meal's name folds its rows away under this toggle — the
+                 editors' disclosure pattern at diary scale. The heading's
+                 right side (running totals, ⓘ, + Add) stays put as siblings,
+                 so the fold never hides the meal's numbers or its actions. */
+              <button
+                type="button"
+                className="row-expand meal-toggle"
+                aria-expanded={mealOpen[type]}
+                onClick={() =>
+                  setMealOpen((o) => ({ ...o, [type]: !o[type] }))
+                }
+              >
+                <ChevronDownIcon width={14} height={14} />
+                <span className="row-name">{sectionLabel(type)}</span>
+              </button>
+            ) : (
+              <span>{sectionLabel(type)}</span>
+            )}
             <div className="section-title-side">
               {byType[type].length > 0 ? (
                 <>
@@ -326,111 +353,118 @@ export function DiaryPage() {
               ) : null}
               <button
                 className="btn btn-sm"
-                onClick={() => setEditor({ type, existing: null })}
+                onClick={() => {
+                  // Folded sections unfold on add, so the new row is never
+                  // hidden behind the fold.
+                  setMealOpen((o) => ({ ...o, [type]: true }));
+                  setEditor({ type, existing: null });
+                }}
               >
                 + Add
               </button>
             </div>
           </div>
-          <div className="card">
-            {byType[type].length === 0 ? (
-              <div className="empty small">Nothing logged for this meal.</div>
-            ) : (
-              byType[type].map((i) => {
-                const t = intakeTotals(i);
-                // The app labels intakes with the meal's own unit, not the
-                // stored unit string — mirror that.
-                const unitLabel = i.meal.mealUnit ?? 'g/ml';
-                // Only macros the food actually reports become chips, so a
-                // missing value never shows up as a real 0 (the phone
-                // app's #1474 rule).
-                const n = i.meal.nutriments;
-                const chips = [
-                  {
-                    macro: 'carbs',
-                    label: 'carbs',
-                    value: t.carbs,
-                    reported: n.carbohydrates100 != null,
-                  },
-                  {
-                    macro: 'fat',
-                    label: 'fat',
-                    value: t.fat,
-                    reported: n.fat100 != null,
-                  },
-                  {
-                    macro: 'protein',
-                    label: 'protein',
-                    value: t.protein,
-                    reported: n.proteins100 != null,
-                  },
-                ].filter((c) => c.reported);
-                return (
-                  <div className="row-item" key={i.id}>
-                    {i.meal.thumbnailImageUrl ? (
-                      <img
-                        className="thumb"
-                        src={i.meal.thumbnailImageUrl}
-                        alt=""
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="thumb" />
-                    )}
-                    <div className="row-main">
-                      <div className="row-title">{mealName(i.meal)}</div>
-                      <div className="row-sub">
-                        {fmtNum(i.amount)} {unitLabel}
-                      </div>
-                      {chips.length > 0 ? (
-                        <div className="macro-chips">
-                          {chips.map((c) => (
-                            <span className="macro-chip" key={c.macro}>
-                              <span
-                                className={`macro-dot ${c.macro}`}
-                                aria-hidden="true"
-                              />
-                              <span>
-                                <b>{fmtNum(c.value)}</b> g {c.label}
-                              </span>
-                            </span>
-                          ))}
+          {mealOpen[type] ? (
+            <div className="card">
+              {byType[type].length === 0 ? (
+                <div className="empty small">Nothing logged for this meal.</div>
+              ) : (
+                byType[type].map((i) => {
+                  const t = intakeTotals(i);
+                  // The app labels intakes with the meal's own unit, not the
+                  // stored unit string — mirror that.
+                  const unitLabel = i.meal.mealUnit ?? 'g/ml';
+                  // Only macros the food actually reports become chips, so a
+                  // missing value never shows up as a real 0 (the phone
+                  // app's #1474 rule).
+                  const n = i.meal.nutriments;
+                  const chips = [
+                    {
+                      macro: 'carbs',
+                      label: 'carbs',
+                      value: t.carbs,
+                      reported: n.carbohydrates100 != null,
+                    },
+                    {
+                      macro: 'fat',
+                      label: 'fat',
+                      value: t.fat,
+                      reported: n.fat100 != null,
+                    },
+                    {
+                      macro: 'protein',
+                      label: 'protein',
+                      value: t.protein,
+                      reported: n.proteins100 != null,
+                    },
+                  ].filter((c) => c.reported);
+                  return (
+                    <div className="row-item" key={i.id}>
+                      {i.meal.thumbnailImageUrl ? (
+                        <img
+                          className="thumb"
+                          src={i.meal.thumbnailImageUrl}
+                          alt=""
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="thumb" />
+                      )}
+                      <div className="row-main">
+                        <div className="row-title">{mealName(i.meal)}</div>
+                        <div className="row-sub">
+                          {fmtNum(i.amount)} {unitLabel}
                         </div>
-                      ) : null}
+                        {chips.length > 0 ? (
+                          <div className="macro-chips">
+                            {chips.map((c) => (
+                              <span className="macro-chip" key={c.macro}>
+                                <span
+                                  className={`macro-dot ${c.macro}`}
+                                  aria-hidden="true"
+                                />
+                                <span>
+                                  <b>{fmtNum(c.value)}</b> g {c.label}
+                                </span>
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                      <div className="row-value">
+                        {fmtKcal(t.kcal)} <span className="unit">kcal</span>
+                      </div>
+                      <div className="row-actions">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-icon"
+                          onClick={() => setNutrition(i)}
+                          title="Full nutrition facts"
+                          aria-label={`Nutrition facts for ${mealName(i.meal)}`}
+                        >
+                          <InfoIcon width={15} height={15} />
+                        </button>
+                        <button
+                          className="btn btn-sm btn-ghost"
+                          onClick={() =>
+                            setEditor({ type: i.type, existing: i })
+                          }
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="btn btn-sm btn-ghost"
+                          onClick={() => void onDelete(i)}
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
-                    <div className="row-value">
-                      {fmtKcal(t.kcal)} <span className="unit">kcal</span>
-                    </div>
-                    <div className="row-actions">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-icon"
-                        onClick={() => setNutrition(i)}
-                        title="Full nutrition facts"
-                        aria-label={`Nutrition facts for ${mealName(i.meal)}`}
-                      >
-                        <InfoIcon width={15} height={15} />
-                      </button>
-                      <button
-                        className="btn btn-sm btn-ghost"
-                        onClick={() =>
-                          setEditor({ type: i.type, existing: i })
-                        }
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="btn btn-sm btn-ghost"
-                        onClick={() => void onDelete(i)}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
+                  );
+                })
+              )}
+            </div>
+          ) : null}
         </section>
       ))}
 
