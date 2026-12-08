@@ -40,6 +40,13 @@ export const ACCENT_PRESETS: AccentPreset[] = [
 export const DEFAULT_ACCENT_LIGHT = '#0E7A4D';
 export const DEFAULT_ACCENT_DARK = '#34D08A';
 
+/**
+ * The flame from `FlameIcon` (components/icons.tsx), drawn in the header's
+ * brand mark and used for the tab icon — keep the two in sync.
+ */
+const FAVICON_FLAME_PATH =
+  'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z';
+
 const STORAGE_KEY = 'calstrack.accent';
 
 // Surfaces the accent variants are derived against. The light surface is the
@@ -165,6 +172,28 @@ export function applyAccent(): void {
   s.setProperty('--accent-strong', strong);
   s.setProperty('--accent-hover', hover);
   s.setProperty('--accent-ring', ring);
+
+  applyFavicon(soft, strong);
+}
+
+/**
+ * Point the tab icon at the header's flame badge, tinted with the same
+ * soft/strong pair as the brand mark. A static file can't follow the picker,
+ * so the href is rewritten (as a data URI) on boot and on every accent/theme
+ * change via `applyAccent`.
+ */
+function applyFavicon(soft: string, strong: string): void {
+  const link = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
+  if (!link) return;
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">' +
+    `<rect width="24" height="24" rx="7" fill="${soft}"/>` +
+    '<g transform="translate(12 12.5) scale(.8) translate(-12 -12.5)">' +
+    `<path d="${FAVICON_FLAME_PATH}" fill="none" stroke="${strong}"` +
+    ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</g></svg>';
+  link.type = 'image/svg+xml';
+  link.href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
 /**
