@@ -1033,22 +1033,6 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--muted);
 }
 
-/* The recipe editor's summary row under the totals: the recipe's per-100 g
-   macro pills. Its full nutrition facts open from the ⓘ beside the dialog
-   title. */
-.recipe-summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.recipe-summary .macro-chips {
-  flex: 1;
-  min-width: 0;
-  margin-top: 0;
-}
-
 /* The headline number (diary energy) gets the accent treatment. */
 .total-item.is-primary {
   background:

@@ -65,12 +65,11 @@ function defaultUnitFor(meal: Meal): string {
  * On wide screens the ingredients collect in
  * their own column beside the picker: the heading keeps the count and
  * the running kcal in view even folded away, the list inside scrolls in
- * place, and the summary with the totals and the per-100 g macro resume
- * sits beneath it — all without scrolling past the search. Narrow
- * screens stack the column under the picker and fold it from its
- * heading, and the replace-one-ingredient flow keeps the stacked
- * layout. The recipe's full nutrition facts open from the ⓘ beside the
- * dialog title.
+ * place, and the summary — the meal edit view's totals pattern, energy
+ * headlined with the whole-recipe macros beside it — sits beneath, all
+ * without scrolling past the search. Narrow screens stack the column
+ * under the picker and fold it from its heading. The recipe's full
+ * nutrition facts open from the ⓘ beside the dialog title.
  */
 export function RecipeEditor({
   initial,
@@ -292,22 +291,13 @@ export function RecipeEditor({
   }
 
   const per = preview.per100;
+  // The whole-recipe scale — the same math the facts modal's total column
+  // runs: the per-100 g numbers multiplied by the recipe's weight. The
+  // summary's headline and macro squircles show these totals, the meal
+  // edit view's pattern.
+  const totalScale = preview.totalWeightG / 100;
   const totalKcal =
-    per.energyKcal100 != null
-      ? (per.energyKcal100 * preview.totalWeightG) / 100
-      : null;
-
-  // The recipe's macro resume: per-100 g pills with colored dots — the
-  // recipe list rows' pattern — only the macros the aggregated numbers
-  // actually report.
-  const recipeChips = [
-    { macro: 'carbs', label: 'carbs', value: per.carbohydrates100 },
-    { macro: 'fat', label: 'fat', value: per.fat100 },
-    { macro: 'protein', label: 'protein', value: per.proteins100 },
-  ].filter(
-    (c): c is { macro: string; label: string; value: number } =>
-      c.value != null,
-  );
+    per.energyKcal100 != null ? per.energyKcal100 * totalScale : null;
 
   // The facts modal's columns: the per-100 g reference, the whole-recipe
   // total, and — when servings are set — the per-serving portion, which
@@ -318,7 +308,6 @@ export function RecipeEditor({
     servingsCount != null && servingsCount > 0
       ? Math.floor(servingsCount)
       : null;
-  const totalScale = preview.totalWeightG / 100;
   const recipeFactColumns: NutrColumn[] = [
     { label: 'Per 100 g', scale: 1 },
     { label: 'Recipe total', scale: totalScale, hero: servingsForFacts == null },
@@ -517,10 +506,11 @@ export function RecipeEditor({
           {/* The ingredients collect in their own column beside the picker:
               the heading keeps the count and the running kcal in view even
               folded away, the list inside scrolls in place when the recipe
-              grows long, and the summary with the totals and the per-100 g
-              macro resume sits beneath — all without scrolling past the
-              search. Narrow screens stack the column under the picker and
-              fold it from its heading. */}
+              grows long, and the summary — the meal edit view's totals
+              pattern, energy headlined with the whole-recipe macros beside
+              it — sits beneath, all without scrolling past the search.
+              Narrow screens stack the column under the picker and fold it
+              from its heading. */}
           <aside className="editor-side">
             {ingredients.length > 0 ? (
               <>
@@ -649,11 +639,49 @@ export function RecipeEditor({
                     </div>
                     {validRows.length > 0 ? (
                       <>
-                        {/* The recipe's summary — totals and the per-100 g macro
-                            resume — pinned beneath the list. The description
-                            lives in the field above; its full facts open from
-                            the ⓘ beside the dialog title. */}
+                        {/* The recipe's summary — the meal edit view's totals
+                            pattern: energy as the accented headline, the
+                            whole-recipe macros beside it, then the recipe's
+                            own numbers. A nutrient no ingredient reported
+                            reads "—". Pinned beneath the list; the
+                            description lives in the field above, and the
+                            full facts open from the ⓘ beside the dialog
+                            title. */}
                         <div className="totals" style={{ marginTop: 12 }}>
+                          <div className="total-item is-primary">
+                            <div className="label">Energy</div>
+                            <div className="value">
+                              {totalKcal != null ? fmtKcal(totalKcal) : '—'}{' '}
+                              <small>kcal</small>
+                            </div>
+                          </div>
+                          <div className="total-item">
+                            <div className="label">Carbs</div>
+                            <div className="value">
+                              {per.carbohydrates100 != null
+                                ? fmtNum(per.carbohydrates100 * totalScale)
+                                : '—'}{' '}
+                              <small>g</small>
+                            </div>
+                          </div>
+                          <div className="total-item">
+                            <div className="label">Fat</div>
+                            <div className="value">
+                              {per.fat100 != null
+                                ? fmtNum(per.fat100 * totalScale)
+                                : '—'}{' '}
+                              <small>g</small>
+                            </div>
+                          </div>
+                          <div className="total-item">
+                            <div className="label">Protein</div>
+                            <div className="value">
+                              {per.proteins100 != null
+                                ? fmtNum(per.proteins100 * totalScale)
+                                : '—'}{' '}
+                              <small>g</small>
+                            </div>
+                          </div>
                           <div className="total-item">
                             <div className="label">Total weight</div>
                             <div className="value">
@@ -667,12 +695,6 @@ export function RecipeEditor({
                               <small>kcal</small>
                             </div>
                           </div>
-                          <div className="total-item">
-                            <div className="label">Recipe total</div>
-                            <div className="value">
-                              {totalKcal != null ? fmtKcal(totalKcal) : '—'} <small>kcal</small>
-                            </div>
-                          </div>
                           {servingsCount != null && servingsCount > 0 && totalKcal != null ? (
                             <div className="total-item">
                               <div className="label">Per serving</div>
@@ -682,21 +704,6 @@ export function RecipeEditor({
                               </div>
                             </div>
                           ) : null}
-                        </div>
-                        <div className="recipe-summary">
-                          <div className="macro-chips">
-                            {recipeChips.map((c) => (
-                              <span className="macro-chip" key={c.macro}>
-                                <span
-                                  className={`macro-dot ${c.macro}`}
-                                  aria-hidden="true"
-                                />
-                                <span>
-                                  <b>{fmtNum(c.value)}</b> g {c.label}
-                                </span>
-                              </span>
-                            ))}
-                          </div>
                         </div>
                       </>
                     ) : null}
