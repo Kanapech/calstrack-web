@@ -16,6 +16,7 @@ export function Modal({
   headerActions,
   onClose,
   children,
+  className,
 }: {
   /** Visible dialog heading. Omit it when the content presents its own
    * title — the nutrition modal's item header does — and name the dialog
@@ -32,6 +33,9 @@ export function Modal({
   headerActions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
+  /** Extra class on the dialog box itself — the editors use it to open the
+   * dialog up into the two-pane split on wide screens. */
+  className?: string;
 }) {
   const [id] = useState(() => nextModalId++);
   const onCloseRef = useRef(onClose);
@@ -65,7 +69,7 @@ export function Modal({
       }}
     >
       <div
-        className={`modal${wide ? ' modal-wide' : ''}`}
+        className={`modal${wide ? ' modal-wide' : ''}${className ? ` ${className}` : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel ?? title}

@@ -2217,6 +2217,159 @@ input[type='number']::-webkit-outer-spin-button {
   margin: 8px 2px 0;
 }
 
+/* The picked row's two clusters: the food line and its controls. In the
+   narrow (stacked) row they sit on one flex line — the food grows, the
+   controls and the remove button hug the right. The wide side pane
+   re-stacks them onto two lines with a grid (see below). The food cluster
+   is itself a flex row: MealLine renders a picture plus a growing text
+   column, the same pair the picker's rows lay out. */
+.picked-food {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.picked-controls {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- Two-pane editor split (add-intake and recipe editors) ----
+   On wide screens the dialog opens up: the shared fields and the picker
+   hold the left pane, the picked/ingredient column the right — what's
+   picked stays in view without scrolling past the search. Below the
+   breakpoint the dialog keeps its compact width and the panes stack, the
+   foldable-zones layout. The split is driven by the same 960px the
+   useIsWide() hook reads, so the JSX and the CSS never disagree. */
+
+/* Only the wide breakpoint overrides the dialog's width; below it the
+   split dialog stays at the standard 560px. */
+.modal-split {
+  max-width: 560px;
+}
+
+@media (min-width: 960px) {
+  .modal-split {
+    max-width: 960px;
+  }
+}
+
+/* The grid holding the two panes: a single column below the breakpoint
+   (the panes stack), two columns at/above it. `align-items: start` keeps
+   each pane at its natural height so the right pane can ride sticky. */
+.editor-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .editor-split {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 0 28px;
+  }
+}
+
+/* The left pane flows normally; min-width:0 lets its children (the picker,
+   the fields) shrink instead of forcing the column wider. */
+.editor-main {
+  min-width: 0;
+}
+
+.editor-side {
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  /* The right pane rides beside the picker: sticky so it stays in view
+     while the left pane scrolls, capped to the viewport so its own list
+     scrolls in place and the totals stay pinned beneath it. */
+  .editor-side {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    max-height: calc(100vh - 32px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* The foldable body fills the side pane's leftover height: the list takes
+     the slack and scrolls, the hint and the totals keep their own line. */
+  .editor-side .side-fold {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+  }
+
+  .editor-side .picked-tray,
+  .editor-side .ing-list {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+
+  /* The picked row re-stacks onto two lines in the narrow side pane: the
+     food with its remove button up top, the amount/unit controls below. */
+  .editor-side .picked-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'food remove'
+      'controls controls';
+    align-items: start;
+    row-gap: 6px;
+  }
+
+  .editor-side .picked-food {
+    grid-area: food;
+  }
+
+  .editor-side .picked-remove {
+    grid-area: remove;
+  }
+
+  .editor-side .picked-controls {
+    grid-area: controls;
+  }
+
+  /* In the split the picker sits at the top of the left pane — the shared
+     fields are above the whole split — so the add-zone's top hairline and
+     margin would float. Drop them; the narrow stack keeps them. */
+  .editor-split .ing-add {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
+}
+
+/* The wide pane's static heading — a label, not a toggle. It carries the
+   same size and weight as the fold toggles it replaces, minus the chevron,
+   the hairline, and the top margin (it sits at the top of the side column). */
+.side-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* The empty state: nothing picked yet. A dashed placeholder keeps the side
+   column's footprint so the layout doesn't jump when the first food lands. */
+.side-empty {
+  margin: 0;
+  padding: 24px 16px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
 .summary-emoji {
   width: 56px;
   height: 56px;

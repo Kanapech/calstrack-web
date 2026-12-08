@@ -8,6 +8,7 @@ import { ChevronDownIcon, InfoIcon, PlusIcon } from './icons';
 import { NutritionModal, type NutrColumn } from './NutritionModal';
 import { manualMeal, mealDedupeKey } from '../lib/meals';
 import { parseNumInput, fmtKcal, fmtNum } from '../lib/format';
+import { useIsWide } from '../lib/useIsWide';
 import {
   computeRecipeNutrition,
   convertAmountToGrams,
@@ -62,12 +63,15 @@ function defaultUnitFor(meal: Meal): string {
  * edge, macro chips beneath on one line, then the amount/unit pair
  * with its Change/Remove buttons sharing the line below (quantity
  * left, buttons right), with its full-facts ⓘ in the
- * row's top-right corner. The ingredients collect below the picker as
- * their own foldable zone: the heading keeps the count and the running
- * kcal in view even folded away, the list inside scrolls in place, and
- * the summary with the totals and the per-100 g macro resume sits
- * beneath it, while the recipe's full nutrition facts
- * open from the ⓘ beside the dialog title.
+ * row's top-right corner. On wide screens the ingredients collect in
+ * their own column beside the picker: the heading keeps the count and
+ * the running kcal in view even folded away, the list inside scrolls in
+ * place, and the summary with the totals and the per-100 g macro resume
+ * sits beneath it — all without scrolling past the search. Narrow
+ * screens stack the column under the picker and fold it from its
+ * heading, and the replace-one-ingredient flow keeps the stacked
+ * layout. The recipe's full nutrition facts open from the ⓘ beside the
+ * dialog title.
  */
 export function RecipeEditor({
   initial,
@@ -103,6 +107,10 @@ export function RecipeEditor({
   // and its summary — the heading keeps the count and running kcal in
   // view either way.
   const [listOpen, setListOpen] = useState(true);
+  // Wide screens open the dialog into the two-pane split: the ingredient
+  // column sits beside the picker and never folds — its heading is a label,
+  // not a toggle. Narrow screens stack and fold it from the heading.
+  const wide = useIsWide();
   const [manual, setManual] = useState(false);
   const [mName, setMName] = useState('');
   const [mBrands, setMBrands] = useState('');
@@ -360,6 +368,10 @@ export function RecipeEditor({
         </button>
       }
       onClose={onClose}
+      // The ingredient-list flow opens into the two-pane split on wide
+      // screens; the custom-food form and the single-row replace flow keep
+      // the compact dialog.
+      className={picking == null && !manual ? 'modal-split' : undefined}
     >
       {confirmDialog}
       {error ? <Banner kind="error">{error}</Banner> : null}
@@ -516,213 +528,241 @@ export function RecipeEditor({
           </div>
         </>
       ) : (
-        <>
-          {/* The shared fields come first and never move: name, description,
-              and servings are set once, then the search stays put while foods
-              are tapped in below — the add-intake editor's pattern. */}
-          {ingredients.length === 0 ? (
-            <p className="muted small picked-intro">
-              Tap foods to add them — each ingredient keeps its own amount
-              and unit.
-            </p>
-          ) : null}
+        // ---- Add/edit mode: multi-select — tap foods, set amounts, save ----
+        // Two panes on wide screens: the search holds the left, the ingredient
+        // list and the recipe's summary the right — what's picked is always in
+        // view, no scrolling past the picker. The recipe's own fields (name,
+        // description, servings) sit above the split at full width. Narrow
+        // screens stack the panes and the list folds as before.
+        <div className="editor-split">
+          <div className="editor-main">
+            {/* The search stays put while foods are tapped in — the
+                add-intake editor's pattern. */}
+            {ingredients.length === 0 ? (
+              <p className="muted small picked-intro">
+                Tap foods to add them — each ingredient keeps its own amount
+                and unit.
+              </p>
+            ) : null}
 
-          {/* The picker stays near the top so the search never moves while
-              foods are tapped in; the wrapper keeps it from hugging the
-              fields above. */}
-          <div className="ing-add">
-            <MealPicker
-              meals={knownMeals}
-              multi
-              picked={ingredients.map((ing) => ing.meal)}
-              onToggle={toggleIngredient}
-            />
-            <button
-              type="button"
-              className="btn-add"
-              onClick={() => setManual(true)}
-            >
-              <PlusIcon width={15} height={15} />
-              Custom food
-            </button>
-          </div>
-
-          {/* The ingredients collect below the picker — the search stays near
-              the top while foods are tapped in — as their own foldable zone.
-              The heading keeps the count and the running kcal in view even
-              folded away, and the list inside scrolls in place when the
-              recipe grows long. */}
-          {ingredients.length > 0 ? (
-            <>
+            {/* The picker stays near the top so the search never moves while
+                foods are tapped in; the wrapper keeps it from hugging the
+                fields above. */}
+            <div className="ing-add">
+              <MealPicker
+                meals={knownMeals}
+                multi
+                picked={ingredients.map((ing) => ing.meal)}
+                onToggle={toggleIngredient}
+              />
               <button
                 type="button"
-                className="row-expand ingredients-toggle"
-                aria-expanded={listOpen}
-                onClick={() => setListOpen((v) => !v)}
+                className="btn-add"
+                onClick={() => setManual(true)}
               >
-                <ChevronDownIcon width={14} height={14} />
-                <span className="row-name">Ingredients</span>
-                <span className="muted small">
-                  ({ingredients.length}
-                  {totalKcal != null ? ` · ${fmtKcal(totalKcal)} kcal` : ''})
-                </span>
+                <PlusIcon width={15} height={15} />
+                Custom food
               </button>
-              {listOpen ? (
-                <>
-                  {/* The list scrolls in place — the picker's result-list
-                      pattern — so a long recipe keeps its summary reachable. */}
-                  <div className="ing-list">
-                    {ingredients.map((ing, i) => {
-                      const g = grams[i];
-                      return (
-                        <div
-                          className="ing-row"
-                          key={`${mealDedupeKey(ing.meal)}-${i}`}
-                        >
-                          {/* The full-nutrition-facts button sits in the row's
-                              top-right corner, clear of the controls cluster. */}
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-icon btn-ghost ing-info"
-                            onClick={() => setNutrition({ meal: ing.meal, grams: g })}
-                            title="Full nutrition facts"
-                            aria-label={`Nutrition facts for ${mealName(ing.meal)}`}
-                          >
-                            <InfoIcon width={15} height={15} />
-                          </button>
+            </div>
+          </div>
+
+          {/* The ingredients collect in their own column beside the picker:
+              the heading keeps the count and the running kcal in view even
+              folded away, the list inside scrolls in place when the recipe
+              grows long, and the summary with the totals and the per-100 g
+              macro resume sits beneath — all without scrolling past the
+              search. Narrow screens stack the column under the picker and
+              fold it from its heading. */}
+          <aside className="editor-side">
+            {ingredients.length > 0 ? (
+              <>
+                {wide ? (
+                  // Wide pane: the heading is a label, not a toggle — the
+                  // column never folds, so no chevron and no click target.
+                  <div className="side-heading">
+                    <span className="row-name">Ingredients</span>
+                    <span className="muted small">
+                      ({ingredients.length}
+                      {totalKcal != null ? ` · ${fmtKcal(totalKcal)} kcal` : ''})
+                    </span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="row-expand ingredients-toggle"
+                    aria-expanded={listOpen}
+                    onClick={() => setListOpen((v) => !v)}
+                  >
+                    <ChevronDownIcon width={14} height={14} />
+                    <span className="row-name">Ingredients</span>
+                    <span className="muted small">
+                      ({ingredients.length}
+                      {totalKcal != null ? ` · ${fmtKcal(totalKcal)} kcal` : ''})
+                    </span>
+                  </button>
+                )}
+                {(wide || listOpen) ? (
+                  <div className="side-fold">
+                    {/* The list scrolls in place — the picker's result-list
+                        pattern — so a long recipe keeps its summary reachable. */}
+                    <div className="ing-list">
+                      {ingredients.map((ing, i) => {
+                        const g = grams[i];
+                        return (
                           <div
-                            className="row-item line-row ing-main"
-                            style={{ padding: 0, border: 'none' }}
+                            className="ing-row"
+                            key={`${mealDedupeKey(ing.meal)}-${i}`}
                           >
-                            {/* Picture, name, kcal/100 g, and macro chips scaled by
-                                the converted grams — the same line the diary and the
-                                intake picker's picked rows use. */}
-                            <MealLine meal={ing.meal} amount={g} />
-                            {/* Amount/unit and the Change/Remove buttons share one
-                                line below the name and macro chips — the quantity
-                                inputs on the left, the buttons on the right. */}
-                            <div className="ing-controls">
-                              <div className="ing-amounts">
-                                <input
-                                  type="number"
-                                  min="0"
-                                  step="any"
-                                  value={ing.amountStr}
-                                  onChange={(e) =>
-                                    setIngredients((list) =>
-                                      list.map((row, j) =>
-                                        j === i
-                                          ? { ...row, amountStr: e.target.value }
-                                          : row,
-                                      ),
-                                    )
-                                  }
-                                  placeholder="Amount"
-                                  aria-label={`Amount of ${mealName(ing.meal)}`}
-                                />
-                                <Select
-                                  value={ing.unit}
-                                  onChange={(u) =>
-                                    setIngredients((list) =>
-                                      list.map((row, j) =>
-                                        j === i ? { ...row, unit: u } : row,
-                                      ),
-                                    )
-                                  }
-                                  options={INGREDIENT_UNITS.map((u) => ({
-                                    value: u,
-                                    label: u,
-                                  }))}
-                                  ariaLabel="Ingredient unit"
-                                  align="left"
-                                />
-                              </div>
-                              <div className="row-actions">
-                                {initial ? (
+                            {/* The full-nutrition-facts button sits in the row's
+                                top-right corner, clear of the controls cluster. */}
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-icon btn-ghost ing-info"
+                              onClick={() => setNutrition({ meal: ing.meal, grams: g })}
+                              title="Full nutrition facts"
+                              aria-label={`Nutrition facts for ${mealName(ing.meal)}`}
+                            >
+                              <InfoIcon width={15} height={15} />
+                            </button>
+                            <div
+                              className="row-item line-row ing-main"
+                              style={{ padding: 0, border: 'none' }}
+                            >
+                              {/* Picture, name, kcal/100 g, and macro chips scaled by
+                                  the converted grams — the same line the diary and the
+                                  intake picker's picked rows use. */}
+                              <MealLine meal={ing.meal} amount={g} />
+                              {/* Amount/unit and the Change/Remove buttons share one
+                                  line below the name and macro chips — the quantity
+                                  inputs on the left, the buttons on the right. */}
+                              <div className="ing-controls">
+                                <div className="ing-amounts">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="any"
+                                    value={ing.amountStr}
+                                    onChange={(e) =>
+                                      setIngredients((list) =>
+                                        list.map((row, j) =>
+                                          j === i
+                                            ? { ...row, amountStr: e.target.value }
+                                            : row,
+                                        ),
+                                      )
+                                    }
+                                    placeholder="Amount"
+                                    aria-label={`Amount of ${mealName(ing.meal)}`}
+                                  />
+                                  <Select
+                                    value={ing.unit}
+                                    onChange={(u) =>
+                                      setIngredients((list) =>
+                                        list.map((row, j) =>
+                                          j === i ? { ...row, unit: u } : row,
+                                        ),
+                                      )
+                                    }
+                                    options={INGREDIENT_UNITS.map((u) => ({
+                                      value: u,
+                                      label: u,
+                                    }))}
+                                    ariaLabel="Ingredient unit"
+                                    align="left"
+                                  />
+                                </div>
+                                <div className="row-actions">
+                                  {initial ? (
+                                    <button
+                                      type="button"
+                                      className="btn btn-sm btn-ghost"
+                                      onClick={() => setPicking(i)}
+                                    >
+                                      Change
+                                    </button>
+                                  ) : null}
                                   <button
                                     type="button"
                                     className="btn btn-sm btn-ghost"
-                                    onClick={() => setPicking(i)}
+                                    onClick={() =>
+                                      setIngredients((list) =>
+                                        list.filter((_, j) => j !== i),
+                                      )
+                                    }
                                   >
-                                    Change
+                                    Remove
                                   </button>
-                                ) : null}
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-ghost"
-                                  onClick={() =>
-                                    setIngredients((list) =>
-                                      list.filter((_, j) => j !== i),
-                                    )
-                                  }
-                                >
-                                  Remove
-                                </button>
+                                </div>
                               </div>
                             </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  {validRows.length > 0 ? (
-                    <>
-                      {/* The recipe's summary — totals and the per-100 g macro
-                          resume — inside the foldable zone. The description
-                          lives in the field above; its full facts open from
-                          the ⓘ beside the dialog title. */}
-                      <div className="totals" style={{ marginTop: 20 }}>
-                        <div className="total-item">
-                          <div className="label">Total weight</div>
-                          <div className="value">
-                            {fmtNum(preview.totalWeightG)} <small>g</small>
-                          </div>
-                        </div>
-                        <div className="total-item">
-                          <div className="label">Energy / 100 g</div>
-                          <div className="value">
-                            {per.energyKcal100 != null ? fmtKcal(per.energyKcal100) : '—'}{' '}
-                            <small>kcal</small>
-                          </div>
-                        </div>
-                        <div className="total-item">
-                          <div className="label">Recipe total</div>
-                          <div className="value">
-                            {totalKcal != null ? fmtKcal(totalKcal) : '—'} <small>kcal</small>
-                          </div>
-                        </div>
-                        {servingsCount != null && servingsCount > 0 && totalKcal != null ? (
+                        );
+                      })}
+                    </div>
+                    {validRows.length > 0 ? (
+                      <>
+                        {/* The recipe's summary — totals and the per-100 g macro
+                            resume — pinned beneath the list. The description
+                            lives in the field above; its full facts open from
+                            the ⓘ beside the dialog title. */}
+                        <div className="totals" style={{ marginTop: 12 }}>
                           <div className="total-item">
-                            <div className="label">Per serving</div>
+                            <div className="label">Total weight</div>
                             <div className="value">
-                              {fmtKcal(totalKcal / Math.floor(servingsCount))}{' '}
+                              {fmtNum(preview.totalWeightG)} <small>g</small>
+                            </div>
+                          </div>
+                          <div className="total-item">
+                            <div className="label">Energy / 100 g</div>
+                            <div className="value">
+                              {per.energyKcal100 != null ? fmtKcal(per.energyKcal100) : '—'}{' '}
                               <small>kcal</small>
                             </div>
                           </div>
-                        ) : null}
-                      </div>
-                      <div className="recipe-summary">
-                        <div className="macro-chips">
-                          {recipeChips.map((c) => (
-                            <span className="macro-chip" key={c.macro}>
-                              <span
-                                className={`macro-dot ${c.macro}`}
-                                aria-hidden="true"
-                              />
-                              <span>
-                                <b>{fmtNum(c.value)}</b> g {c.label}
-                              </span>
-                            </span>
-                          ))}
+                          <div className="total-item">
+                            <div className="label">Recipe total</div>
+                            <div className="value">
+                              {totalKcal != null ? fmtKcal(totalKcal) : '—'} <small>kcal</small>
+                            </div>
+                          </div>
+                          {servingsCount != null && servingsCount > 0 && totalKcal != null ? (
+                            <div className="total-item">
+                              <div className="label">Per serving</div>
+                              <div className="value">
+                                {fmtKcal(totalKcal / Math.floor(servingsCount))}{' '}
+                                <small>kcal</small>
+                              </div>
+                            </div>
+                          ) : null}
                         </div>
-                      </div>
-                    </>
-                  ) : null}
-                </>
-              ) : null}
-            </>
-          ) : null}
-        </>
+                        <div className="recipe-summary">
+                          <div className="macro-chips">
+                            {recipeChips.map((c) => (
+                              <span className="macro-chip" key={c.macro}>
+                                <span
+                                  className={`macro-dot ${c.macro}`}
+                                  aria-hidden="true"
+                                />
+                                <span>
+                                  <b>{fmtNum(c.value)}</b> g {c.label}
+                                </span>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <p className="muted small side-empty">
+                Foods you tap collect here — each ingredient keeps its own
+                amount, and the recipe's totals gather beneath them.
+              </p>
+            )}
+          </aside>
+        </div>
       )}
 
       {picking == null && !manual ? (
