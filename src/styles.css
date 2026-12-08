@@ -912,8 +912,8 @@ input[type='number']::-webkit-outer-spin-button {
    sized like the heading it replaces so the list folds away and brings
    the recipe's summary up. Full-width so the whole heading is the target;
    the hairline above and the extra top margin split it off from the
-   name/description fields, so each zone of the editor reads as its own
-   part. */
+   picker zone, so each zone of the editor reads as its own part. The
+   count and the running kcal stay in the heading even folded away. */
 .ingredients-toggle {
   width: 100%;
   margin: 20px 0 8px;
@@ -933,9 +933,10 @@ input[type='number']::-webkit-outer-spin-button {
   border-radius: 8px;
 }
 
-/* The add flow gets its own zone below the ingredient list: a hairline
-   and generous top margins keep the picker from hugging the list above —
-   the picker's tabs would otherwise sit flush against the list's border. */
+/* The add flow gets its own zone above the foldable ingredient zone: a
+   hairline and generous top margins keep the picker from hugging the
+   name/description fields above — the picker's tabs would otherwise sit
+   flush against them. The search stays put while foods are tapped in. */
 .ing-add {
   margin-top: 18px;
   padding-top: 16px;
