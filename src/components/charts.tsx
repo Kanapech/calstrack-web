@@ -23,10 +23,10 @@ export function KcalGoalRing({
   burned: number;
   goal: number;
 }) {
-  const SIZE = 120;
+  const SIZE = 160;
   const C = SIZE / 2;
-  const R = 52;
-  const SW = 11;
+  const R = 70;
+  const SW = 14;
   const circ = 2 * Math.PI * R;
   const net = kcal - burned;
   const percent = goal > 0 ? Math.min(Math.max(net / goal, 0), 1) : 0;
