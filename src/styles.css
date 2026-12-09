@@ -1045,10 +1045,8 @@ input[type='number']::-webkit-outer-spin-button {
 .ing-list {
   max-height: 300px;
   overflow-y: auto;
-  border: 1px solid var(--border);
-  /* The tray treatment: the card family's corners and a lift strong
-     enough to read against the white dialog — the list floats above it
-     like the wheel and the badges do, rather than sitting as a ruled box. */
+  /* The tray treatment: no outline — the medium lift is the contour, the
+     way the wheel and the badges stand off the page. */
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
 }
@@ -2238,12 +2236,36 @@ input[type='number']::-webkit-outer-spin-button {
   margin-bottom: 8px;
 }
 
+/* The trays' scrollbars: a rounded pill thumb inset from the edges, so it
+   never crosses the rounded corners the way the square thin bar does. */
+.pick-list::-webkit-scrollbar,
+.picked-tray::-webkit-scrollbar,
+.ing-list::-webkit-scrollbar {
+  width: 10px;
+}
+
+.pick-list::-webkit-scrollbar-track,
+.picked-tray::-webkit-scrollbar-track,
+.ing-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pick-list::-webkit-scrollbar-thumb,
+.picked-tray::-webkit-scrollbar-thumb,
+.ing-list::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  /* The transparent border insets the thumb into a slim centred pill. */
+  border: 3px solid transparent;
+  background-clip: content-box;
+  min-height: 40px;
+}
+
 .pick-list {
   max-height: 260px;
   overflow-y: auto;
-  border: 1px solid var(--border);
   /* The tray treatment shared with the picked and ingredient lists:
-     the card family's corners and the medium lift. */
+     no outline, the medium lift is the contour. */
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
   margin-top: 8px;
@@ -2400,9 +2422,8 @@ input[type='number']::-webkit-outer-spin-button {
    in place — the picker's and the recipe ingredient list's pattern — so a
    long selection keeps the totals and the save button reachable. */
 .picked-tray {
-  border: 1px solid var(--border);
   /* The tray treatment shared with the picker and the ingredient list:
-     the card family's corners and the medium lift. */
+     no outline, the medium lift is the contour. */
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
   max-height: 260px;
