@@ -187,6 +187,10 @@ export function MacroCamembert({
   const C = SIZE / 2;
   const R = 66;
   const SW = 30;
+  // Rendered a step larger than the viewBox's scale: the contour disc
+  // made the wheel read smaller than its neighbours, so the display size
+  // carries it — the geometry above is untouched.
+  const DISPLAY = 200;
   const circ = 2 * Math.PI * R;
   const segments = [
     { key: 'carbs', label: 'carbs', value: carbs, color: 'var(--macro-carbs)' },
@@ -205,8 +209,8 @@ export function MacroCamembert({
   return (
     <svg
       viewBox={`0 0 ${SIZE} ${SIZE}`}
-      width={SIZE}
-      height={SIZE}
+      width={DISPLAY}
+      height={DISPLAY}
       role="img"
       aria-label={`Macro split: ${segments
         .map((s) => `${Math.round(s.value * 100)}% ${s.label}`)
