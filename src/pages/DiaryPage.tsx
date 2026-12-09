@@ -493,8 +493,9 @@ export function DiaryPage() {
         : byType[facts].length;
 
   // The day's headline numbers, as the pieces the two layouts below need:
-  // the plain grid shows all five boxes; today with a synced goal, energy
-  // and burned keep their boxes while the three macros become rings.
+  // the plain grid shows all five boxes; today with a synced goal the
+  // ring's center carries the energy and burned numbers instead, and the
+  // three macros become rings.
   const energyItem = (
     <div className="total-item is-primary">
       <div className="label">Energy</div>
@@ -599,16 +600,12 @@ export function DiaryPage() {
       {ringGoal == null || macroGoals == null ? (
         <div className="totals">{dayTotalItems}</div>
       ) : (
-        // Today with a synced goal: the phone Home gauge's ring beside the
-        // day's numbers — energy and burned keep their boxes, the three
-        // macros ring against their gram goals.
+        // Today with a synced goal: the kcal wheel leads the day and
+        // sticks halfway out of a box holding the three macro rings —
+        // eaten of goal and burned ride in the wheel's center.
         <div className="day-summary">
           <KcalGoalRing kcal={totals.kcal} burned={burned} goal={ringGoal} />
-          <div className="day-summary-side">
-            <div className="totals">
-              {energyItem}
-              {burnedItem}
-            </div>
+          <div className="macro-box">
             <div className="macro-rings">
               <MacroRing
                 label="Carbs"

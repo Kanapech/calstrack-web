@@ -7,12 +7,12 @@
 import { fmtKcal, fmtNum } from '../lib/format';
 
 /**
- * The daily kcal goal ring — the phone Home gauge's web counterpart: a
- * muted track, a round-capped progress arc, the number in the middle. The
- * arc fills with the net energy (intake minus burned) against the goal and
- * the center shows what is left of the goal; over the goal the number
- * flips to the danger color and the arc runs full, the way the phone's
- * gauge does.
+ * The daily kcal goal ring — the phone Home gauge's web counterpart and
+ * the day's main value. The arc fills with the net energy (intake minus
+ * burned) against the goal; the center stacks the whole story: the eaten
+ * kcal of the goal on top, the kcal left in the middle as the hero, and
+ * the burned kcal beneath it. Over the goal the number flips to the
+ * danger color and the arc runs full, the way the phone's gauge does.
  */
 export function KcalGoalRing({
   kcal,
@@ -38,9 +38,11 @@ export function KcalGoalRing({
       className={`kcal-ring${over ? ' is-over' : ''}`}
       role="img"
       aria-label={
-        over
-          ? `${fmtKcal(kcal)} kcal logged against a ${fmtKcal(goal)} kcal goal — ${fmtKcal(-left)} kcal over`
-          : `${fmtKcal(kcal)} kcal logged against a ${fmtKcal(goal)} kcal goal — ${fmtKcal(left)} kcal left`
+        `${fmtKcal(kcal)} kcal logged${
+          burned > 0 ? `, ${fmtKcal(burned)} burned` : ''
+        } against a ${fmtKcal(goal)} kcal goal — ${
+          over ? `${fmtKcal(-left)} kcal over` : `${fmtKcal(left)} kcal left`
+        }`
       }
     >
       <svg
@@ -72,8 +74,14 @@ export function KcalGoalRing({
         ) : null}
       </svg>
       <div className="center">
+        <div className="top">
+          {fmtKcal(kcal)} / {fmtKcal(goal)} kcal
+        </div>
         <div className="value">{fmtKcal(over ? -left : left)}</div>
         <div className="label">{over ? 'kcal over' : 'kcal left'}</div>
+        {burned > 0 ? (
+          <div className="burned">−{fmtKcal(burned)} burned</div>
+        ) : null}
       </div>
     </div>
   );
@@ -99,10 +107,10 @@ export function MacroRing({
   reported: boolean;
   color: string;
 }) {
-  const SIZE = 88;
+  const SIZE = 120;
   const C = SIZE / 2;
-  const R = 38;
-  const SW = 8;
+  const R = 52;
+  const SW = 10;
   const circ = 2 * Math.PI * R;
   const percent =
     reported && goal > 0 ? Math.min(Math.max(grams / goal, 0), 1) : 0;
