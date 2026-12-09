@@ -4,7 +4,7 @@
  * accent tint apply for free.
  */
 
-import { fmtKcal } from '../lib/format';
+import { fmtKcal, fmtNum } from '../lib/format';
 
 /**
  * The daily kcal goal ring — the phone Home gauge's web counterpart: a
@@ -75,6 +75,87 @@ export function KcalGoalRing({
         <div className="value">{fmtKcal(over ? -left : left)}</div>
         <div className="label">{over ? 'kcal over' : 'kcal left'}</div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * One macro's ring — the diary's carbs/fat/protein numbers as circles:
+ * grams against the macro's gram goal (the phone's MacroCalc — kcal goal
+ * times the split percentage over the 4/4/9 kcal per gram), the grams in
+ * the middle, the goal under the label. An unreported macro keeps an
+ * empty ring and a dash — never a misleading 0 (the phone's #1474 rule).
+ */
+export function MacroRing({
+  label,
+  grams,
+  goal,
+  reported,
+  color,
+}: {
+  label: string;
+  grams: number;
+  goal: number;
+  reported: boolean;
+  color: string;
+}) {
+  const SIZE = 88;
+  const C = SIZE / 2;
+  const R = 38;
+  const SW = 8;
+  const circ = 2 * Math.PI * R;
+  const percent =
+    reported && goal > 0 ? Math.min(Math.max(grams / goal, 0), 1) : 0;
+
+  return (
+    <div className="macro-ring">
+      <div
+        className="ring"
+        role="img"
+        aria-label={
+          reported
+            ? `${fmtNum(grams)} of ${fmtNum(goal)} g ${label} goal`
+            : `${label}: not reported today`
+        }
+      >
+        <svg
+          viewBox={`0 0 ${SIZE} ${SIZE}`}
+          width={SIZE}
+          height={SIZE}
+          aria-hidden="true"
+        >
+          <circle
+            cx={C}
+            cy={C}
+            r={R}
+            fill="none"
+            stroke="var(--surface-2)"
+            strokeWidth={SW}
+          />
+          {percent > 0 ? (
+            <circle
+              cx={C}
+              cy={C}
+              r={R}
+              fill="none"
+              stroke={color}
+              strokeWidth={SW}
+              strokeLinecap="round"
+              strokeDasharray={`${circ * percent} ${circ}`}
+              transform={`rotate(-90 ${C} ${C})`}
+            />
+          ) : null}
+        </svg>
+        <div className="center">
+          <div className="value">
+            {reported ? fmtNum(grams) : '—'} <small>g</small>
+          </div>
+        </div>
+      </div>
+      <div className="label">{label}</div>
+      {reported && goal > 0 ? (
+        <div className="goal">of {fmtNum(goal)} g</div>
+      ) : null}
     </div>
   );
 }

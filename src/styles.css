@@ -1117,9 +1117,12 @@ input[type='number']::-webkit-outer-spin-button {
   flex-wrap: wrap;
 }
 
-.day-summary .totals {
+.day-summary-side {
   flex: 1 1 320px;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 /* The kcal goal ring — the phone Home gauge's web counterpart: a track, a
@@ -1163,6 +1166,65 @@ input[type='number']::-webkit-outer-spin-button {
    color — the phone gauge's over-budget state. */
 .kcal-ring.is-over .center .value {
   color: var(--danger);
+}
+
+/* The diary's macro rings: carbs, fat and protein as circles against
+   their gram goals — a row of equal cells under the day's boxes, each
+   ring's grams in the middle, its goal under the label. */
+.macro-rings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-items: center;
+  gap: 10px;
+}
+
+.macro-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.macro-ring .ring {
+  position: relative;
+  width: 88px;
+  height: 88px;
+}
+
+.macro-ring .ring svg {
+  display: block;
+}
+
+.macro-ring .center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.macro-ring .center .value {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.macro-ring .center .value small {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.macro-ring .label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.macro-ring .goal {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 /* The goals tab's calorie & macro card: the kcal adjustment and meal

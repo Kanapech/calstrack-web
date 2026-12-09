@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
-import { KcalGoalRing } from '../components/charts';
+import { KcalGoalRing, MacroRing } from '../components/charts';
 import { IntakeEditor } from '../components/IntakeEditor';
 import { CopyMealsModal } from '../components/CopyMealsModal';
 import { NutritionModal } from '../components/NutritionModal';
@@ -111,6 +111,18 @@ export function DiaryPage() {
     day === today && syncedGoal != null && syncedGoal > 0
       ? syncedGoal
       : null;
+
+  // The macros' gram goals follow the phone's MacroCalc: the synced kcal
+  // goal times the synced split — the app's 60/25/15 defaults when unset —
+  // over the 4/4/9 kcal per gram.
+  const macroGoals =
+    ringGoal == null
+      ? null
+      : {
+          carbs: (ringGoal * (goals?.payload.carbGoalPct ?? 0.6)) / 4,
+          fat: (ringGoal * (goals?.payload.fatGoalPct ?? 0.25)) / 9,
+          protein: (ringGoal * (goals?.payload.proteinGoalPct ?? 0.15)) / 4,
+        };
 
   // The web app has no food database of its own; the picker offers every
   // meal snapshot the user has logged or cooked, from intakes and recipes.
@@ -480,42 +492,56 @@ export function DiaryPage() {
         ? dayIntakes.length
         : byType[facts].length;
 
-  // The day's headline numbers, shared by the plain totals grid and the
-  // ring-beside-it layout below.
+  // The day's headline numbers, as the pieces the two layouts below need:
+  // the plain grid shows all five boxes; today with a synced goal, energy
+  // and burned keep their boxes while the three macros become rings.
+  const energyItem = (
+    <div className="total-item is-primary">
+      <div className="label">Energy</div>
+      <div className="value">
+        {dayReported.energy ? fmtKcal(totals.kcal) : '—'} <small>kcal</small>
+      </div>
+    </div>
+  );
+  const carbItem = (
+    <div className="total-item">
+      <div className="label">Carbs</div>
+      <div className="value">
+        {dayReported.carbs ? fmtNum(totals.carbs) : '—'} <small>g</small>
+      </div>
+    </div>
+  );
+  const fatItem = (
+    <div className="total-item">
+      <div className="label">Fat</div>
+      <div className="value">
+        {dayReported.fat ? fmtNum(totals.fat) : '—'} <small>g</small>
+      </div>
+    </div>
+  );
+  const proteinItem = (
+    <div className="total-item">
+      <div className="label">Protein</div>
+      <div className="value">
+        {dayReported.protein ? fmtNum(totals.protein) : '—'} <small>g</small>
+      </div>
+    </div>
+  );
+  const burnedItem = (
+    <div className="total-item">
+      <div className="label">Burned</div>
+      <div className="value">
+        −{fmtKcal(burned)} <small>kcal</small>
+      </div>
+    </div>
+  );
   const dayTotalItems = (
     <>
-      <div className="total-item is-primary">
-        <div className="label">Energy</div>
-        <div className="value">
-          {dayReported.energy ? fmtKcal(totals.kcal) : '—'}{' '}
-          <small>kcal</small>
-        </div>
-      </div>
-      <div className="total-item">
-        <div className="label">Carbs</div>
-        <div className="value">
-          {dayReported.carbs ? fmtNum(totals.carbs) : '—'} <small>g</small>
-        </div>
-      </div>
-      <div className="total-item">
-        <div className="label">Fat</div>
-        <div className="value">
-          {dayReported.fat ? fmtNum(totals.fat) : '—'} <small>g</small>
-        </div>
-      </div>
-      <div className="total-item">
-        <div className="label">Protein</div>
-        <div className="value">
-          {dayReported.protein ? fmtNum(totals.protein) : '—'}{' '}
-          <small>g</small>
-        </div>
-      </div>
-      <div className="total-item">
-        <div className="label">Burned</div>
-        <div className="value">
-          −{fmtKcal(burned)} <small>kcal</small>
-        </div>
-      </div>
+      {energyItem}
+      {carbItem}
+      {fatItem}
+      {proteinItem}
+      {burnedItem}
     </>
   );
 
@@ -570,15 +596,43 @@ export function DiaryPage() {
         </button>
       </div>
 
-      {ringGoal == null ? (
+      {ringGoal == null || macroGoals == null ? (
         <div className="totals">{dayTotalItems}</div>
       ) : (
         // Today with a synced goal: the phone Home gauge's ring beside the
-        // day's totals — net energy against the goal, what's left in the
-        // middle.
+        // day's numbers — energy and burned keep their boxes, the three
+        // macros ring against their gram goals.
         <div className="day-summary">
           <KcalGoalRing kcal={totals.kcal} burned={burned} goal={ringGoal} />
-          <div className="totals">{dayTotalItems}</div>
+          <div className="day-summary-side">
+            <div className="totals">
+              {energyItem}
+              {burnedItem}
+            </div>
+            <div className="macro-rings">
+              <MacroRing
+                label="Carbs"
+                grams={totals.carbs}
+                goal={macroGoals.carbs}
+                reported={dayReported.carbs}
+                color="var(--macro-carbs)"
+              />
+              <MacroRing
+                label="Fat"
+                grams={totals.fat}
+                goal={macroGoals.fat}
+                reported={dayReported.fat}
+                color="var(--macro-fat)"
+              />
+              <MacroRing
+                label="Protein"
+                grams={totals.protein}
+                goal={macroGoals.protein}
+                reported={dayReported.protein}
+                color="var(--macro-protein)"
+              />
+            </div>
+          </div>
         </div>
       )}
 

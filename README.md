@@ -17,9 +17,11 @@ profile under Settings → Data → Cloud sync.
 
 ## What's in the app
 
-- **Diary**: the day's meals with running totals. For today, a goal ring
-  sits beside the day's totals: the synced daily-kcal-goal snapshot fills
-  its arc, the kcal left in its middle. Drag an entry to reorder
+- **Diary**: the day's meals with running totals. For today, the day
+  summary wears the phone's gauge: a goal ring filled by the synced
+  daily-kcal-goal snapshot with the kcal left in its middle, and three
+  macro rings under it — carbs, fat and protein against their gram goals.
+  Drag an entry to reorder
   it within its meal or drop it on another meal to move it; copy entries to
   another meal or day; open any row, meal, or day in a nutrition-facts
   modal — the phone's macro and micronutrient table, per 100 g/ml and scaled
