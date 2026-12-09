@@ -527,7 +527,9 @@ h3 {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  /* The corners belong to the card family: 14px, not a browser-tight
+     8px — the inputs read as part of the app's soft geometry. */
+  border-radius: 14px;
   padding: 8px 10px;
   width: 100%;
 }
@@ -561,6 +563,23 @@ h3 {
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 12px;
+}
+
+/* The editor's which-meal-and-when cluster: the meal pills with the date
+   and time buttons beneath, no labels — the pills and the buttons' own
+   icons carry the meaning. One quiet block where three labelled rows used
+   to stack, so the dialog reads as a designed surface instead of a form. */
+.editor-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.editor-meta-when {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 /* Number inputs: the native spin buttons are browser chrome that clashes
@@ -1055,7 +1074,7 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 6px 8px;
   width: 60px;
   flex: none;
@@ -1372,6 +1391,17 @@ input[type='number']::-webkit-outer-spin-button {
   align-items: flex-start;
   gap: 6px;
   margin-top: 0;
+}
+
+/* The wheel's contour, carried onto the goals camembert: the same
+   half-tone disc and lifted shadow as the diary's macro rings, so the
+   chart reads as part of the same family of raised badges. The ring's
+   outer edge sits nine pixels inside the svg's box, close enough to the
+   wheel's own flush disc. */
+.macro-split > svg {
+  background: color-mix(in srgb, var(--bg) 50%, var(--surface));
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
 }
 
 /* --------------------------------------------------------------- badges -- */
@@ -1759,7 +1789,7 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 7px 10px;
   width: 100%;
   display: inline-flex;
@@ -1775,6 +1805,12 @@ input[type='number']::-webkit-outer-spin-button {
 
 .date-input:hover:not(:disabled) {
   border-color: var(--border-strong);
+}
+
+.date-input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
 .date-input:disabled {
@@ -2175,7 +2211,7 @@ input[type='number']::-webkit-outer-spin-button {
 .search-input {
   font: inherit;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 8px 10px;
   width: 100%;
   background: var(--surface);
@@ -2410,7 +2446,7 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 6px 8px;
 }
 
