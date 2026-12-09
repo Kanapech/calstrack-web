@@ -429,10 +429,10 @@ h3 {
 /* The diary meal's round pencil — a filled accent disc carrying the meal's
    edit action. It opens the meal editor prefilled with the meal's current
    intakes, so it reads as "work on this meal", not just "append". Sized to
-   sit level with the heading's totals and ⓘ beside it. */
+   ride in the meal card's top-right corner (see .meal-pencil below). */
 .btn-add-round {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border-radius: 50%;
   flex: none;
@@ -444,6 +444,29 @@ h3 {
 .btn-add-round:hover {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
+}
+
+/* The diary meal's pencil straddles the card's top-right corner — the day
+   summary's kcal wheel straddles the macro box's left edge the same way:
+   the disc rides over the corner, most of its body on the card and its
+   tips out into the page. Two details copy the wheel's treatment: a
+   page-coloured halo contours the disc against the card so it reads as a
+   separate raised object, and the card insets 10 px on the right (the
+   wheel's box insets 80 px on the left) so the disc's overhang has room
+   at every viewport. The top margin keeps the disc clear of the
+   heading's actions. */
+.diary-meal > .card {
+  position: relative;
+  margin-top: 26px;
+  margin-right: 10px;
+}
+
+.meal-pencil {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  z-index: 1;
+  box-shadow: 0 0 0 5px var(--bg), var(--shadow-sm);
 }
 
 /* Full-width dashed "create something new" affordance (custom food) —

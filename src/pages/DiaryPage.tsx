@@ -690,8 +690,10 @@ export function DiaryPage() {
           <div className="section-title">
             {/* The meal's name folds its rows away under this toggle — the
                 editors' disclosure pattern at diary scale. The heading's
-                right side (running totals, ⓘ, pencil) stays put as siblings,
-                so the fold never hides the meal's numbers or its actions.
+                right side (running totals, ⓘ, copy) stays put as siblings,
+                so the fold never hides the meal's numbers or its actions;
+                the meal's edit pencil rides inside its card, so it folds
+                away with the rows.
                 Every section folds, empty ones too: their "nothing logged"
                 card hides the same way, keeping a long day short. */}
             <button
@@ -761,29 +763,30 @@ export function DiaryPage() {
                   </button>
                 </>
               ) : null}
-              {/* The round, palette-colored pencil — the meal's edit action. It
-                  opens the meal editor prefilled with this meal's current
-                  intakes, and unfolds the section so the rows stay in view. */}
-              <button
-                type="button"
-                className="btn btn-add-round"
-                onClick={() => {
-                  setMealOpen((o) => ({ ...o, [type]: true }));
-                  setEditor({
-                    type,
-                    existing: null,
-                    mealIntakes: byType[type],
-                  });
-                }}
-                title={`Edit ${sectionLabel(type)}`}
-                aria-label={`Edit ${sectionLabel(type)}`}
-              >
-                <PencilIcon width={15} height={15} />
-              </button>
             </div>
           </div>
           {mealOpen[type] ? (
             <div className="card">
+              {/* The round, palette-colored pencil — the meal's edit action,
+                  straddling the card's top-right corner the way the kcal
+                  wheel straddles the macro box's edge: the box owns the
+                  meal's headline action. It opens the meal editor prefilled
+                  with this meal's current intakes. */}
+              <button
+                type="button"
+                className="btn btn-add-round meal-pencil"
+                onClick={() =>
+                  setEditor({
+                    type,
+                    existing: null,
+                    mealIntakes: byType[type],
+                  })
+                }
+                title={`Edit ${sectionLabel(type)}`}
+                aria-label={`Edit ${sectionLabel(type)}`}
+              >
+                <PencilIcon width={16} height={16} />
+              </button>
               {byType[type].length === 0 ? (
                 <div className="empty small">Nothing logged for this meal.</div>
               ) : (
