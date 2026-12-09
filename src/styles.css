@@ -2557,14 +2557,60 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 @media (min-width: 960px) {
+  /* The split dialog becomes a workbench: a flex column that fills the
+     viewport when there is something to fill and stays compact when there
+     isn't, so the picker never shrinks to a stub beside a tall selection.
+     The head, any error banner, and the actions keep their own lines; the
+     split soaks up whatever is left. */
   .modal-split {
     max-width: 960px;
+    min-height: min(560px, calc(100vh - 48px));
+    max-height: calc(100vh - 48px);
+    display: flex;
+    flex-direction: column;
+    /* No overflow clip: the date and time popovers open downward from
+       their fields and must be allowed past the dialog's edge. The flex
+       chain below (editor-split flex:1, both panes min-height:0, the
+       lists scrolling in place) keeps the content inside regardless. */
+  }
+
+  .modal-split .editor-split {
+    flex: 1;
+    min-height: 0;
+    /* The columns now share one dialog height — stretch, not start. */
+    align-items: stretch;
+  }
+
+  /* The left pane flows as a column: fields, picker, custom-food button.
+     The picker's list takes the slack and scrolls in place, so a long
+     selection makes the browser taller, not smaller. */
+  .editor-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* The recipe editor wraps its picker in the add-zone; the wrapper takes
+     the slack so the list inside reaches the pane's bottom, same as the
+     intake editor's direct child. */
+  .editor-main > .ing-add {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .editor-main .pick-list {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
   }
 }
 
 /* The grid holding the two panes: a single column below the breakpoint
    (the panes stack), two columns at/above it. `align-items: start` keeps
-   each pane at its natural height so the right pane can ride sticky. */
+   each pane at its natural height below the breakpoint, where the dialog
+   grows with its content. */
 .editor-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2589,16 +2635,13 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 @media (min-width: 960px) {
-  /* The right pane rides beside the picker: sticky so it stays in view
-     while the left pane scrolls, capped to the viewport so its own list
-     scrolls in place and the totals stay pinned beneath it. */
+  /* The right pane rides beside the picker at the dialog's full height:
+     its own list scrolls in place and the totals stay pinned beneath it,
+     level with the picker's list on the left. */
   .editor-side {
-    position: sticky;
-    top: 16px;
-    align-self: start;
-    max-height: calc(100vh - 32px);
     display: flex;
     flex-direction: column;
+    min-height: 0;
     overflow: hidden;
   }
 
