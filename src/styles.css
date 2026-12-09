@@ -1046,7 +1046,11 @@ input[type='number']::-webkit-outer-spin-button {
   max-height: 300px;
   overflow-y: auto;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  /* The tray treatment: the card family's corners and a lift strong
+     enough to read against the white dialog — the list floats above it
+     like the wheel and the badges do, rather than sitting as a ruled box. */
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
 }
 
 /* The add flow gets its own zone above the foldable ingredient zone: a
@@ -2238,7 +2242,10 @@ input[type='number']::-webkit-outer-spin-button {
   max-height: 260px;
   overflow-y: auto;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  /* The tray treatment shared with the picked and ingredient lists:
+     the card family's corners and the medium lift. */
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
   margin-top: 8px;
 }
 
@@ -2394,7 +2401,10 @@ input[type='number']::-webkit-outer-spin-button {
    long selection keeps the totals and the save button reachable. */
 .picked-tray {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  /* The tray treatment shared with the picker and the ingredient list:
+     the card family's corners and the medium lift. */
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
   max-height: 260px;
   overflow-y: auto;
   overflow-x: hidden;
