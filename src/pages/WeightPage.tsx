@@ -134,7 +134,7 @@ export function WeightPage() {
 
       {latest ? (
         <div className="totals" style={{ marginBottom: 16 }}>
-          <div className="total-item">
+          <div className="total-item is-primary">
             <div className="label">Latest</div>
             <div className="value">
               {fmtNum(latest.payload.weightKg)} <small>kg</small>

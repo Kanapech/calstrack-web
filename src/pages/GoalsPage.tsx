@@ -33,10 +33,19 @@ function signed(n: number | null, unit: string): string {
   return `${sign}${fmtNum(Math.abs(n))} ${unit}`;
 }
 
-/** One label/value pair inside a card's totals grid. */
-function Item({ label, value }: { label: string; value: string }) {
+/** One label/value pair inside a card's totals grid; `primary` gives the
+ *  card's headline value the accent treatment. */
+function Item({
+  label,
+  value,
+  primary = false,
+}: {
+  label: string;
+  value: string;
+  primary?: boolean;
+}) {
   return (
-    <div className="total-item">
+    <div className={`total-item${primary ? ' is-primary' : ''}`}>
       <div className="label">{label}</div>
       <div className="value">{value}</div>
     </div>
@@ -88,6 +97,7 @@ export function GoalsPage() {
             <div className="totals">
               <Item
                 label="Current goal"
+                primary
                 value={
                   record.payload.kcalGoal == null
                     ? '—'
