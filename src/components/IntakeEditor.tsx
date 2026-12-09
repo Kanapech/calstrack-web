@@ -500,10 +500,13 @@ export function IntakeEditor({
     </>
   );
 
-  // Shared fields for both modes: which meal of the day, and when.
-  const mealTypeField = (
-    <div className="field">
-      <label>Meal</label>
+  // The "which meal, when" cluster shared by both modes. The labels are
+  // gone on purpose: the pills name themselves (Breakfast…Snack), and the
+  // date and time buttons carry their own calendar and clock icons — three
+  // label-above-control rows would read as a native form, this reads as
+  // one quiet block the eye skips past to the search below.
+  const editorMeta = (
+    <div className="editor-meta">
       <Segmented
         value={type}
         onChange={setType}
@@ -513,17 +516,10 @@ export function IntakeEditor({
           label: t.charAt(0).toUpperCase() + t.slice(1),
         }))}
       />
-    </div>
-  );
-
-  const dateTimeFields = (
-    <div className="field-row">
-      <Field label="Date">
+      <div className="editor-meta-when">
         <DatePicker value={date} onChange={setDate} align="left" />
-      </Field>
-      <Field label="Time">
         <TimePicker value={time} onChange={setTime} align="left" />
-      </Field>
+      </div>
     </div>
   );
 
@@ -603,8 +599,7 @@ export function IntakeEditor({
                 setNutrition({ meal, amount: parseNumInput(amountStr), unit })
               }
             />
-            {mealTypeField}
-            {dateTimeFields}
+            {editorMeta}
             <div className="field-row-3">
               <Field
                 label="Amount"
@@ -659,11 +654,10 @@ export function IntakeEditor({
         // the panes and the selection folds as before.
         <div className="editor-split">
           <div className="editor-main">
-            {/* The shared fields come first and never move: the meal and
+            {/* The meta cluster comes first and never moves: the meal and
                 the moment are set once, then the search stays put while
                 foods are tapped in. */}
-            {mealTypeField}
-            {dateTimeFields}
+            {editorMeta}
             {picked.length === 0 ? (
               <p className="muted small picked-intro">
                 Tap foods to select them — each one becomes its own intake
