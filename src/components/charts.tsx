@@ -94,10 +94,10 @@ export function MacroCamembert({
   protein: number;
   fat: number;
 }) {
-  const SIZE = 110;
+  const SIZE = 140;
   const C = SIZE / 2;
-  const R = 40;
-  const SW = 19;
+  const R = 52;
+  const SW = 24;
   const circ = 2 * Math.PI * R;
   const segments = [
     { key: 'carbs', label: 'carbs', value: carbs, color: 'var(--macro-carbs)' },

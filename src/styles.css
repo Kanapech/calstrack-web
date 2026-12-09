@@ -1165,14 +1165,31 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--danger);
 }
 
-/* The goals tab's macro camembert: ring left, the split's numbers as
-   chips beside it. */
-.macro-split {
+/* The goals tab's calorie & macro card: the kcal adjustment and meal
+   share boxes on the left, the macro camembert on the right; the chart
+   column wraps under the fields on narrow screens. */
+.goal-split {
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-top: 12px;
   flex-wrap: wrap;
+}
+
+.goal-split .goal-fields {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The camembert with the split's numbers as chips under it. */
+.macro-split {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .macro-split .macro-chips {

@@ -127,53 +127,60 @@ export function GoalsPage() {
 
           <div className="card">
             <h3>Calorie &amp; macro goals</h3>
-            <div className="totals">
-              <Item
-                label="Kcal adjustment"
-                value={signed(record.payload.kcalAdjustment, 'kcal')}
-              />
-            </div>
-            {macroSplit == null ? (
-              <div className="totals" style={{ marginTop: 12 }}>
-                <Item label="Macro split" value="—" />
-              </div>
-            ) : (
-              // The split as a camembert, in the app's macro colors, with
-              // the numbers as chips beside it.
-              <div className="macro-split">
-                <MacroCamembert {...macroSplit} />
-                <div className="macro-chips">
-                  {(
-                    [
-                      ['carbs', macroSplit.carbs],
-                      ['protein', macroSplit.protein],
-                      ['fat', macroSplit.fat],
-                    ] as const
-                  ).map(([key, value]) => (
-                    <span className="macro-chip" key={key}>
-                      <span className={`macro-dot ${key}`} aria-hidden="true" />
-                      <span>
-                        <b>{pct(value)}</b> {key}
-                      </span>
-                    </span>
-                  ))}
+            {/* The goal fields on the left, the camembert on the right —
+                the chart column wraps under the fields on narrow screens. */}
+            <div className="goal-split">
+              <div className="goal-fields">
+                <div className="totals">
+                  <Item
+                    label="Kcal adjustment"
+                    value={signed(record.payload.kcalAdjustment, 'kcal')}
+                  />
+                </div>
+                <div className="totals">
+                  <Item
+                    label="Meal shares"
+                    value={
+                      record.payload.mealKcalSharesPct == null
+                        ? '—'
+                        : Object.entries(record.payload.mealKcalSharesPct)
+                            .map(
+                              ([key, v]) =>
+                                `${MEAL_LABELS[key] ?? key} ${fmtNum(v, 0)}%`,
+                            )
+                            .join(' · ') || '—'
+                    }
+                  />
                 </div>
               </div>
-            )}
-            <div className="totals" style={{ marginTop: 12 }}>
-              <Item
-                label="Meal shares"
-                value={
-                  record.payload.mealKcalSharesPct == null
-                    ? '—'
-                    : Object.entries(record.payload.mealKcalSharesPct)
-                        .map(
-                          ([key, v]) =>
-                            `${MEAL_LABELS[key] ?? key} ${fmtNum(v, 0)}%`,
-                        )
-                        .join(' · ') || '—'
-                }
-              />
+              {macroSplit == null ? (
+                <Item label="Macro split" value="—" />
+              ) : (
+                // The split as a camembert, in the app's macro colors,
+                // with the numbers as chips under it.
+                <div className="macro-split">
+                  <MacroCamembert {...macroSplit} />
+                  <div className="macro-chips">
+                    {(
+                      [
+                        ['carbs', macroSplit.carbs],
+                        ['protein', macroSplit.protein],
+                        ['fat', macroSplit.fat],
+                      ] as const
+                    ).map(([key, value]) => (
+                      <span className="macro-chip" key={key}>
+                        <span
+                          className={`macro-dot ${key}`}
+                          aria-hidden="true"
+                        />
+                        <span>
+                          <b>{pct(value)}</b> {key}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
