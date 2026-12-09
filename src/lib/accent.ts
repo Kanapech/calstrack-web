@@ -8,7 +8,8 @@ import { useState } from 'react';
  * The colour math below is a port of the app's: `readableOn` picks white, a
  * warm dark ink, or pure black for content on the accent (whichever clears
  * WCAG AA); `--accent-strong` is nudged toward black/white until it clears AA
- * as text on the surface; `--accent-soft` tints the surface with the seed.
+ * as text on the soft tint it usually sits on — which clears the bare
+ * surface too; `--accent-soft` tints the surface with the seed.
  */
 
 export interface AccentPreset {
@@ -158,9 +159,18 @@ export function applyAccent(): void {
   const seed = hexToRgb(effectiveAccent());
   const surface = dark ? DARK_SURFACE : LIGHT_SURFACE;
 
-  const soft = rgbToHex(mix(seed, surface, dark ? 0.18 : 0.13));
+  // The tint surfaces with the seed — surface pushed 13%/18% of the way
+  // toward it, matching the CSS fallbacks. (Mixing the other way round would
+  // leave an 87%-seed block with no headroom for text on top.)
+  const softMix = mix(surface, seed, dark ? 0.18 : 0.13);
+  const soft = rgbToHex(softMix);
+  // Strong is the text colour that sits on the soft tint as often as on the
+  // bare surface, so it is nudged against the tint — the background it is
+  // actually read on. Clearing 4.5:1 there clears it on the bare surface
+  // too: the tint is the darker (light) or lighter (dark) of the pair, i.e.
+  // the binding background in both themes.
   const strong = rgbToHex(
-    ensureContrast(seed, surface, dark ? WHITE : BLACK, 4.5),
+    ensureContrast(seed, softMix, dark ? WHITE : BLACK, 4.5),
   );
   const hover = rgbToHex(mix(seed, dark ? WHITE : BLACK, dark ? 0.14 : 0.08));
   const ring = `rgba(${seed[0]}, ${seed[1]}, ${seed[2]}, ${dark ? 0.3 : 0.22})`;
