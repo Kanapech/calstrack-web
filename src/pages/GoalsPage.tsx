@@ -157,7 +157,7 @@ export function GoalsPage() {
                 <Item label="Macro split" value="—" />
               ) : (
                 // The split as a camembert, in the app's macro colors,
-                // with the numbers as chips under it.
+                // with the numbers as pills to its right.
                 <div className="macro-split">
                   <MacroCamembert {...macroSplit} />
                   <div className="macro-chips">

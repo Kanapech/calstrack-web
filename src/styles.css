@@ -1183,13 +1183,13 @@ input[type='number']::-webkit-outer-spin-button {
   gap: 10px;
 }
 
-/* The camembert with the split's numbers as chips under it, centered in
-   its half of the card. */
+/* The camembert with the split's numbers as pills to its right, the
+   pair centered in its half of the card. */
 .macro-split {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 12px;
   min-width: 0;
 }
 
