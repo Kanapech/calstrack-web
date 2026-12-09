@@ -1,8 +1,8 @@
 # CalsTrack Web
 
 Web companion for the [CalsTrack](https://github.com/simonoppowa/OpenNutriTracker)
-nutritional tracking app. View and edit meals, activities, weight logs, and
-recipes from a browser, and follow trends and streaks; changes sync to the
+nutritional tracking app. View and edit meals, activities, weight logs, goals,
+and recipes from a browser, and follow trends and streaks; changes sync to the
 phone (and vice versa) through your own Supabase project.
 
 **Live**: https://kanapech.github.io/calstrack-web/ — sign in with your
@@ -24,11 +24,15 @@ profile under Settings → Data → Cloud sync.
   to the logged amount, with a link to the product's page when it has one.
 - **Activities & weight**: full editors for logged activities and daily
   weight entries.
+- **Goals**: the profile's synced goals — weight goal, weekly rate, target
+  weight, calorie taper, kcal adjustment, macro split, per-meal kcal shares
+  and the daily water goal — in one editor. The phone's identity inputs
+  (height, birthday, gender, activity level) never leave it.
 - **Recipes**: create and edit recipes; ingredient nutrition is aggregated
   into a per-100 g/ml product table.
 - **Trends**: streaks, calorie and macro trends, and a weight projection
   over a 7/30/90-day or full-history window — the phone's Trends view,
-  minus goals, water, and tracked days, which aren't on the sync wire.
+  minus water and tracked days, which aren't on the sync wire.
 - **Theme**: light or dark, plus the phone app's sixteen accent colors.
 
 ## How it works
@@ -43,8 +47,12 @@ profile under Settings → Data → Cloud sync.
   server-side by the `upsert_sync_record` RPC). Deletes are tombstones, so
   both sides agree on removals.
 - **Records**: `intake:<id>`, `activity:<id>`, `weight:<yyyy-MM-dd>` (one
-  entry per day), `recipe:<id>`. Payloads are the app's own DBO JSON shapes,
-  including timestamp conventions (local time without a timezone suffix).
+  entry per day), `recipe:<id>`, and `goals:<profileId>` (one per profile —
+  the phone mints the key and creates the row on its first sync; this app
+  edits it but never invents one). Payloads are the app's own DBO JSON shapes,
+  including timestamp conventions (local time without a timezone suffix);
+  the goals payload is a versioned projection of the goal fields, not a DBO
+  dump, and carries no identity data.
 - **Accounts**: no pre-created users are needed. Signing in with an email
   that has no account yet asks Supabase to create one and sends a
   confirmation link; the account appears under Authentication → Users right
@@ -114,3 +122,8 @@ npm run lint      # oxlint
   day-boundary setting.
 - **Tracked days are not synced.** The app recomputes and repairs its daily
   totals locally after each sync.
+- **Goals are edited, not created.** The `goals:<profileId>` record is minted
+  by the phone on its first sync; until then the Goals page says so. Once it
+  exists, both sides edit the same fields last-write-wins, and the phone's
+  identity inputs (height, birthday, gender, activity level) are never on
+  the wire.

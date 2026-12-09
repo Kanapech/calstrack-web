@@ -3,8 +3,10 @@
 // Every synced record lives in the user's Supabase project as one row of
 // `sync_records` (schema: supabase/sync_records.sql in the CalsTrack repo).
 // `record_key` is "<kind>:<id>"; `payload` is the record's DBO `toJson()`
-// verbatim. The interfaces below mirror those JSON shapes field for field —
-// changing one side without the other breaks sync for everyone.
+// verbatim — except `goals`, a versioned projection of the profile's goal
+// fields (see GoalsPayload). The interfaces below mirror those JSON shapes
+// field for field — changing one side without the other breaks sync for
+// everyone.
 
 export type IntakeType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 
@@ -173,14 +175,55 @@ export interface RecipePayload {
   imagePath: null;
 }
 
-export type EntityKind = 'intake' | 'activity' | 'weight' | 'recipe';
+export type EntityKind = 'intake' | 'activity' | 'weight' | 'recipe' | 'goals';
 
 export const ENTITY_KINDS: EntityKind[] = [
   'intake',
   'activity',
   'weight',
   'recipe',
+  'goals',
 ];
+
+export type WeightGoal = 'loseWeight' | 'maintainWeight' | 'gainWeight';
+
+export const WEIGHT_GOALS: WeightGoal[] = [
+  'loseWeight',
+  'maintainWeight',
+  'gainWeight',
+];
+
+/** The wire version of the goals payload. Bump only for a change an older
+ * build would misread; both sides skip payloads of a version they do not
+ * know instead of failing. */
+export const GOALS_PAYLOAD_VERSION = 1;
+
+/** The profile's goals as one record, keyed `goals:<profileId>` — the
+ * profile's id is minted by the phone, and this app never creates a goals
+ * row of its own; it edits the row the phone pushed. A projection, not a
+ * DBO dump: the phone's weight-goal fields plus its per-profile config goal
+ * fields — the same fields `goal_settings.json` exports, under the same
+ * names. Identity data (birthday, gender, height, PAL) never rides on it.
+ * A null goal field means "the app's default". */
+export interface GoalsPayload {
+  version: number;
+  weightGoal: WeightGoal;
+  /** Signed kg per week; null = none set. */
+  weeklyWeightGoalKg: number | null;
+  /** null = no target set. */
+  targetWeightKg: number | null;
+  caloriesTaperEnabled: boolean;
+  /** Config goal settings; null = the app default. */
+  kcalAdjustment: number | null;
+  /** Fractions 0..1 that add up to 1 — the split is all three or none. */
+  carbGoalPct: number | null;
+  proteinGoalPct: number | null;
+  fatGoalPct: number | null;
+  /** Per-meal kcal shares under the breakfast/lunch/dinner/snack keys,
+   * whole percentages 0..100 adding up to ~100; null = the app default. */
+  mealKcalSharesPct: Record<string, number> | null;
+  dailyWaterGoalMl: number | null;
+}
 
 /** One `sync_records` row as the API returns it. */
 export interface SyncRow {

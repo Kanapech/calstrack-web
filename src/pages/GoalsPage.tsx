@@ -1,0 +1,159 @@
+import { useState } from 'react';
+import { useRecords } from '../state/useRecords';
+import { GoalsEditor } from '../components/GoalsEditor';
+import { PencilIcon } from '../components/icons';
+import { EmptyState } from '../components/ui';
+import { fmtNum } from '../lib/format';
+import type { WeightGoal } from '../lib/protocol';
+import type { GoalsRecord } from '../lib/records';
+
+const GOAL_LABELS: Record<WeightGoal, string> = {
+  loseWeight: 'Lose weight',
+  maintainWeight: 'Maintain weight',
+  gainWeight: 'Gain weight',
+};
+
+const MEAL_LABELS: Record<string, string> = {
+  breakfast: 'Breakfast',
+  lunch: 'Lunch',
+  dinner: 'Dinner',
+  snack: 'Snack',
+};
+
+/** A stored macro fraction (0..1) as a whole percentage, or "—". */
+function pct(f: number | null): string {
+  return f == null ? '—' : `${fmtNum(f * 100, 0)}%`;
+}
+
+/** A signed number with its unit, or "—" when unset. */
+function signed(n: number | null, unit: string): string {
+  if (n == null) return '—';
+  const sign = n > 0 ? '+' : n < 0 ? '−' : '';
+  return `${sign}${fmtNum(Math.abs(n))} ${unit}`;
+}
+
+/** One label/value pair inside a card's totals grid. */
+function Item({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="total-item">
+      <div className="label">{label}</div>
+      <div className="value">{value}</div>
+    </div>
+  );
+}
+
+/**
+ * The profile's goals — the one `goals:<profileId>` record the phone syncs.
+ * Read-only summary plus an editor for the synced goal fields; the phone's
+ * identity inputs (height, birthday, gender, PAL) never ride on the wire and
+ * stay there. The record itself is created by the phone's first sync, so
+ * before that the page says so instead of offering an edit.
+ */
+export function GoalsPage() {
+  const { goals } = useRecords();
+  const [editing, setEditing] = useState(false);
+
+  const record: GoalsRecord | null = goals;
+
+  return (
+    <>
+      <div className="page-head">
+        <h2>Goals</h2>
+        {record ? (
+          <button className="btn" onClick={() => setEditing(true)}>
+            <PencilIcon width={15} height={15} /> Edit goals
+          </button>
+        ) : null}
+      </div>
+
+      {record ? (
+        <>
+          <div className="card">
+            <h3>Weight goal</h3>
+            <div className="totals">
+              <Item label="Goal" value={GOAL_LABELS[record.payload.weightGoal]} />
+              <Item
+                label="Weekly change"
+                value={signed(record.payload.weeklyWeightGoalKg, 'kg/week')}
+              />
+              <Item
+                label="Target weight"
+                value={
+                  record.payload.targetWeightKg == null
+                    ? '—'
+                    : `${fmtNum(record.payload.targetWeightKg)} kg`
+                }
+              />
+              <Item
+                label="Calorie taper"
+                value={record.payload.caloriesTaperEnabled ? 'On' : 'Off'}
+              />
+            </div>
+          </div>
+
+          <div className="card">
+            <h3>Calorie &amp; macro goals</h3>
+            <div className="totals">
+              <Item
+                label="Kcal adjustment"
+                value={signed(record.payload.kcalAdjustment, 'kcal')}
+              />
+              <Item
+                label="Macro split"
+                value={
+                  record.payload.carbGoalPct == null
+                    ? '—'
+                    : `${pct(record.payload.carbGoalPct)} carbs · ${pct(
+                        record.payload.proteinGoalPct,
+                      )} protein · ${pct(record.payload.fatGoalPct)} fat`
+                }
+              />
+            </div>
+            <div className="totals" style={{ marginTop: 12 }}>
+              <Item
+                label="Meal shares"
+                value={
+                  record.payload.mealKcalSharesPct == null
+                    ? '—'
+                    : Object.entries(record.payload.mealKcalSharesPct)
+                        .map(
+                          ([key, v]) =>
+                            `${MEAL_LABELS[key] ?? key} ${fmtNum(v, 0)}%`,
+                        )
+                        .join(' · ') || '—'
+                }
+              />
+            </div>
+          </div>
+
+          <div className="card">
+            <h3>Water</h3>
+            <div className="totals">
+              <Item
+                label="Daily goal"
+                value={
+                  record.payload.dailyWaterGoalMl == null
+                    ? '—'
+                    : `${fmtNum(record.payload.dailyWaterGoalMl, 0)} ml`
+                }
+              />
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="card">
+          <h3>Goals</h3>
+          <EmptyState>
+            No goals record yet. The phone creates it on its first sync — run
+            <strong> Sync now</strong> under Settings → Data → Cloud sync once,
+            then refresh here.
+          </EmptyState>
+        </div>
+      )}
+
+      {record && editing ? (
+        <GoalsEditor record={record} onClose={() => setEditing(false)} />
+      ) : null}
+    </>
+  );
+}

@@ -7,10 +7,13 @@
 // than bricking the whole pull.
 
 import {
+  GOALS_PAYLOAD_VERSION,
   INTAKE_TYPES,
+  WEIGHT_GOALS,
   normalizeNutriments,
   parseRecordKey,
   type ActivityPayload,
+  type GoalsPayload,
   type IntakePayload,
   type IntakeType,
   type Meal,
@@ -20,6 +23,7 @@ import {
   type RecipeIngredientPayload,
   type RecipePayload,
   type SyncRow,
+  type WeightGoal,
   type WeightPayload,
 } from './protocol';
 
@@ -34,11 +38,25 @@ export interface WeightRecord {
   payload: WeightPayload;
 }
 
+export interface GoalsRecord {
+  /**
+   * The id half of the record key — the profile's id, minted by the phone.
+   * Edits push under this key; this app never invents one.
+   */
+  recordId: string;
+  payload: GoalsPayload;
+  /** The row's updated_at — breaks ties if more than one goals row exists. */
+  updatedAt: string;
+}
+
 export interface DecodedRecords {
   intakes: IntakePayload[];
   activities: ActivityPayload[];
   weights: WeightRecord[];
   recipes: RecipePayload[];
+  /** The profile's goals row, or null when no goals record has been pushed
+   * yet (the phone creates it on its first sync). */
+  goals: GoalsRecord | null;
 }
 
 const MEAL_SOURCES: readonly MealSource[] = [
@@ -121,13 +139,55 @@ function decodeIngredient(raw: unknown): RecipeIngredientPayload | null {
   return { snapshotMeal, amount, unit: str(p.unit) ?? 'g', convertedAmountG };
 }
 
+/** Decodes a goals payload, or null for one this build cannot use: a
+ * payload of a version it does not know, or one without a weight goal it
+ * recognises. Wrong-typed optional fields read as absent rather than
+ * rejecting the row — the same defensive decoding as everywhere here. */
+function decodeGoals(p: Record<string, unknown>): GoalsPayload | null {
+  const version = p.version;
+  if (version != null && version !== GOALS_PAYLOAD_VERSION) return null;
+  const weightGoal = p.weightGoal;
+  if (!WEIGHT_GOALS.includes(weightGoal as WeightGoal)) return null;
+  const rawShares = obj(p.mealKcalSharesPct);
+  let mealKcalSharesPct: Record<string, number> | null = null;
+  if (rawShares) {
+    const shares: Record<string, number> = {};
+    for (const [key, value] of Object.entries(rawShares)) {
+      const n = num(value);
+      if (n !== null) shares[key] = n;
+    }
+    // An empty map carries no share at all — read it as "no override",
+    // the way the phone does.
+    mealKcalSharesPct = Object.keys(shares).length > 0 ? shares : null;
+  }
+  const water = num(p.dailyWaterGoalMl);
+  return {
+    version: GOALS_PAYLOAD_VERSION,
+    weightGoal: weightGoal as WeightGoal,
+    weeklyWeightGoalKg: num(p.weeklyWeightGoalKg),
+    targetWeightKg: num(p.targetWeightKg),
+    caloriesTaperEnabled: p.caloriesTaperEnabled === true,
+    kcalAdjustment: num(p.kcalAdjustment),
+    carbGoalPct: num(p.carbGoalPct),
+    proteinGoalPct: num(p.proteinGoalPct),
+    fatGoalPct: num(p.fatGoalPct),
+    mealKcalSharesPct,
+    dailyWaterGoalMl: water === null ? null : Math.round(water),
+  };
+}
+
 export function decodeRows(rows: SyncRow[]): DecodedRecords {
   const out: DecodedRecords = {
     intakes: [],
     activities: [],
     weights: [],
     recipes: [],
+    goals: null,
   };
+  // One goals row per profile is the norm; if a hand-edited table carries
+  // more, the latest by updated_at wins — the last-write-wins rule the
+  // sync itself resolves conflicts by.
+  let goalsRecord: GoalsRecord | null = null;
 
   for (const row of rows) {
     if (row.deleted_at != null) continue;
@@ -236,8 +296,24 @@ export function decodeRows(rows: SyncRow[]): DecodedRecords {
         });
         break;
       }
+      case 'goals': {
+        const goals = decodeGoals(p);
+        if (!goals) continue;
+        if (
+          !goalsRecord ||
+          Date.parse(row.updated_at) >= Date.parse(goalsRecord.updatedAt)
+        ) {
+          goalsRecord = {
+            recordId: parsed.id,
+            payload: goals,
+            updatedAt: row.updated_at,
+          };
+        }
+        break;
+      }
     }
   }
 
+  out.goals = goalsRecord;
   return out;
 }

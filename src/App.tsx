@@ -8,15 +8,17 @@ import { DiaryPage } from './pages/DiaryPage';
 import { TrendsPage } from './pages/TrendsPage';
 import { ActivitiesPage } from './pages/ActivitiesPage';
 import { WeightPage } from './pages/WeightPage';
+import { GoalsPage } from './pages/GoalsPage';
 import { RecipesPage } from './pages/RecipesPage';
 
-type TabId = 'diary' | 'trends' | 'activities' | 'weight' | 'recipes';
+type TabId = 'diary' | 'trends' | 'activities' | 'weight' | 'goals' | 'recipes';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'diary', label: 'Diary' },
   { id: 'trends', label: 'Trends' },
   { id: 'activities', label: 'Activities' },
   { id: 'weight', label: 'Weight' },
+  { id: 'goals', label: 'Goals' },
   { id: 'recipes', label: 'Recipes' },
 ];
 
@@ -110,6 +112,8 @@ function ConnectedShell({
           <ActivitiesPage />
         ) : tab === 'weight' ? (
           <WeightPage />
+        ) : tab === 'goals' ? (
+          <GoalsPage />
         ) : tab === 'recipes' ? (
           <RecipesPage />
         ) : (
