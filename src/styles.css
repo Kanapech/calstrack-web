@@ -1258,6 +1258,12 @@ input[type='number']::-webkit-outer-spin-button {
   position: relative;
   width: 120px;
   height: 120px;
+  /* The wheel's contour at ring scale, pulled back a notch: the
+     page-coloured disc mixed halfway to the surface tints rather than
+     blocks, with the boxes' shadow lifting it off the card. */
+  background: color-mix(in srgb, var(--bg) 50%, var(--surface));
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
 }
 
 .macro-ring .ring svg {
