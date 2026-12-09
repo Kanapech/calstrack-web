@@ -1105,6 +1105,83 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--accent-strong);
 }
 
+/* ---------------------------------------------------------------- charts -- */
+
+/* The diary's day summary with the goal ring: ring left, totals right —
+   the totals grid flexes to fill what's left and wraps under the ring on
+   narrow screens. */
+.day-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.day-summary .totals {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+/* The kcal goal ring — the phone Home gauge's web counterpart: a track, a
+   round-capped progress arc, the number in the middle. */
+.kcal-ring {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  flex-shrink: 0;
+}
+
+.kcal-ring svg {
+  display: block;
+}
+
+.kcal-ring .center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.kcal-ring .center .value {
+  font-size: 21px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.kcal-ring .center .label {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+/* Over the goal the arc runs full and the number flips to the danger
+   color — the phone gauge's over-budget state. */
+.kcal-ring.is-over .center .value {
+  color: var(--danger);
+}
+
+/* The goals tab's macro camembert: ring left, the split's numbers as
+   chips beside it. */
+.macro-split {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.macro-split .macro-chips {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 0;
+}
+
 /* --------------------------------------------------------------- badges -- */
 
 .badge {

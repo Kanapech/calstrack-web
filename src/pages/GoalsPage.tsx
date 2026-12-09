@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useRecords } from '../state/useRecords';
 import { GoalsEditor } from '../components/GoalsEditor';
+import { MacroCamembert } from '../components/charts';
 import { PencilIcon } from '../components/icons';
 import { EmptyState } from '../components/ui';
 import { fmtNum } from '../lib/format';
@@ -55,6 +56,19 @@ export function GoalsPage() {
   const [editing, setEditing] = useState(false);
 
   const record: GoalsRecord | null = goals;
+
+  // The split is all-three-or-none; the camembert needs all three.
+  const macroSplit =
+    record != null &&
+    record.payload.carbGoalPct != null &&
+    record.payload.proteinGoalPct != null &&
+    record.payload.fatGoalPct != null
+      ? {
+          carbs: record.payload.carbGoalPct,
+          protein: record.payload.proteinGoalPct,
+          fat: record.payload.fatGoalPct,
+        }
+      : null;
 
   return (
     <>
@@ -118,17 +132,34 @@ export function GoalsPage() {
                 label="Kcal adjustment"
                 value={signed(record.payload.kcalAdjustment, 'kcal')}
               />
-              <Item
-                label="Macro split"
-                value={
-                  record.payload.carbGoalPct == null
-                    ? '—'
-                    : `${pct(record.payload.carbGoalPct)} carbs · ${pct(
-                        record.payload.proteinGoalPct,
-                      )} protein · ${pct(record.payload.fatGoalPct)} fat`
-                }
-              />
             </div>
+            {macroSplit == null ? (
+              <div className="totals" style={{ marginTop: 12 }}>
+                <Item label="Macro split" value="—" />
+              </div>
+            ) : (
+              // The split as a camembert, in the app's macro colors, with
+              // the numbers as chips beside it.
+              <div className="macro-split">
+                <MacroCamembert {...macroSplit} />
+                <div className="macro-chips">
+                  {(
+                    [
+                      ['carbs', macroSplit.carbs],
+                      ['protein', macroSplit.protein],
+                      ['fat', macroSplit.fat],
+                    ] as const
+                  ).map(([key, value]) => (
+                    <span className="macro-chip" key={key}>
+                      <span className={`macro-dot ${key}`} aria-hidden="true" />
+                      <span>
+                        <b>{pct(value)}</b> {key}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="totals" style={{ marginTop: 12 }}>
               <Item
                 label="Meal shares"

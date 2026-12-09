@@ -17,7 +17,9 @@ profile under Settings → Data → Cloud sync.
 
 ## What's in the app
 
-- **Diary**: the day's meals with running totals. Drag an entry to reorder
+- **Diary**: the day's meals with running totals. For today, a goal ring
+  sits beside the day's totals: the synced daily-kcal-goal snapshot fills
+  its arc, the kcal left in its middle. Drag an entry to reorder
   it within its meal or drop it on another meal to move it; copy entries to
   another meal or day; open any row, meal, or day in a nutrition-facts
   modal — the phone's macro and micronutrient table, per 100 g/ml and scaled
@@ -27,8 +29,8 @@ profile under Settings → Data → Cloud sync.
 - **Goals**: the profile's synced goals — the phone's current daily kcal
   goal (a snapshot; the identity inputs it's computed from stay on the
   phone), weight goal, weekly rate, target weight, calorie taper, kcal
-  adjustment, macro split, per-meal kcal shares and the daily water goal —
-  in one editor.
+  adjustment, the macro split as a camembert, per-meal kcal shares and the
+  daily water goal — in one editor.
 - **Recipes**: create and edit recipes; ingredient nutrition is aggregated
   into a per-100 g/ml product table.
 - **Trends**: streaks, calorie and macro trends, and a weight projection
