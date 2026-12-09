@@ -1184,12 +1184,14 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 /* The camembert with the split's numbers as pills to its right, the
-   pair centered in its half of the card. */
+   pair centered in its half of the card; the pills wrap under the wheel
+   when the half is too narrow to hold them beside it. */
 .macro-split {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
+  flex-wrap: wrap;
   min-width: 0;
 }
 
