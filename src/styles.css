@@ -1166,30 +1166,31 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 /* The goals tab's calorie & macro card: the kcal adjustment and meal
-   share boxes on the left, the macro camembert on the right; the chart
-   column wraps under the fields on narrow screens. */
+   share boxes on the left, the macro camembert on the right — an exact
+   50/50 split of the card's width; below the narrow breakpoint the
+   chart column stacks under the fields. */
 .goal-split {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 16px;
-  flex-wrap: wrap;
+  align-items: center;
 }
 
 .goal-split .goal-fields {
-  flex: 1 1 240px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-/* The camembert with the split's numbers as chips under it. */
+/* The camembert with the split's numbers as chips under it, centered in
+   its half of the card. */
 .macro-split {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 .macro-split .macro-chips {
@@ -2534,6 +2535,11 @@ input[type='number']::-webkit-outer-spin-button {
 @media (max-width: 560px) {
   .field-row,
   .field-row-3 {
+    grid-template-columns: 1fr;
+  }
+
+  /* The goals card's camembert column stacks under its fields. */
+  .goal-split {
     grid-template-columns: 1fr;
   }
 }
