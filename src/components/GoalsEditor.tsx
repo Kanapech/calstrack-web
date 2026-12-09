@@ -220,6 +220,10 @@ export function GoalsEditor({
       mealKcalSharesPct: mealShares.shares,
       dailyWaterGoalMl:
         water.value == null ? null : Math.round(water.value),
+      // The kcal-goal snapshot is derived, not editable — carry the
+      // phone's last one through so the page keeps showing it after the
+      // edit. The phone re-derives its own on the next sync.
+      kcalGoal: initial.kcalGoal,
     };
     setBusy(true);
     try {

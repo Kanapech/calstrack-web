@@ -46,8 +46,9 @@ function Item({ label, value }: { label: string; value: string }) {
  * The profile's goals — the one `goals:<profileId>` record the phone syncs.
  * Read-only summary plus an editor for the synced goal fields; the phone's
  * identity inputs (height, birthday, gender, PAL) never ride on the wire and
- * stay there. The record itself is created by the phone's first sync, so
- * before that the page says so instead of offering an edit.
+ * stay there — only their computed output, the daily kcal goal snapshot,
+ * comes along for display. The record itself is created by the phone's
+ * first sync, so before that the page says so instead of offering an edit.
  */
 export function GoalsPage() {
   const { goals } = useRecords();
@@ -68,6 +69,25 @@ export function GoalsPage() {
 
       {record ? (
         <>
+          <div className="card">
+            <h3>Daily kcal goal</h3>
+            <div className="totals">
+              <Item
+                label="Current goal"
+                value={
+                  record.payload.kcalGoal == null
+                    ? '—'
+                    : `${fmtNum(record.payload.kcalGoal, 0)} kcal`
+                }
+              />
+            </div>
+            <p className="muted small" style={{ marginBottom: 0 }}>
+              Snapshot from the phone, refreshed on every sync. The goal is
+              computed there from profile inputs — height, age, gender,
+              activity level — that stay on the device.
+            </p>
+          </div>
+
           <div className="card">
             <h3>Weight goal</h3>
             <div className="totals">

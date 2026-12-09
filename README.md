@@ -24,10 +24,11 @@ profile under Settings → Data → Cloud sync.
   to the logged amount, with a link to the product's page when it has one.
 - **Activities & weight**: full editors for logged activities and daily
   weight entries.
-- **Goals**: the profile's synced goals — weight goal, weekly rate, target
-  weight, calorie taper, kcal adjustment, macro split, per-meal kcal shares
-  and the daily water goal — in one editor. The phone's identity inputs
-  (height, birthday, gender, activity level) never leave it.
+- **Goals**: the profile's synced goals — the phone's current daily kcal
+  goal (a snapshot; the identity inputs it's computed from stay on the
+  phone), weight goal, weekly rate, target weight, calorie taper, kcal
+  adjustment, macro split, per-meal kcal shares and the daily water goal —
+  in one editor.
 - **Recipes**: create and edit recipes; ingredient nutrition is aggregated
   into a per-100 g/ml product table.
 - **Trends**: streaks, calorie and macro trends, and a weight projection
@@ -51,7 +52,8 @@ profile under Settings → Data → Cloud sync.
   the phone mints the key and creates the row on its first sync; this app
   edits it but never invents one). Payloads are the app's own DBO JSON shapes,
   including timestamp conventions (local time without a timezone suffix);
-  the goals payload is a versioned projection of the goal fields, not a DBO
+  the goals payload is a versioned projection of the goal fields plus the
+  phone's computed daily-kcal-goal snapshot, not a DBO
   dump, and carries no identity data.
 - **Accounts**: no pre-created users are needed. Signing in with an email
   that has no account yet asks Supabase to create one and sends a
@@ -126,4 +128,5 @@ npm run lint      # oxlint
   by the phone on its first sync; until then the Goals page says so. Once it
   exists, both sides edit the same fields last-write-wins, and the phone's
   identity inputs (height, birthday, gender, activity level) are never on
-  the wire.
+  the wire — only their computed output, the daily kcal goal, rides along as
+  a display snapshot the phone refreshes on every sync.

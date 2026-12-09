@@ -223,6 +223,12 @@ export interface GoalsPayload {
    * whole percentages 0..100 adding up to ~100; null = the app default. */
   mealKcalSharesPct: Record<string, number> | null;
   dailyWaterGoalMl: number | null;
+  /** The phone's computed daily kcal goal at push time — a derived
+   * display snapshot, so this side can show the goal without the identity
+   * inputs (height, birthday, gender, activity level) it needs, and which
+   * never ride on the wire. The phone re-derives its own on every scan and
+   * ignores this field when applying a row; null = none computed. */
+  kcalGoal: number | null;
 }
 
 /** One `sync_records` row as the API returns it. */

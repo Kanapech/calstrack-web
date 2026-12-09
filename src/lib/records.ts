@@ -173,6 +173,7 @@ function decodeGoals(p: Record<string, unknown>): GoalsPayload | null {
     fatGoalPct: num(p.fatGoalPct),
     mealKcalSharesPct,
     dailyWaterGoalMl: water === null ? null : Math.round(water),
+    kcalGoal: num(p.kcalGoal),
   };
 }
 
