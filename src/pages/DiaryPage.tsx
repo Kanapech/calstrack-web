@@ -47,6 +47,7 @@ import {
   toLocalIso,
   type IntakePayload,
   type IntakeType,
+  type Meal,
 } from '../lib/protocol';
 
 interface EditorState {
@@ -56,6 +57,9 @@ interface EditorState {
    * the round pencil opens a meal editor that shows what's already logged
    * instead of a blank add form. */
   mealIntakes?: IntakePayload[];
+  /** A food the command palette asked for: it opens as the set's first
+   * pick, the amount still the user's to set. */
+  pick?: Meal | null;
 }
 
 /**
@@ -74,10 +78,22 @@ function slotBetween(prevMs: number, nextMs: number): number | null {
   return mid > prevMs && mid < nextMs ? mid : null;
 }
 
-export function DiaryPage() {
+export function DiaryPage({
+  day,
+  onDay,
+  pick,
+}: {
+  /** The day the diary shows — owned above, so the command palette can
+   * jump the diary anywhere from outside. */
+  day: string;
+  onDay: (day: string) => void;
+  /** A food the palette asked to add, each request numbered so the same
+   * food twice in a row still counts as a new one. The render-phase check
+   * below drops it into the add form. */
+  pick: { meal: Meal; seq: number } | null;
+}) {
   const { remove, push } = useStore();
   const { intakes, activities, recipes, goals } = useRecords();
-  const [day, setDay] = useState(() => localDayKey(new Date()));
   const [editor, setEditor] = useState<EditorState | null>(null);
   // The diary entries the copy modal is working on — a whole meal section.
   // Copies land as fresh intakes on another meal or day.
@@ -215,6 +231,25 @@ export function DiaryPage() {
     }
     return map;
   }, [dayIntakes]);
+
+  // The palette's food request: drop it into the add form for the first meal
+  // with nothing logged yet. Handled during render — the way React prescribes
+  // for state that follows a prop — so no effect races the request. An editor
+  // already open keeps the keyboard; the request is simply discarded.
+  const [handledPick, setHandledPick] = useState<typeof pick>(null);
+  if (pick && pick !== handledPick) {
+    setHandledPick(pick);
+    if (!editor) {
+      const type =
+        INTAKE_TYPES.find((t) => byType[t].length === 0) ?? 'breakfast';
+      setEditor({
+        type,
+        existing: null,
+        mealIntakes: byType[type],
+        pick: pick.meal,
+      });
+    }
+  }
 
   // The entry in flight, if any.
   const dragIntake =
@@ -504,12 +539,12 @@ export function DiaryPage() {
       if (editor || copy || nutrition || facts) return;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        setDay((d) => shiftDayKey(d, -1));
+        onDay(shiftDayKey(day, -1));
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        setDay((d) => shiftDayKey(d, 1));
+        onDay(shiftDayKey(day, 1));
       } else if (e.key === 't') {
-        setDay(today);
+        onDay(today);
       } else if (e.key === 'n') {
         const type =
           INTAKE_TYPES.find((t) => byType[t].length === 0) ?? 'breakfast';
@@ -584,7 +619,7 @@ export function DiaryPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             className="btn btn-sm"
-            onClick={() => setDay(shiftDayKey(day, -1))}
+            onClick={() => onDay(shiftDayKey(day, -1))}
             title="Previous day (←)"
           >
             ‹
@@ -594,7 +629,7 @@ export function DiaryPage() {
           </h2>
           <button
             className="btn btn-sm"
-            onClick={() => setDay(shiftDayKey(day, 1))}
+            onClick={() => onDay(shiftDayKey(day, 1))}
             title="Next day (→)"
           >
             ›
@@ -602,14 +637,14 @@ export function DiaryPage() {
           {day !== today ? (
             <button
               className="btn btn-sm btn-ghost"
-              onClick={() => setDay(today)}
+              onClick={() => onDay(today)}
               title="Today (t)"
             >
               Today
             </button>
           ) : null}
         </div>
-        <DatePicker value={day} onChange={setDay} />
+        <DatePicker value={day} onChange={onDay} />
       </div>
 
       {/* The week strip: seven days around the selected one, each carrying
@@ -625,7 +660,7 @@ export function DiaryPage() {
               key={d}
               type="button"
               className={`week-cell${d === day ? ' is-selected' : ''}${d === today ? ' is-today' : ''}`}
-              onClick={() => setDay(d)}
+              onClick={() => onDay(d)}
               aria-current={d === day ? 'date' : undefined}
               aria-label={
                 logged && stat
@@ -1025,6 +1060,7 @@ export function DiaryPage() {
           knownMeals={knownMeals}
           existingIntakes={editor.mealIntakes}
           initialDate={day}
+          initialPick={editor.pick}
           onClose={() => setEditor(null)}
         />
       ) : null}

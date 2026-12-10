@@ -1,10 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StoreProvider, useStore } from './state/store';
+import { useRecords } from './state/useRecords';
 import { LoginView } from './components/LoginView';
 import { Banner, Spinner, ThemeToggle } from './components/ui';
 import { AccentPicker } from './components/AccentPicker';
+import { CommandPalette, type PaletteCommand } from './components/CommandPalette';
 import { ExportDialog } from './components/ExportDialog';
 import { FlameIcon } from './components/icons';
+import { useTheme } from './lib/theme';
+import { collectKnownMeals } from './lib/meals';
+import { shiftDayKey } from './lib/format';
+import { localDayKey, mealName, type Meal } from './lib/protocol';
 import { DiaryPage } from './pages/DiaryPage';
 import { TrendsPage } from './pages/TrendsPage';
 import { ActivitiesPage } from './pages/ActivitiesPage';
@@ -40,8 +46,98 @@ function ConnectedShell({
     live,
     pendingWrites,
   } = useStore();
+  const { intakes, recipes } = useRecords();
+  const { toggle } = useTheme();
   // The export dialog: one CSV per dataset, opened from the topbar.
   const [exporting, setExporting] = useState(false);
+  // The diary's day lives here so the command palette can jump it from
+  // anywhere; a palette food pick rides the same way into the intake editor,
+  // each request numbered so picking the same food twice still counts.
+  const [day, setDay] = useState(() => localDayKey(new Date()));
+  const [pick, setPick] = useState<{ meal: Meal; seq: number } | null>(null);
+  const [palette, setPalette] = useState(false);
+
+  // Ctrl/⌘+K opens the quick-open from anywhere in the app.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPalette((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // The palette's commands: pages, the diary's day jumps, the shell's
+  // actions, and every food the user has logged or cooked.
+  const commands = useMemo<PaletteCommand[]>(() => {
+    const gotoDay = (key: string) => {
+      setDay(key);
+      onTab('diary');
+    };
+    const pages: PaletteCommand[] = TABS.map((t) => ({
+      id: `page-${t.id}`,
+      label: t.label,
+      group: 'Pages',
+      run: () => onTab(t.id),
+    }));
+    const todayKey = localDayKey(new Date());
+    const diary: PaletteCommand[] = [
+      {
+        id: 'day-today',
+        label: 'Go to today',
+        group: 'Diary',
+        run: () => gotoDay(todayKey),
+      },
+      {
+        id: 'day-yesterday',
+        label: 'Go to yesterday',
+        group: 'Diary',
+        run: () => gotoDay(shiftDayKey(todayKey, -1)),
+      },
+    ];
+    const actions: PaletteCommand[] = [
+      {
+        id: 'refresh',
+        label: 'Refresh sync',
+        group: 'Actions',
+        run: () => void refresh(),
+      },
+      {
+        id: 'theme',
+        label: 'Toggle light / dark mode',
+        group: 'Actions',
+        run: () => toggle(),
+      },
+      {
+        id: 'export',
+        label: 'Export CSV',
+        group: 'Actions',
+        run: () => setExporting(true),
+      },
+      {
+        id: 'sign-out',
+        label: 'Sign out',
+        group: 'Actions',
+        run: () => signOut(),
+      },
+    ];
+    const foods: PaletteCommand[] = collectKnownMeals([
+      ...intakes.map((i) => i.meal),
+      ...recipes.flatMap((r) => r.ingredients.map((ing) => ing.snapshotMeal)),
+    ]).map((meal, i) => ({
+      id: `food-${i}`,
+      label: mealName(meal),
+      hint: meal.brands ?? undefined,
+      group: 'Foods',
+      run: () => {
+        setPick((p) => ({ meal, seq: (p?.seq ?? 0) + 1 }));
+        onTab('diary');
+      },
+    }));
+    return [...pages, ...diary, ...actions, ...foods];
+  }, [intakes, recipes, onTab, refresh, signOut, toggle]);
 
   return (
     <div className="shell">
@@ -128,7 +224,7 @@ function ConnectedShell({
           </Banner>
         ) : null}
         {tab === 'diary' ? (
-          <DiaryPage />
+          <DiaryPage day={day} onDay={setDay} pick={pick} />
         ) : tab === 'trends' ? (
           <TrendsPage />
         ) : tab === 'activities' ? (
@@ -143,6 +239,12 @@ function ConnectedShell({
       </main>
       {exporting ? (
         <ExportDialog onClose={() => setExporting(false)} />
+      ) : null}
+      {palette ? (
+        <CommandPalette
+          commands={commands}
+          onClose={() => setPalette(false)}
+        />
       ) : null}
     </div>
   );

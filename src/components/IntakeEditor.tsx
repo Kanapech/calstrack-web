@@ -84,6 +84,7 @@ export function IntakeEditor({
   knownMeals,
   existingIntakes,
   initialDate,
+  initialPick,
   onClose,
 }: {
   /** Existing record when editing; null when adding. */
@@ -97,6 +98,9 @@ export function IntakeEditor({
   existingIntakes?: IntakePayload[];
   /** The diary day the editor was opened from; foods added now land on it. */
   initialDate?: string;
+  /** A food the command palette asked for: it joins the picked set like a
+   * tapped one, at the plain 100-unit amount the picker seeds. */
+  initialPick?: Meal | null;
   onClose: () => void;
 }) {
   const { push, remove } = useStore();
@@ -129,15 +133,26 @@ export function IntakeEditor({
   // its own amount, and saving pushes one record per item. Meal-edit mode
   // starts with the meal's logged intakes already in the set, each carrying
   // the record it came from.
-  const [picked, setPicked] = useState<PickedItem[]>(() =>
-    (existingIntakes ?? []).map((r) => ({
+  const [picked, setPicked] = useState<PickedItem[]>(() => {
+    const fromRecords = (existingIntakes ?? []).map((r) => ({
       meal: r.meal,
       amountStr: String(r.amount),
       unit: r.unit || 'g',
       existingId: r.id,
       existingPayload: r,
-    })),
-  );
+    }));
+    // A food the palette asked for joins the set like any tapped one.
+    return initialPick
+      ? [
+          ...fromRecords,
+          {
+            meal: initialPick,
+            amountStr: '100',
+            unit: unitForMeal(initialPick),
+          },
+        ]
+      : fromRecords;
+  });
   // Existing records the user dropped from the prefilled set. They queue
   // here and are deleted only once every push of a save has landed, so a
   // failed save never removes entries that are still being worked on.
