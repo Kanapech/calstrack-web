@@ -1,4 +1,5 @@
-import type { SVGProps } from 'react';
+import type { ComponentType, SVGProps } from 'react';
+import type { IntakeType } from '../lib/protocol';
 
 /** Stroke icons inherit the current text color; sized via width/height. */
 
@@ -519,4 +520,139 @@ export function VolleyballIcon(props: SVGProps<SVGSVGElement>) {
       <circle cx="12" cy="12" r="10" />
     </svg>
   );
+}
+
+/* ------------------------------------------------------------- meals -- */
+
+/** Breakfast: a cup steaming above its saucer-less body. */
+export function CoffeeIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z" />
+      <path d="M17 10.5h1.5a2.75 2.75 0 0 1 0 5.5H17" />
+      <path d="M8 3v3" />
+      <path d="M13 3v3" />
+    </svg>
+  );
+}
+
+/** Lunch: the sandwich — domed top bread, a waving filling, flat bottom. */
+export function SandwichIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M4 10c0-3.3 3.6-5.5 8-5.5s8 2.2 8 5.5" />
+      <path d="M4 13.5c1.3-1.3 2.7-1.3 4 0s2.7 1.3 4 0 2.7-1.3 4 0 2.7 1.3 4 0" />
+      <path d="M4 17h16" />
+    </svg>
+  );
+}
+
+/** Dinner: the cutlery — fork and knife. */
+export function UtensilsIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+      <path d="M7 2v20" />
+      <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+    </svg>
+  );
+}
+
+/** Snack: the apple, stem curving off the top's dip. */
+export function AppleIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M15.5 7.5c-1.4 0-2.6.6-3.5 1.6-.9-1-2.1-1.6-3.5-1.6-2.8 0-4.5 2.3-4.5 5.2 0 4.4 3.4 9.3 5.8 9.3 1 0 1.4-.6 2.2-.6s1.2.6 2.2.6c2.4 0 5.8-4.9 5.8-9.3 0-2.9-1.7-5.2-4.5-5.2Z" />
+      <path d="M12 9.1C12 7.2 13.1 5.8 15 5.2" />
+    </svg>
+  );
+}
+
+/** Recipes: the cooking pot — rim, side lugs, and steam over the body. */
+export function CookingPotIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M3 10h18" />
+      <path d="M5 10v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6" />
+      <path d="M5 13H3" />
+      <path d="M19 13h2" />
+      <path d="M9 3.5v3" />
+      <path d="M15 3.5v3" />
+    </svg>
+  );
+}
+
+/** The meal type's icon, in one place: breakfast steams from a cup, lunch
+ * is a sandwich, dinner carries the cutlery, a snack is an apple. */
+const MEAL_TYPE_ICONS: Record<
+  IntakeType,
+  ComponentType<SVGProps<SVGSVGElement>>
+> = {
+  breakfast: CoffeeIcon,
+  lunch: SandwichIcon,
+  dinner: UtensilsIcon,
+  snack: AppleIcon,
+};
+
+export function MealTypeIcon({
+  type,
+  ...props
+}: { type: IntakeType } & SVGProps<SVGSVGElement>) {
+  const Icon = MEAL_TYPE_ICONS[type];
+  return <Icon {...props} />;
 }

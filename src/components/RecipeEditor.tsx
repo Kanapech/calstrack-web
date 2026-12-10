@@ -4,7 +4,7 @@ import { MealLine, MealPicker } from './MealPicker';
 import { Select } from './Select';
 import { DeleteButton } from './DeleteButton';
 import { Banner, Field, Modal, TotalItem } from './ui';
-import { ChevronDownIcon, InfoIcon, PlusIcon } from './icons';
+import { ChevronDownIcon, CookingPotIcon, InfoIcon, PlusIcon } from './icons';
 import { CustomFoodForm } from './CustomFoodForm';
 import {
   NutritionModal,
@@ -656,6 +656,7 @@ export function RecipeEditor({
           title={name.trim() || 'Recipe'}
           description={description.trim() || undefined}
           nutriments={per}
+          icon={<CookingPotIcon />}
           columns={recipeFactColumns}
           onClose={() => setRecipeFacts(false)}
         />

@@ -1890,16 +1890,65 @@ input[type='number']::-webkit-outer-spin-button {
 
 /* ---------------------------------------------------- nutrition modal -- */
 
-/* The recipe's description under the dialog title — the recipe presents
-   itself by name and a line of context before the numbers. The negative
-   top margin pulls it up against the title it belongs to, with more air
-   before the stats below. */
+/* The recipe's description under the title — the recipe presents itself by
+   name and a line of context before the numbers. */
 .nutr-desc {
-  margin: -8px 0 16px;
+  margin: 2px 0 0;
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--muted);
   overflow-wrap: break-word;
+}
+
+/* The headless summary's head row: the icon tile leads, the title and the
+   description sit beside it — the item hero's shape at summary scale. */
+.nutr-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.nutr-head-text {
+  min-width: 0;
+}
+
+.nutr-head h3 {
+  margin: 0;
+}
+
+/* The icon tiles: the hero's 88px stand-in and the head's 40px badge —
+   the same surface-2 rounding as the picture they stand in for, sized
+   here so every caller passes a bare icon. */
+.nutr-hero-icon,
+.nutr-head-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.nutr-hero-icon {
+  width: 88px;
+  height: 88px;
+}
+
+.nutr-head-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.nutr-hero-icon svg {
+  width: 42px;
+  height: 42px;
+}
+
+.nutr-head-icon svg {
+  width: 20px;
+  height: 20px;
 }
 
 /* The item-presentation header: the food's photo (or the head-noun emoji
@@ -1977,9 +2026,36 @@ input[type='number']::-webkit-outer-spin-button {
   margin-top: 0;
 }
 
+/* The headline number: energy for the hero column's portion, big and
+   alone above the trio — every summary window leads with it, whatever it
+   summarizes. */
+.nutr-energy {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  margin: 0 0 12px;
+}
+
+.nutr-energy b {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.nutr-energy span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 /* The phone's macro stat trio above the table: colored dot, bold value,
-   muted label — MealDetailMacroNutrients, three across. Values are the
-   logged entry's, not per-100, so they read as "what's in this portion". */
+   muted label — MealDetailMacroNutrients, three across. Each tile wears
+   its macro's color as a top edge, tying it to the dots in the table and
+   the split bar below. Values are the logged entry's, not per-100, so
+   they read as "what's in this portion". */
 .nutr-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1990,14 +2066,38 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .nutr-stat {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  padding: 10px 4px;
+  padding: 13px 6px 11px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-2);
+}
+
+/* The tile's macro-colored top edge, full-bleed under the rounding. */
+.nutr-stat::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+
+.nutr-stat.carbs::before {
+  background: var(--macro-carbs);
+}
+
+.nutr-stat.fat::before {
+  background: var(--macro-fat);
+}
+
+.nutr-stat.protein::before {
+  background: var(--macro-protein);
 }
 
 .nutr-stat .macro-dot {
@@ -2005,16 +2105,56 @@ input[type='number']::-webkit-outer-spin-button {
   height: 8px;
 }
 
-.nutr-stat b {
-  font-size: 17px;
+/* The value and its unit on one line: the number bold, the gram quiet. */
+.nutr-stat .stat-value {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.nutr-stat .stat-value b {
+  font-size: 19px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+.nutr-stat .stat-unit {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .nutr-stat .stat-label {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--muted);
+}
+
+/* The trio's shape as one bar: where the energy comes from, each segment
+   the macro's own color, in the tiles' left-to-right order. Ratios, so
+   it reads the same at any portion size. */
+.nutr-split {
+  display: flex;
+  height: 6px;
+  margin: 8px 0 0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.nutr-split span {
+  height: 100%;
+}
+
+.nutr-split .carbs {
+  background: var(--macro-carbs);
+}
+
+.nutr-split .fat {
+  background: var(--macro-fat);
+}
+
+.nutr-split .protein {
+  background: var(--macro-protein);
 }
 
 /* Three value columns can outgrow a narrow dialog, so the tables scroll
@@ -2099,6 +2239,12 @@ input[type='number']::-webkit-outer-spin-button {
 .nutr-table td.entry {
   font-weight: 600;
   background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+/* The headline row (energy): every cell a notch bolder than its
+   neighbours, so the table's own first line matches the band above it. */
+.nutr-table td.emph {
+  font-weight: 600;
 }
 
 .nutr-table tr:last-child td {

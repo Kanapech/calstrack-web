@@ -10,7 +10,7 @@ import {
   type NutrColumn,
 } from '../components/NutritionModal';
 import { DeleteButton } from '../components/DeleteButton';
-import { ChevronDownIcon, InfoIcon, PencilIcon } from '../components/icons';
+import { ChevronDownIcon, CookingPotIcon, InfoIcon, PencilIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { MacroChips } from '../components/MacroChips';
 import { macroChips } from '../lib/macroChips';
@@ -309,6 +309,7 @@ export function RecipesPage() {
           title={nutrition.name}
           description={nutrition.description ?? undefined}
           nutriments={nutrition.aggregatedNutrimentsPer100}
+          icon={<CookingPotIcon />}
           columns={recipeColumns(nutrition)}
           onClose={() => setNutrition(null)}
         />

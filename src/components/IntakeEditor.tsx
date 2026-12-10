@@ -5,7 +5,7 @@ import { DatePicker } from './DatePicker';
 import { TimePicker } from './TimePicker';
 import { DeleteButton } from './DeleteButton';
 import { Banner, Field, Modal, Segmented, TotalItem } from './ui';
-import { ChevronDownIcon, InfoIcon, PlusIcon } from './icons';
+import { ChevronDownIcon, InfoIcon, MealTypeIcon, PlusIcon } from './icons';
 import { CustomFoodForm } from './CustomFoodForm';
 import { NutritionModal, PER_100_FOOD } from './NutritionModal';
 import { mealDedupeKey, suggestedUnit } from '../lib/meals';
@@ -772,6 +772,9 @@ export function IntakeEditor({
           title={mealName(nutrition.meal)}
           meal={nutrition.meal}
           nutriments={nutrition.meal.nutriments}
+          // The editor's current meal type — the icon stands in when the
+          // food carries no photo and no emoji.
+          icon={<MealTypeIcon type={type} />}
           columns={
             nutrition.amount != null && nutrition.amount > 0
               ? [
@@ -795,6 +798,9 @@ export function IntakeEditor({
         <NutritionModal
           title="Selected foods"
           nutriments={per100}
+          // The selection logs under the editor's current meal type, so
+          // that type's icon heads the summary.
+          icon={<MealTypeIcon type={type} />}
           columns={[
             { label: PER_100_FOOD, scale: 1 },
             {

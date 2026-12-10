@@ -15,7 +15,14 @@ import { NutritionModal, PER_100_FOOD } from '../components/NutritionModal';
 import { DatePicker } from '../components/DatePicker';
 import { DeleteButton } from '../components/DeleteButton';
 import { WeekStrip, type WeekDayStat } from '../components/WeekStrip';
-import { ChevronDownIcon, CopyIcon, InfoIcon, PencilIcon } from '../components/icons';
+import {
+  CalendarIcon,
+  ChevronDownIcon,
+  CopyIcon,
+  InfoIcon,
+  MealTypeIcon,
+  PencilIcon,
+} from '../components/icons';
 import { Banner, TotalItem } from '../components/ui';
 import { MacroChips } from '../components/MacroChips';
 import {
@@ -1039,6 +1046,9 @@ export function DiaryPage({
           title={mealName(nutrition.meal)}
           meal={nutrition.meal}
           nutriments={nutrition.meal.nutriments}
+          // The item's meal-type icon stands in when the food carries no
+          // photo and no emoji.
+          icon={<MealTypeIcon type={nutrition.type} />}
           columns={[
             { label: PER_100_FOOD, scale: 1 },
             {
@@ -1056,11 +1066,19 @@ export function DiaryPage({
       {/* The meal's or the day's full nutrient table: the same modal the
           recipes use, with the per-100 reference beside the scope's total —
           the aggregation treats the whole meal (or day) as one combined
-          food. No `meal` prop, so it keeps the plain heading. */}
+          food. No `meal` prop, so the head row carries the icon: the
+          meal's own type icon, or the calendar for the whole day. */}
       {facts && factsNutrition ? (
         <NutritionModal
           title={
             facts === 'day' ? 'Day summary' : `${INTAKE_LABELS[facts]} total`
+          }
+          icon={
+            facts === 'day' ? (
+              <CalendarIcon />
+            ) : (
+              <MealTypeIcon type={facts} />
+            )
           }
           description={`${factsCount} food${factsCount === 1 ? '' : 's'} · ${fmtNum(factsNutrition.totalWeightG)} g`}
           nutriments={factsNutrition.per100}
