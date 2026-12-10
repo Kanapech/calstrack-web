@@ -310,6 +310,89 @@ h3 {
   min-width: 0;
 }
 
+/* The diary's week strip: seven day cells around the selected one, each
+   carrying its logged kcal. The selected day takes the accent tint; today
+   keeps a dot under its number, selected or not. */
+
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.week-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 7px 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.week-cell:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.week-cell.is-selected {
+  background: var(--accent-soft);
+  border-color: var(--accent-strong);
+  color: var(--accent-strong);
+}
+
+.week-cell-dow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.week-cell-num {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.week-cell:hover .week-cell-num,
+.week-cell.is-selected .week-cell-num {
+  color: var(--accent-strong);
+}
+
+/* The day's logged energy, or "—" when no food reported it. An empty day
+   keeps the same height, so the strip never ripples between cells. */
+.week-cell-kcal {
+  max-width: 100%;
+  min-height: 15px;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Today's dot, under the number — selected or not. */
+.week-cell.is-today .week-cell-num::after {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  margin: 3px auto 0;
+  background: currentColor;
+}
+
 /* The meal's pill: the meal itself — a rounded bar holding its name toggle,
    its mini summary (the kcal headline and the macro chips its foods
    actually report), and its actions. Folded, the bar is the whole meal;

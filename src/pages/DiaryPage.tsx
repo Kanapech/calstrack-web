@@ -23,7 +23,13 @@ import {
   type MacroChip,
 } from '../lib/macroChips';
 import { collectKnownMeals } from '../lib/meals';
-import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
+import {
+  dayLabel,
+  fmtKcal,
+  fmtNum,
+  shiftDayKey,
+  weekdayShort,
+} from '../lib/format';
 import { messageOf } from '../lib/errors';
 import { useSaveAction } from '../lib/useSaveAction';
 import { activityBurned, intakeTotals, sumTotals } from '../lib/totals';
@@ -142,6 +148,36 @@ export function DiaryPage() {
     () => intakes.filter((i) => payloadDay(i.dateTime) === day),
     [intakes, day],
   );
+
+  // The week strip's seven days: the selected day in the middle, three on
+  // each side, so navigating slides the window instead of jumping it.
+  const weekDays = useMemo(() => {
+    const start = shiftDayKey(day, -3);
+    return Array.from({ length: 7 }, (_, i) => shiftDayKey(start, i));
+  }, [day]);
+
+  // What each of those days adds up to, in one pass over all intakes: the
+  // kcal total, how many foods the day logged, and whether any of them
+  // reported energy — the "—" rule at strip scale.
+  const weekStats = useMemo(() => {
+    const map = new Map<
+      string,
+      { kcal: number; energyReported: boolean; count: number }
+    >();
+    for (const i of intakes) {
+      const d = payloadDay(i.dateTime);
+      const cur = map.get(d) ?? {
+        kcal: 0,
+        energyReported: false,
+        count: 0,
+      };
+      cur.kcal += intakeTotals(i).kcal;
+      if (i.meal.nutriments.energyKcal100 != null) cur.energyReported = true;
+      cur.count += 1;
+      map.set(d, cur);
+    }
+    return map;
+  }, [intakes]);
 
   const burned = useMemo(
     () =>
@@ -537,6 +573,41 @@ export function DiaryPage() {
           ) : null}
         </div>
         <DatePicker value={day} onChange={setDay} />
+      </div>
+
+      {/* The week strip: seven days around the selected one, each carrying
+          its logged kcal. Click any cell — or press ←/→ — to travel; today
+          keeps its dot, selected or not. */}
+      <div className="week-strip" role="group" aria-label="Week navigation">
+        {weekDays.map((d) => {
+          const stat = weekStats.get(d);
+          const count = stat?.count ?? 0;
+          const logged = count > 0 && stat != null;
+          return (
+            <button
+              key={d}
+              type="button"
+              className={`week-cell${d === day ? ' is-selected' : ''}${d === today ? ' is-today' : ''}`}
+              onClick={() => setDay(d)}
+              aria-current={d === day ? 'date' : undefined}
+              aria-label={
+                logged && stat
+                  ? `${dayLabel(d)}, ${fmtKcal(stat.kcal)} kcal`
+                  : `${dayLabel(d)}, nothing logged`
+              }
+            >
+              <span className="week-cell-dow">{weekdayShort(d)}</span>
+              <span className="week-cell-num">{Number(d.slice(8, 10))}</span>
+              <span className="week-cell-kcal">
+                {logged && stat
+                  ? stat.energyReported
+                    ? fmtKcal(stat.kcal)
+                    : '—'
+                  : ''}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* The day's own heading row: the totals below are the headline, and

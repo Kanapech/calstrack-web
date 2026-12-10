@@ -37,6 +37,16 @@ export function shiftDayKey(dayKey: string, delta: number): string {
   return localDayKey(new Date(y, m - 1, d + delta));
 }
 
+/** The short weekday name ("Mon") for a day key. Parsed at local noon so
+ *  the calendar day never shifts across a timezone boundary. */
+export function weekdayShort(dayKey: string): string {
+  const [y, m, d] = dayKey.split('-').map(Number);
+  if (!y || !m || !d) return dayKey;
+  return new Date(y, m - 1, d, 12).toLocaleDateString(undefined, {
+    weekday: 'short',
+  });
+}
+
 /** Tolerant number parsing: empty/invalid → null, comma decimals allowed. */
 export function parseNumInput(s: string): number | null {
   const cleaned = s.trim().replace(',', '.');
