@@ -285,6 +285,41 @@ export function RecipeEditor({
   }
 
   const per = preview.per100;
+  // The recipe's own fields. Wide screens tuck them into the split's left
+  // pane — half the width, above the picker — so the ingredient column
+  // rides beside them at the dialog's full height instead of starting
+  // below a full-width row of inputs. The transient custom-food form keeps
+  // them above itself, where there is no split to join.
+  const recipeFields = (
+    <>
+      <Field label="Name">
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="e.g. Monday oatmeal"
+          autoFocus={initial == null}
+        />
+      </Field>
+      <Field label="Description (optional)">
+        <input
+          type="text"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </Field>
+      <Field label="Servings (optional)" hint="Splits the totals when set.">
+        <input
+          type="number"
+          min="1"
+          step="1"
+          value={servingsStr}
+          onChange={(e) => setServingsStr(e.target.value)}
+          placeholder="e.g. 4"
+        />
+      </Field>
+    </>
+  );
   // The whole-recipe scale — the same math the facts modal's total column
   // runs: the per-100 g numbers multiplied by the recipe's weight. The
   // summary's headline and macro squircles show these totals, the meal
@@ -336,35 +371,9 @@ export function RecipeEditor({
     >
       {error ? <Banner kind="error">{error}</Banner> : null}
 
-      <Field label="Name">
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Monday oatmeal"
-          autoFocus={initial == null}
-        />
-      </Field>
-      <Field label="Description (optional)">
-        <input
-          type="text"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-      </Field>
-      <Field label="Servings (optional)" hint="Splits the totals when set.">
-        <input
-          type="number"
-          min="1"
-          step="1"
-          value={servingsStr}
-          onChange={(e) => setServingsStr(e.target.value)}
-          placeholder="e.g. 4"
-        />
-      </Field>
-
       {manual ? (
         <>
+          {recipeFields}
           <p className="muted small">
             A custom food lives only in your log — its numbers are yours to
             set.
@@ -466,6 +475,11 @@ export function RecipeEditor({
         // screens stack the panes and the list folds as before.
         <div className="editor-split">
           <div className="editor-main">
+            {/* The recipe's fields ride in the left pane — half the width,
+                above the picker — so the ingredient column keeps the
+                dialog's full height beside them. */}
+            {recipeFields}
+
             {/* The search stays put while foods are tapped in — the
                 add-intake editor's pattern. */}
             {ingredients.length === 0 ? (
