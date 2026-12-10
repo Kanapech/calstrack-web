@@ -150,6 +150,9 @@ h3 {
 
 .shell {
   min-height: 100vh;
+  /* svh tracks the visible viewport as mobile browser chrome shows and
+     hides; the 100vh line above is the fallback for engines without it. */
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
 }
@@ -275,6 +278,121 @@ h3 {
   max-width: 960px;
   margin: 0 auto;
   padding: 20px 16px 48px;
+}
+
+/* ---------------------------------------------------------- bottom nav -- */
+
+/* Phone navigation: the six pages as a fixed bar along the bottom, the
+   phone app's habit. It only exists at the narrow breakpoint, so it is
+   display:none by default and the topbar's pills carry the nav above it. */
+.bottom-nav {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    /* Above page content, below the date popovers (40) and modals (50). */
+    z-index: 30;
+    background: var(--topbar-bg);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    backdrop-filter: blur(10px) saturate(1.4);
+    border-top: 1px solid var(--border);
+    /* Clear a notched phone's home indicator. */
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .bottom-tab {
+    flex: 1;
+    appearance: none;
+    background: none;
+    border: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 7px 2px 6px;
+    color: var(--muted);
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .bottom-tab svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .bottom-tab-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The active cell takes the accent, the way the topbar's active pill does. */
+  .bottom-tab.active {
+    color: var(--accent-strong);
+  }
+
+  /* The topbar's pills move down here — one home for navigation. With them
+     gone, the brand and the status row each take half the bar: brand left,
+     actions right, one clean line. */
+  .tabs {
+    display: none;
+  }
+
+  /* The status row keeps its badges and glyph actions; the email and sync
+     text step aside so the bar stays slim. */
+  .topbar-status-text {
+    display: none;
+  }
+
+  /* The brand shrinks to its flame mark — the full wordmark would crowd the
+     status glyphs on a phone, and the bottom nav already carries identity
+     and navigation. The status row tightens its gaps and, as a safety net
+     on the narrowest screens, wraps its glyphs rather than colliding. */
+  .brand-name {
+    display: none;
+  }
+
+  /* With the wordmark gone the brand is just its mark; it stops growing so
+     the status row takes the whole remaining width instead of a half. */
+  .brand {
+    flex: 0 0 auto;
+  }
+
+  .topbar-inner {
+    gap: 8px;
+  }
+
+  .topbar-status {
+    gap: 8px;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  /* Content clears the fixed bar, with a little air beneath it. */
+  .page {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
+
+/* The smallest phones: the six labels have ~50 px to live in, so they
+   tighten a notch rather than ellipsising. */
+@media (max-width: 360px) {
+  .bottom-tab-label {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
 }
 
 .page-head {
@@ -426,6 +544,21 @@ h3 {
 
 .heatmap {
   min-width: 0;
+}
+
+/* The scroller: the 26-week grid is a fixed ~450 px, wider than a phone's
+   card, so the months row and the week grid scroll horizontally in place
+   instead of pushing the page sideways. Both rows share the container, so
+   the labels keep riding over their columns while it moves. */
+.heatmap-scroll {
+  overflow-x: auto;
+}
+
+/* Inside the scroller both rows keep their natural width rather than
+   squeezing their columns to fit the card. */
+.heatmap-months,
+.heatmap-weeks {
+  width: max-content;
 }
 
 .heatmap-months {
@@ -581,6 +714,17 @@ h3 {
 .meal-pill-summary:last-child {
   margin-left: 4px;
   margin-right: auto;
+}
+
+/* On a phone the pill's summary wraps under its name, so the bar grows
+   tall — and a 999px capsule on a tall box reads as a stadium blob that
+   cuts into the content. A moderate radius keeps a single-line pill a
+   full capsule (radius clamps to half its height) while a wrapped pill
+   becomes a clean rounded card. */
+@media (max-width: 700px) {
+  .meal-pill {
+    border-radius: 20px;
+  }
 }
 
 /* The action buttons sit tight to the pill's numbers, not to its rim. */
@@ -1813,8 +1957,12 @@ input[type='number']::-webkit-outer-spin-button {
     gap: 16px;
   }
 
+  /* Stacked, the wheel drops its desktop absolute positioning — but it
+     stays `relative`, not `static`: the ring's .center number is
+     absolutely positioned against it, so the ring must remain the
+     containing block or the digits escape onto the macro box below. */
   .day-summary .kcal-ring {
-    position: static;
+    position: relative;
     transform: none;
   }
 
@@ -1836,6 +1984,26 @@ input[type='number']::-webkit-outer-spin-button {
 
   .macro-ring .center .value {
     font-size: 16px;
+  }
+}
+
+/* The smallest phones (≈320–380 px): three 88 px rings plus gaps and the
+   box's padding no longer fit the content width, so they shrink a notch.
+   The kcal wheel stays at its natural 160 px — stacked above the box, it
+   fits any phone width with room to spare. */
+@media (max-width: 380px) {
+  .macro-ring .ring {
+    width: 72px;
+    height: 72px;
+  }
+
+  .macro-ring .ring svg {
+    width: 72px;
+    height: 72px;
+  }
+
+  .macro-ring .center .value {
+    font-size: 14px;
   }
 }
 
@@ -2784,6 +2952,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 .center-page {
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -3727,6 +3896,42 @@ input[type='number']::-webkit-outer-spin-button {
   border-top: 1px solid var(--border);
   font-size: 11px;
   color: var(--muted);
+}
+
+/* ------------------------------------------------------------- touch -- */
+
+/* Real touch devices — phones and tablets at any width, which is why this
+   keys off the pointer rather than the viewport: a touchscreen laptop
+   gets the same generous targets, harmlessly. */
+@media (pointer: coarse) {
+  /* Buttons clear the ~44 px finger guideline instead of the mouse's
+     compact footprint. */
+  .btn-sm {
+    padding: 7px 12px;
+  }
+
+  .btn-icon {
+    padding: 9px 10px;
+  }
+
+  /* The round remove and the date pop's arrows grow past their 28 px. */
+  .picked-remove,
+  .date-pop-nav {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* The topbar pills — still on screen for tablets in the 700–960 px band. */
+  .tab {
+    padding: 10px 14px;
+  }
+
+  /* The flyout labels are a hover affordance: on touch they would stick
+     after a tap and flash over neighbouring content, so they go — the
+     aria-labels still carry the meaning for assistive tech. */
+  .btn-flyout::after {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------------- reduced motion -- */

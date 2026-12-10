@@ -178,7 +178,7 @@ function ConnectedShell({
             <span className="brand-mark">
               <FlameIcon />
             </span>
-            CalsTrack Web
+            <span className="brand-name">CalsTrack Web</span>
           </span>
           {/* The pills ride the brand's row, on the window's centre line:
               brand and status grow around them — the header is one
@@ -218,9 +218,13 @@ function ConnectedShell({
                 {pendingWrites} pending
               </span>
             ) : null}
-            {userEmail ? <span>{userEmail}</span> : null}
+            {userEmail ? (
+              <span className="topbar-status-text">{userEmail}</span>
+            ) : null}
             {lastSyncedAt && !error ? (
-              <span>Synced {lastSyncedAt.toLocaleTimeString()}</span>
+              <span className="topbar-status-text">
+                Synced {lastSyncedAt.toLocaleTimeString()}
+              </span>
             ) : null}
             <ThemeToggle />
             <AccentPicker />
@@ -287,6 +291,23 @@ function ConnectedShell({
           <RecipesPage />
         )}
       </main>
+      {/* Phone navigation: the same six pages as the topbar's pills, as a
+          fixed bar along the bottom — the phone app's habit. It lives only
+          at the narrow breakpoint (see .bottom-nav in styles.css); above it
+          the topbar's pills carry the nav and this bar is display:none. */}
+      <nav className="bottom-nav" aria-label="Pages">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            className={`bottom-tab${tab === t.id ? ' active' : ''}`}
+            onClick={() => switchTab(t.id)}
+            aria-current={tab === t.id ? 'page' : undefined}
+          >
+            <t.Icon />
+            <span className="bottom-tab-label">{t.label}</span>
+          </button>
+        ))}
+      </nav>
       {exporting ? (
         <ExportDialog onClose={() => setExporting(false)} />
       ) : null}

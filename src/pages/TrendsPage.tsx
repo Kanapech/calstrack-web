@@ -205,41 +205,48 @@ function StreakHeatmap({
       role="img"
       aria-label={`Logged days over the last ${HEATMAP_WEEKS} weeks`}
     >
-      <div className="heatmap-months" aria-hidden="true">
-        {monthLabels.map((m, i) => (
-          <span className="heatmap-month" key={i}>
-            {m}
-          </span>
-        ))}
-      </div>
-      <div className="heatmap-weeks">
-        {/* The day-of-week gutter: Mon, Wed, Fri — the calendar apps' habit. */}
-        <div className="heatmap-dows" aria-hidden="true">
-          {['', '', 'Mon', '', 'Wed', '', 'Fri'].map((d, i) => (
-            <span key={i}>{d}</span>
+      {/* The months row and the week grid share one horizontal scroller: on
+          a phone the 26-week grid (≈450 px) would overflow the card, so it
+          scrolls in place instead — and because both rows live in the same
+          container, the month labels stay aligned with their columns as it
+          moves. */}
+      <div className="heatmap-scroll">
+        <div className="heatmap-months" aria-hidden="true">
+          {monthLabels.map((m, i) => (
+            <span className="heatmap-month" key={i}>
+              {m}
+            </span>
           ))}
         </div>
-        {weeks.map((week, wi) => (
-          <div className="heatmap-col" key={wi}>
-            {week.map((dayKey) => {
-              const t = totalsByDay.get(dayKey);
-              const future = dayKey > today;
-              return (
-                <span
-                  key={dayKey}
-                  className={`h-cell l${level(dayKey)}${dayKey === today ? ' is-today' : ''}${future ? ' is-future' : ''}`}
-                  title={
-                    future
-                      ? undefined
-                      : t
-                        ? `${dayLabel(dayKey)} — ${fmtKcal(t.kcal)} kcal${goal ? ` (${Math.round((t.kcal / goal) * 100)}% of goal)` : ''}`
-                        : `${dayLabel(dayKey)} — nothing logged`
-                  }
-                />
-              );
-            })}
+        <div className="heatmap-weeks">
+          {/* The day-of-week gutter: Mon, Wed, Fri — the calendar apps' habit. */}
+          <div className="heatmap-dows" aria-hidden="true">
+            {['', '', 'Mon', '', 'Wed', '', 'Fri'].map((d, i) => (
+              <span key={i}>{d}</span>
+            ))}
           </div>
-        ))}
+          {weeks.map((week, wi) => (
+            <div className="heatmap-col" key={wi}>
+              {week.map((dayKey) => {
+                const t = totalsByDay.get(dayKey);
+                const future = dayKey > today;
+                return (
+                  <span
+                    key={dayKey}
+                    className={`h-cell l${level(dayKey)}${dayKey === today ? ' is-today' : ''}${future ? ' is-future' : ''}`}
+                    title={
+                      future
+                        ? undefined
+                        : t
+                          ? `${dayLabel(dayKey)} — ${fmtKcal(t.kcal)} kcal${goal ? ` (${Math.round((t.kcal / goal) * 100)}% of goal)` : ''}`
+                          : `${dayLabel(dayKey)} — nothing logged`
+                    }
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
       <div className="heatmap-legend" aria-hidden="true">
         <span>Less</span>
