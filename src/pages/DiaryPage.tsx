@@ -102,15 +102,12 @@ export function DiaryPage() {
 
   const today = localDayKey(new Date());
 
-  // The goal ring rides on the synced daily-kcal-goal snapshot, and only
-  // for today: a past day's goal depended on the weight and activity that
-  // day carried, and tracked days never sync — so other days keep the
-  // plain totals grid.
+  // The goal ring rides on the synced daily-kcal-goal snapshot, for every
+  // day the diary shows: the same ring layout on every day keeps the
+  // interface consistent (the old per-day fallback grid went with it). A
+  // day with no synced goal at all keeps the plain totals grid.
   const syncedGoal = goals?.payload.kcalGoal ?? null;
-  const ringGoal =
-    day === today && syncedGoal != null && syncedGoal > 0
-      ? syncedGoal
-      : null;
+  const ringGoal = syncedGoal != null && syncedGoal > 0 ? syncedGoal : null;
 
   // The macros' gram goals follow the phone's MacroCalc: the synced kcal
   // goal times the synced split — the app's 60/25/15 defaults when unset —
@@ -493,9 +490,9 @@ export function DiaryPage() {
         : byType[facts].length;
 
   // The day's headline numbers, as the pieces the two layouts below need:
-  // the plain grid shows all five boxes; today with a synced goal the
-  // ring's center carries the energy and burned numbers instead, and the
-  // three macros become rings.
+  // the plain grid (no synced goal) shows all five boxes; with a synced
+  // goal the ring's center carries the energy and burned numbers instead,
+  // and the three macros become rings — on every day alike.
   const energyItem = (
     <div className="total-item is-primary">
       <div className="label">Energy</div>
@@ -600,9 +597,10 @@ export function DiaryPage() {
       {ringGoal == null || macroGoals == null ? (
         <div className="totals">{dayTotalItems}</div>
       ) : (
-        // Today with a synced goal: the kcal wheel leads the day and
+        // With a synced goal: the kcal wheel leads the day and
         // sticks halfway out of a box holding the three macro rings —
-        // eaten of goal and burned ride in the wheel's center.
+        // eaten of goal and burned ride in the wheel's center. Every day
+        // gets this layout, so switching days never swaps the interface.
         <div className="day-summary">
           <KcalGoalRing kcal={totals.kcal} burned={burned} goal={ringGoal} />
           <div className="macro-box">
