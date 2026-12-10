@@ -226,24 +226,27 @@ h3 {
 .tabs {
   /* The pills sit in the flow at their natural width; the brand and the
      status row each grow around them, so the centre they leave is the
-     window's centre — not merely the middle of whatever space is left. */
+     window's centre — not merely the middle of whatever space is left.
+     No overflow-x here: it would turn overflow-y into a scroll context
+     and clip the pills' flyout labels. The icons are compact enough that
+     the row never needs to scroll; a too-narrow window wraps the whole
+     header instead. */
   flex: none;
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
+  gap: 10px;
 }
 
 .tab {
+  /* One glyph per pill, with the label worn as a flyout (.btn-flyout). */
   appearance: none;
   background: none;
   border: none;
   border-radius: 999px;
-  padding: 7px 15px;
-  font: inherit;
-  font-weight: 600;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
   color: var(--muted);
   cursor: pointer;
-  white-space: nowrap;
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
@@ -257,6 +260,13 @@ h3 {
 .tab.active {
   background: var(--accent-soft);
   color: var(--accent-strong);
+}
+
+/* The nav glyphs ride a step above the bar's action icons: the first
+   thing the hand reaches for, so it gets the heaviest ink. */
+.tab svg {
+  width: 22px;
+  height: 22px;
 }
 
 .page {

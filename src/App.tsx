@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentType,
+  type SVGProps,
+} from 'react';
 import { StoreProvider, useStore } from './state/store';
 import { useKnownMeals } from './state/useRecords';
 import { LoginView } from './components/LoginView';
@@ -7,10 +14,16 @@ import { AccentPicker } from './components/AccentPicker';
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette';
 import { ExportDialog } from './components/ExportDialog';
 import {
+  CalendarIcon,
+  CookingPotIcon,
   DownloadIcon,
+  DumbbellIcon,
   FlameIcon,
   RefreshIcon,
+  ScaleIcon,
   SignOutIcon,
+  TargetIcon,
+  TrendingUpIcon,
 } from './components/icons';
 import { useTheme } from './lib/theme';
 import { shiftDayKey } from './lib/format';
@@ -24,13 +37,17 @@ import { RecipesPage } from './pages/RecipesPage';
 
 type TabId = 'diary' | 'trends' | 'activities' | 'weight' | 'goals' | 'recipes';
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'diary', label: 'Diary' },
-  { id: 'trends', label: 'Trends' },
-  { id: 'activities', label: 'Activities' },
-  { id: 'weight', label: 'Weight' },
-  { id: 'goals', label: 'Goals' },
-  { id: 'recipes', label: 'Recipes' },
+const TABS: {
+  id: TabId;
+  label: string;
+  Icon: ComponentType<SVGProps<SVGSVGElement>>;
+}[] = [
+  { id: 'diary', label: 'Diary', Icon: CalendarIcon },
+  { id: 'trends', label: 'Trends', Icon: TrendingUpIcon },
+  { id: 'activities', label: 'Activities', Icon: DumbbellIcon },
+  { id: 'weight', label: 'Weight', Icon: ScaleIcon },
+  { id: 'goals', label: 'Goals', Icon: TargetIcon },
+  { id: 'recipes', label: 'Recipes', Icon: CookingPotIcon },
 ];
 
 function ConnectedShell({
@@ -165,15 +182,20 @@ function ConnectedShell({
           </span>
           {/* The pills ride the brand's row, on the window's centre line:
               brand and status grow around them — the header is one
-              horizontal line. */}
+              horizontal line. Each pill is a glyph; its label slides out
+              beneath on hover or focus, the same flyout the action
+              buttons wear. */}
           <nav className="tabs">
             {TABS.map((t) => (
               <button
                 key={t.id}
-                className={`tab ${tab === t.id ? 'active' : ''}`}
+                className={`tab btn-flyout ${tab === t.id ? 'active' : ''}`}
                 onClick={() => switchTab(t.id)}
+                data-label={t.label}
+                aria-label={t.label}
+                aria-current={tab === t.id ? 'page' : undefined}
               >
-                {t.label}
+                <t.Icon />
               </button>
             ))}
           </nav>
