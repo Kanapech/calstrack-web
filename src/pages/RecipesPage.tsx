@@ -30,13 +30,10 @@ function RecipeDetail({
 }) {
   return (
     <div style={{ padding: '4px 0 8px' }}>
-      <table className="table">
-        <thead>
-          <tr>
-            <th>Ingredient</th>
-            <th className="num">Amount</th>
-          </tr>
-        </thead>
+      {/* No header row: the pill above names the list, the rows speak for
+          themselves — a thumbnail, a name, an amount. The table keeps its
+          structure for screen readers via the caption-less markup below. */}
+      <table className="table" aria-label="Ingredients">
         <tbody>
           {recipe.ingredients.map((ing, i) => (
             /* The row is the food's summary now: clicking it raises the
@@ -223,6 +220,17 @@ export function RecipesPage() {
                     <ChevronDownIcon width={14} height={14} />
                     <span className="row-name">{r.name}</span>
                   </button>
+                  {/* The batch's shape rides in the pill beside its name —
+                      what the recipe weighs and serves, visible folded,
+                      without opening the detail. */}
+                  <span className="meal-pill-sub">
+                    {r.ingredients.length} ingredient
+                    {r.ingredients.length === 1 ? '' : 's'} ·{' '}
+                    {fmtNum(r.totalWeightG)} g
+                    {r.servingsCount != null && r.servingsCount > 0
+                      ? ` · ${r.servingsCount} servings`
+                      : ''}
+                  </span>
                   <span className="meal-pill-summary">
                     <span>
                       {/* "—" when no food reported energy, never a misleading
@@ -274,18 +282,12 @@ export function RecipesPage() {
                   <div className="meal-rows-inner">
                     <div className="recipe-detail">
                       {/* The recipe's description — the first thing the
-                          deployed detail says about the batch. */}
+                          deployed detail says about the batch. Its shape
+                          (ingredients · weight · servings) lives in the
+                          pill above, visible folded. */}
                       {r.description ? (
                         <div className="row-desc">{r.description}</div>
                       ) : null}
-                      <div className="row-sub">
-                        {r.ingredients.length} ingredient
-                        {r.ingredients.length === 1 ? '' : 's'} ·{' '}
-                        {fmtNum(r.totalWeightG)} g
-                        {r.servingsCount != null && r.servingsCount > 0
-                          ? ` · ${r.servingsCount} servings`
-                          : ''}
-                      </div>
                       <RecipeDetail recipe={r} onPick={setIngredient} />
                     </div>
                   </div>

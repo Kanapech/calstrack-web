@@ -340,6 +340,17 @@ h3 {
   margin-top: 0;
 }
 
+/* The pill's secondary line: the batch's shape beside its name — muted
+   ink, ellipsised when the bar runs out of room. */
+.meal-pill-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-weight: 500;
+}
+
 /* The summary rides right, just before the meal's actions — the name owns
    the left edge, the numbers the right, however wide the chips grow. When
    the meal is empty the summary is the pill's last child: it settles right
@@ -908,18 +919,10 @@ input[type='number']::-webkit-outer-spin-button {
   padding: 8px 0 4px;
 }
 
-.recipe-detail .row-desc,
-.recipe-detail .row-sub {
+.recipe-detail .row-desc {
   padding-left: 14px;
   padding-right: 14px;
-}
-
-.recipe-detail .row-desc {
   margin-bottom: 2px;
-}
-
-.recipe-detail .row-sub {
-  margin-bottom: 4px;
 }
 
 .thumb {
@@ -3047,24 +3050,11 @@ input[type='number']::-webkit-outer-spin-button {
    the same 14 px content inset as the pill above it — and the hover tints
    the row instead of washing it. Scoped to the recipe detail so the
    modals' tables keep their ruled form. */
-.recipe-detail .table th,
 .recipe-detail .table td {
-  padding-left: 14px;
-  padding-right: 14px;
+  padding: 10px 14px;
   border-bottom: none;
 }
 
-.recipe-detail .table td {
-  padding-top: 10px;
-  padding-bottom: 10px;
-}
-
-.recipe-detail .table th {
-  padding-top: 6px;
-  padding-bottom: 6px;
-}
-
-.recipe-detail .table th,
 .recipe-detail .table tbody tr {
   background-image: linear-gradient(
     to right,
