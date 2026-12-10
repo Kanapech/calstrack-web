@@ -50,6 +50,8 @@ function ConnectedShell({
     live,
     pendingWrites,
   } = useStore();
+  // The Refresh glyph wears the store's state as its flyout label.
+  const refreshLabel = status === 'loading' ? 'Syncing…' : 'Refresh';
   const knownMeals = useKnownMeals();
   const { toggle } = useTheme();
   // The export dialog: one CSV per dataset, opened from the topbar.
@@ -215,8 +217,8 @@ function ConnectedShell({
               className="btn btn-sm btn-icon btn-flyout"
               onClick={() => void refresh()}
               disabled={status === 'loading'}
-              data-label={status === 'loading' ? 'Syncing…' : 'Refresh'}
-              aria-label={status === 'loading' ? 'Syncing…' : 'Refresh'}
+              data-label={refreshLabel}
+              aria-label={refreshLabel}
             >
               <RefreshIcon />
             </button>

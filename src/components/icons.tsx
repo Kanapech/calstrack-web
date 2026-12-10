@@ -333,7 +333,7 @@ export function ExternalLinkIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-/* ------------------------------------------------- activity icons -- */
+/* ---------------------------------------------------- activity icons -- */
 
 /* The activity set, in the same lucide stroke style as everything above:
    one glyph per family the compendium's activities fall into, so a row's
