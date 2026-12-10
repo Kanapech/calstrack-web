@@ -3,7 +3,7 @@ import { useRecords } from '../state/useRecords';
 import { WeightEditor } from '../components/WeightEditor';
 import { Segmented } from '../components/ui';
 import { FlameIcon } from '../components/icons';
-import { fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
+import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
 import { localDayKey, payloadDay } from '../lib/protocol';
 import {
   ZERO_TOTALS,
@@ -71,6 +71,10 @@ function smoothPath(pts: { x: number; y: number }[]): string {
  * Per-day intake kcal across the window. Missing days plot 0, like the
  * phone's chart; the dashed reference line is the average on logged days —
  * the phone's average-goal line re-purposed, since the wire has no goals.
+ *
+ * Hovering a point lights a crosshair through it and raises a tooltip with
+ * the day and its kcal — the reading the eye wants without squinting at
+ * the axis. The invisible fat hit-circles make small dots easy to catch.
  */
 function CaloriesChart({
   days,
@@ -81,6 +85,7 @@ function CaloriesChart({
   kcal: number[];
   avg: number | null;
 }) {
+  const [hover, setHover] = useState<number | null>(null);
   const W = 640;
   const H = 150;
   const PAD = 12;
@@ -94,82 +99,132 @@ function CaloriesChart({
   // The soft area under the line — the app's BarAreaData wash at 0.12 alpha.
   const area = `${line} L${pts[pts.length - 1].x.toFixed(1)},${H - PAD} L${pts[0].x.toFixed(1)},${H - PAD} Z`;
   const dotR = days.length <= 7 ? 3 : days.length <= 90 ? 2 : 1.2;
+  const hitR = Math.max(dotR + 7, 11);
   const maxLabel = `${fmtKcal(maxV)} kcal`;
   const labelW = maxLabel.length * 5.8 + 18;
+  // The tooltip hugs the point but never leaves the card: clamped away from
+  // the edges, and flipped under the point when the point itself is high.
+  const tipX = hover == null ? 0 : Math.min(Math.max((pts[hover].x / W) * 100, 8), 92);
+  const tipBelow = hover != null && pts[hover].y < H * 0.3;
 
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label="Calories per day"
-      style={{ width: '100%', height: 'auto', display: 'block' }}
-    >
-      <path d={area} fill="var(--accent)" fillOpacity={0.12} />
-      <path
-        d={line}
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      {avg != null && avg > 0 ? (
-        <>
-          <line
-            x1={PAD}
-            x2={W - PAD}
-            y1={y(avg)}
-            y2={y(avg)}
-            stroke="var(--muted)"
-            strokeWidth="1.2"
-            strokeDasharray="6 4"
-          />
-          <text
-            x={W - PAD}
-            y={y(avg) - 4}
-            textAnchor="end"
-            fontSize="10"
-            fill="var(--muted)"
-          >
-            avg
-          </text>
-        </>
-      ) : null}
-      {kcal.map((v, i) => (
-        <circle key={days[i]} cx={x(i)} cy={y(v)} r={dotR} fill="var(--accent)">
-          <title>{`${days[i]}: ${fmtKcal(v)} kcal`}</title>
-        </circle>
-      ))}
-      {/* The max label sits on a little pill, the way the card header's
-          stats do — width estimated from the label's character count. */}
-      <rect
-        x={PAD}
-        y={2}
-        width={labelW}
-        height={16}
-        rx={8}
-        fill="var(--surface-2)"
-      />
-      <text
-        x={PAD + labelW / 2}
-        y={14}
-        textAnchor="middle"
-        fontSize="10"
-        fill="var(--muted)"
+    <div className="chart-wrap">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label="Calories per day"
+        style={{ width: '100%', height: 'auto', display: 'block' }}
       >
-        {maxLabel}
-      </text>
-      <text x={PAD} y={H - 2} fontSize="11" fill="var(--muted)">
-        0
-      </text>
-    </svg>
+        <path d={area} fill="var(--accent)" fillOpacity={0.12} />
+        <path
+          d={line}
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        {avg != null && avg > 0 ? (
+          <>
+            <line
+              x1={PAD}
+              x2={W - PAD}
+              y1={y(avg)}
+              y2={y(avg)}
+              stroke="var(--muted)"
+              strokeWidth="1.2"
+              strokeDasharray="6 4"
+            />
+            <text
+              x={W - PAD}
+              y={y(avg) - 4}
+              textAnchor="end"
+              fontSize="10"
+              fill="var(--muted)"
+            >
+              avg
+            </text>
+          </>
+        ) : null}
+        {/* The crosshair: a faint dashed drop from the hovered point to the
+            baseline, so the reading lines up under the tooltip. */}
+        {hover != null ? (
+          <line
+            x1={pts[hover].x}
+            x2={pts[hover].x}
+            y1={PAD}
+            y2={H - PAD}
+            stroke="var(--border-strong)"
+            strokeWidth="1"
+            strokeDasharray="3 3"
+          />
+        ) : null}
+        {kcal.map((v, i) => (
+          <g key={days[i]}>
+            <circle
+              cx={x(i)}
+              cy={y(v)}
+              r={hover === i ? dotR + 1.5 : dotR}
+              fill="var(--accent)"
+              stroke={hover === i ? 'var(--surface)' : 'none'}
+              strokeWidth={hover === i ? 1.5 : 0}
+            />
+            {/* The fat invisible hit target: the dots themselves are 1–3 px
+                in a 640-wide viewBox, far too small to catch a cursor. */}
+            <circle
+              cx={x(i)}
+              cy={y(v)}
+              r={hitR}
+              fill="transparent"
+              style={{ cursor: 'pointer' }}
+              onPointerEnter={() => setHover(i)}
+              onPointerLeave={() => setHover(null)}
+            />
+          </g>
+        ))}
+        {/* The max label sits on a little pill, the way the card header's
+            stats do — width estimated from the label's character count. */}
+        <rect
+          x={PAD}
+          y={2}
+          width={labelW}
+          height={16}
+          rx={8}
+          fill="var(--surface-2)"
+        />
+        <text
+          x={PAD + labelW / 2}
+          y={14}
+          textAnchor="middle"
+          fontSize="10"
+          fill="var(--muted)"
+        >
+          {maxLabel}
+        </text>
+        <text x={PAD} y={H - 2} fontSize="11" fill="var(--muted)">
+          0
+        </text>
+      </svg>
+      {hover != null ? (
+        <div
+          className={`chart-tip${tipBelow ? ' is-below' : ''}`}
+          style={{ left: `${tipX}%`, top: `${(pts[hover].y / H) * 100}%` }}
+        >
+          <span>{dayLabel(days[hover])}</span>
+          <span>
+            <b>{fmtKcal(kcal[hover])}</b> kcal
+          </span>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
 /**
  * Weight entries inside the window, one calendar day per x unit and a dot
  * on each reading — the phone's WeightTrendChart, hand-rolled like the
- * weight page's chart.
+ * weight page's chart. Hovering a reading lights its crosshair and raises
+ * the tooltip with the day and the kilogram value.
  */
 function WeightTrendChart({
   points,
@@ -180,6 +235,7 @@ function WeightTrendChart({
   windowStart: string;
   windowDays: number;
 }) {
+  const [hover, setHover] = useState<number | null>(null);
   if (points.length < 2) {
     return (
       <div className="empty small">
@@ -205,41 +261,82 @@ function WeightTrendChart({
   const line = smoothPath(pts);
   // The soft area under the line — the app's BarAreaData wash at 0.12 alpha.
   const area = `${line} L${pts[pts.length - 1].x.toFixed(1)},${H - PAD} L${pts[0].x.toFixed(1)},${H - PAD} Z`;
+  const dotR = points.length <= 60 ? 3 : 1.5;
+  const hitR = Math.max(dotR + 7, 11);
+  // As the calorie chart's: clamped inside the card, flipped below when the
+  // reading sits near the top.
+  const tipX =
+    hover == null ? 0 : Math.min(Math.max((pts[hover].x / W) * 100, 8), 92);
+  const tipBelow = hover != null && pts[hover].y < H * 0.3;
 
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label="Weight trend"
-      style={{ width: '100%', height: 'auto', display: 'block' }}
-    >
-      <path d={area} fill="var(--accent)" fillOpacity={0.12} />
-      <path
-        d={line}
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      {points.map((p) => (
-        <circle
-          key={p.day}
-          cx={x(p.day)}
-          cy={y(p.kg)}
-          r={points.length <= 60 ? 3 : 1.5}
-          fill="var(--accent)"
+    <div className="chart-wrap">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label="Weight trend"
+        style={{ width: '100%', height: 'auto', display: 'block' }}
+      >
+        <path d={area} fill="var(--accent)" fillOpacity={0.12} />
+        <path
+          d={line}
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        {hover != null ? (
+          <line
+            x1={pts[hover].x}
+            x2={pts[hover].x}
+            y1={PAD}
+            y2={H - PAD}
+            stroke="var(--border-strong)"
+            strokeWidth="1"
+            strokeDasharray="3 3"
+          />
+        ) : null}
+        {points.map((p, i) => (
+          <g key={p.day}>
+            <circle
+              cx={x(p.day)}
+              cy={y(p.kg)}
+              r={hover === i ? dotR + 1.5 : dotR}
+              fill="var(--accent)"
+              stroke={hover === i ? 'var(--surface)' : 'none'}
+              strokeWidth={hover === i ? 1.5 : 0}
+            />
+            <circle
+              cx={x(p.day)}
+              cy={y(p.kg)}
+              r={hitR}
+              fill="transparent"
+              style={{ cursor: 'pointer' }}
+              onPointerEnter={() => setHover(i)}
+              onPointerLeave={() => setHover(null)}
+            />
+          </g>
+        ))}
+        <text x={PAD} y={PAD - 2} fontSize="11" fill="var(--muted)">
+          {fmtNum(max)} kg
+        </text>
+        <text x={PAD} y={H - 2} fontSize="11" fill="var(--muted)">
+          {fmtNum(min)} kg
+        </text>
+      </svg>
+      {hover != null ? (
+        <div
+          className={`chart-tip${tipBelow ? ' is-below' : ''}`}
+          style={{ left: `${tipX}%`, top: `${(pts[hover].y / H) * 100}%` }}
         >
-          <title>{`${p.day}: ${fmtNum(p.kg)} kg`}</title>
-        </circle>
-      ))}
-      <text x={PAD} y={PAD - 2} fontSize="11" fill="var(--muted)">
-        {fmtNum(max)} kg
-      </text>
-      <text x={PAD} y={H - 2} fontSize="11" fill="var(--muted)">
-        {fmtNum(min)} kg
-      </text>
-    </svg>
+          <span>{dayLabel(points[hover].day)}</span>
+          <span>
+            <b>{fmtNum(points[hover].kg)}</b> kg
+          </span>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

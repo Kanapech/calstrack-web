@@ -894,6 +894,44 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--muted);
 }
 
+/* ---------------------------------------------------------- chart tips -- */
+
+/* The trends charts' hover readout: the svg scales with its card, so the
+   tooltip is positioned in the same percentage space as the point it
+   describes — left/top ride the point, the transform lifts it clear. */
+.chart-wrap {
+  position: relative;
+}
+
+.chart-tip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-md);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+/* A reading near the chart's top would push its tooltip out of the card —
+   it flips under the point instead. */
+.chart-tip.is-below {
+  transform: translate(-50%, 12px);
+}
+
+.chart-tip b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Macro chips under a diary row's title: the three macros at a glance,
    each one a pill with a colored dot, the value in bold, and the label
    muted — the phone app's MealDetailMacroNutrients stat, compacted. */
