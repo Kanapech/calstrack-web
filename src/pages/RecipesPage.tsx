@@ -158,46 +158,52 @@ export function RecipesPage() {
                 c.value != null,
             );
             return (
-              <div className="card recipe-card" key={r.id}>
-                {/* The round, palette-colored pencil — the recipe's edit
-                    action, straddling the card's top-right corner the same
-                    way the diary's meal pencil does: the card owns the
-                    recipe's headline action, folded or not. */}
-                <button
-                  type="button"
-                  className="btn btn-add-round meal-pencil"
-                  onClick={() => setEditor({ existing: r })}
-                  title="Edit"
-                  aria-label={`Edit ${r.name}`}
+              <section className="recipe-item" key={r.id}>
+                {/* The pill IS the recipe, the diary meal's pattern at recipe
+                    scale: name toggle on the left, the per-100 g numbers on
+                    the right, actions at the end, one rounded bar. Folded,
+                    the bar is the whole recipe; deployed, its detail unfurls
+                    beneath it inside the animated rows wrapper. */}
+                <div
+                  className="meal-pill pill-straddle"
+                  onClick={(e) => {
+                    /* The whole bar toggles the recipe's fold; its own
+                       buttons act on their own, so their clicks are ignored
+                       here rather than toggling twice. */
+                    if ((e.target as HTMLElement).closest('button')) return;
+                    setExpanded(isOpen ? null : r.id);
+                  }}
                 >
-                  <PencilIcon width={16} height={16} />
-                </button>
-                <div className="row-item">
-                  <div className="row-main">
-                    <button
-                      type="button"
-                      className="row-title row-expand"
-                      aria-expanded={isOpen}
-                      onClick={() => setExpanded(isOpen ? null : r.id)}
-                    >
-                      <ChevronDownIcon width={14} height={14} />
-                      <span className="row-name">{r.name}</span>
-                    </button>
-                    {/* The recipe's description under its title — visible
-                        folded, not only in the expanded detail. */}
-                    {r.description ? (
-                      <div className="row-desc">{r.description}</div>
-                    ) : null}
-                    <div className="row-sub">
-                      {r.ingredients.length} ingredient
-                      {r.ingredients.length === 1 ? '' : 's'} ·{' '}
-                      {fmtNum(r.totalWeightG)} g
-                      {r.servingsCount != null && r.servingsCount > 0
-                        ? ` · ${r.servingsCount} servings`
-                        : ''}
-                    </div>
+                  {/* The round, palette-colored pencil — the recipe's edit
+                      action, straddling the pill's top-right corner the same
+                      way the diary's meal pencil does. */}
+                  <button
+                    type="button"
+                    className="btn btn-add-round meal-pencil"
+                    onClick={() => setEditor({ existing: r })}
+                    title="Edit"
+                    aria-label={`Edit ${r.name}`}
+                  >
+                    <PencilIcon width={16} height={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="row-expand meal-toggle"
+                    aria-expanded={isOpen}
+                    onClick={() => setExpanded(isOpen ? null : r.id)}
+                  >
+                    <ChevronDownIcon width={14} height={14} />
+                    <span className="row-name">{r.name}</span>
+                  </button>
+                  <span className="meal-pill-summary">
+                    <span>
+                      {/* "—" when no food reported energy, never a misleading
+                          0 — the phone app's #1474 rule. */}
+                      {kcal100 != null ? <b>{fmtKcal(kcal100)}</b> : <b>—</b>}{' '}
+                      kcal/100 g
+                    </span>
                     {chips.length > 0 ? (
-                      <div className="macro-chips">
+                      <span className="macro-chips">
                         {chips.map((c) => (
                           <span className="macro-chip" key={c.macro}>
                             <span
@@ -209,14 +215,10 @@ export function RecipesPage() {
                             </span>
                           </span>
                         ))}
-                      </div>
+                      </span>
                     ) : null}
-                  </div>
-                  <div className="row-value">
-                    {kcal100 != null ? fmtKcal(kcal100) : '—'}{' '}
-                    <span className="unit">kcal/100 g</span>
-                  </div>
-                  <div className="row-actions">
+                  </span>
+                  <div className="section-title-side">
                     <button
                       type="button"
                       className="btn btn-sm btn-icon"
@@ -233,13 +235,34 @@ export function RecipesPage() {
                       onRemove={() => void onDelete(r)}
                     />
                   </div>
-                  {isOpen ? (
-                    <div style={{ flexBasis: '100%' }}>
+                </div>
+                {/* The recipe's detail — description, the batch's shape, and
+                    the ingredient table — deploys under the pill in the same
+                    animated grid track the diary's rows use. */}
+                <div
+                  className={`meal-rows${isOpen ? ' is-open' : ''}`}
+                  inert={!isOpen}
+                >
+                  <div className="meal-rows-inner">
+                    <div className="recipe-detail">
+                      {/* The recipe's description — the first thing the
+                          deployed detail says about the batch. */}
+                      {r.description ? (
+                        <div className="row-desc">{r.description}</div>
+                      ) : null}
+                      <div className="row-sub">
+                        {r.ingredients.length} ingredient
+                        {r.ingredients.length === 1 ? '' : 's'} ·{' '}
+                        {fmtNum(r.totalWeightG)} g
+                        {r.servingsCount != null && r.servingsCount > 0
+                          ? ` · ${r.servingsCount} servings`
+                          : ''}
+                      </div>
                       <RecipeDetail recipe={r} />
                     </div>
-                  ) : null}
+                  </div>
                 </div>
-              </div>
+              </section>
             );
           })}
         </div>

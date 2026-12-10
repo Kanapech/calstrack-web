@@ -687,57 +687,28 @@ export function DiaryPage() {
             void applyMoves([{ intake, patch: { type } }]);
           }}
         >
-          <div className="section-title">
-            {/* The meal's name folds its rows away under this toggle — the
-                editors' disclosure pattern at diary scale. The heading's
-                right side (ⓘ, copy) stays put as siblings, and the fold
-                never touches the meal's card: it shrinks to the pill that
-                carries the mini summary and the edit pencil, so a folded
-                meal still shows what it holds and stays editable — the
-                recipe card's pattern at diary scale. */}
-            <button
-              type="button"
-              className="row-expand meal-toggle"
-              aria-expanded={mealOpen[type]}
-              onClick={() =>
-                setMealOpen((o) => ({ ...o, [type]: !o[type] }))
-              }
-            >
-              <ChevronDownIcon width={14} height={14} />
-              <span className="row-name">{sectionLabel(type)}</span>
-            </button>
-            <div className="section-title-side">
-              {byType[type].length > 0 ? (
-                <>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-icon"
-                    onClick={() => setFacts(type)}
-                    title="Full nutrition facts for this meal"
-                    aria-label={`Nutrition facts for ${sectionLabel(type)}`}
-                  >
-                    <InfoIcon width={15} height={15} />
-                  </button>
-                  {/* Copy the whole meal onto another meal or day: every
-                      entry becomes a fresh intake, so the copies keep their
-                      food-level detail and sync to the phone like any log. */}
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-icon"
-                    onClick={() => setCopy(byType[type])}
-                    title={`Copy this ${sectionLabel(type).toLowerCase()} to another meal or day`}
-                    aria-label={`Copy ${sectionLabel(type)} to another meal or day`}
-                  >
-                    <CopyIcon width={15} height={15} />
-                  </button>
-                </>
-              ) : null}
-            </div>
-          </div>
-          <div className="card">
+          {/* The pill IS the meal, and it replaces the old card
+              wrapper: name toggle on the left, its mini summary — the
+              kcal and the macros its foods report — and the actions on
+              the right, one rounded bar. Folded, the bar is the whole
+              meal; deployed, its rows unfurl beneath it, so a meal
+              reads as one object — a pill, not a heading hovering over
+              a separate block. */}
+          <div
+            className="meal-pill pill-straddle"
+            onClick={(e) => {
+              /* The whole bar toggles the meal's fold — a click anywhere on
+                 the pill deploys or collapses it, the way the phone app's
+                 tile works. The pill's own buttons (name toggle, pencil,
+                 ⓘ, copy) act on their own, so their clicks are ignored
+                 here rather than toggling twice. */
+              if ((e.target as HTMLElement).closest('button')) return;
+              setMealOpen((o) => ({ ...o, [type]: !o[type] }));
+            }}
+          >
             {/* The round, palette-colored pencil — the meal's edit action,
-                straddling the card's top-right corner the way the kcal
-                wheel straddles the macro box's edge: the box owns the
+                straddling the pill's top-right corner the way the kcal
+                wheel straddles the macro box's edge: the pill owns the
                 meal's headline action. It opens the meal editor prefilled
                 with this meal's current intakes. */}
             <button
@@ -755,11 +726,18 @@ export function DiaryPage() {
             >
               <PencilIcon width={16} height={16} />
             </button>
-            {/* The meal's pill: its mini summary — the kcal and the macros
-                its foods report — in one rounded bar, so a folded meal still
-                shows what it holds and keeps its edit action, the way a
-                recipe card never hides its numbers. */}
-            <div className="meal-pill">
+            <button
+              type="button"
+              className="row-expand meal-toggle"
+              aria-expanded={mealOpen[type]}
+              onClick={() =>
+                setMealOpen((o) => ({ ...o, [type]: !o[type] }))
+              }
+            >
+              <ChevronDownIcon width={14} height={14} />
+              <span className="row-name">{sectionLabel(type)}</span>
+            </button>
+            <span className="meal-pill-summary">
               {byType[type].length > 0 ? (
                 <>
                   <span>
@@ -794,9 +772,44 @@ export function DiaryPage() {
                   Nothing logged for this meal.
                 </span>
               )}
-            </div>
-            {mealOpen[type] ? (
-              byType[type].map((i) => {
+            </span>
+            {byType[type].length > 0 ? (
+              <div className="section-title-side">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-icon"
+                  onClick={() => setFacts(type)}
+                  title="Full nutrition facts for this meal"
+                  aria-label={`Nutrition facts for ${sectionLabel(type)}`}
+                >
+                  <InfoIcon width={15} height={15} />
+                </button>
+                {/* Copy the whole meal onto another meal or day: every
+                    entry becomes a fresh intake, so the copies keep their
+                    food-level detail and sync to the phone like any log. */}
+                <button
+                  type="button"
+                  className="btn btn-sm btn-icon"
+                  onClick={() => setCopy(byType[type])}
+                  title={`Copy this ${sectionLabel(type).toLowerCase()} to another meal or day`}
+                  aria-label={`Copy ${sectionLabel(type)} to another meal or day`}
+                >
+                  <CopyIcon width={15} height={15} />
+                </button>
+              </div>
+            ) : null}
+          </div>
+          {/* The rows live in a wrapper the fold animates: a 0fr → 1fr grid
+              track plus an opacity fade, so deploy/collapse glides instead
+              of snapping. The rows stay mounted either way — the track's
+              height is what hides them — and inert keeps the folded rows
+              out of the tab order and off the pointer. */}
+          <div
+            className={`meal-rows${mealOpen[type] ? ' is-open' : ''}`}
+            inert={!mealOpen[type]}
+          >
+            <div className="meal-rows-inner">
+              {byType[type].map((i) => {
                 const t = intakeTotals(i);
                 // The app labels intakes with the meal's own unit, not the
                 // stored unit string — mirror that.
@@ -974,8 +987,8 @@ export function DiaryPage() {
                     </div>
                   </div>
                 );
-              })
-            ) : null}
+              })}
+            </div>
           </div>
         </section>
       ))}
