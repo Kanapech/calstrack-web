@@ -238,6 +238,38 @@ export function MealPicker({
   // Escape closing only the top layer.
   const [infoMeal, setInfoMeal] = useState<Meal | null>(null);
 
+  // "/" jumps to the search box from anywhere in the picker — the diary's
+  // shortcut convention. Typing "/" inside a field is left alone, and the
+  // picker's own facts modal owns the keyboard while it is open.
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        e.key !== '/' ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.isComposing ||
+        infoMeal != null
+      )
+        return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el &&
+        (el.tagName === 'INPUT' ||
+          el.tagName === 'TEXTAREA' ||
+          el.tagName === 'SELECT' ||
+          el.isContentEditable)
+      )
+        return;
+      e.preventDefault();
+      searchRef.current?.focus();
+      searchRef.current?.select();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [infoMeal]);
+
   const trimmed = query.trim();
   const q = trimmed.toLowerCase();
   const remoteActive = q.length >= MIN_QUERY_LENGTH;
@@ -429,6 +461,7 @@ export function MealPicker({
         ))}
       </div>
       <input
+        ref={searchRef}
         type="text"
         className="search-input"
         placeholder={activeTab.placeholder}

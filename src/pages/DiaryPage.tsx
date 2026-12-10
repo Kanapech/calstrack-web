@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -484,6 +485,41 @@ export function DiaryPage() {
     }
   }, [flipGen]);
 
+  // Keyboard shortcuts: ← and → walk the days, t jumps back to today, and n
+  // opens the add form for the first meal with nothing logged yet. They sit
+  // out while a dialog is open — its own keys own the keyboard then — and
+  // while the focus sits in a field, so typing is never hijacked.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el &&
+        (el.tagName === 'INPUT' ||
+          el.tagName === 'TEXTAREA' ||
+          el.tagName === 'SELECT' ||
+          el.isContentEditable)
+      )
+        return;
+      if (editor || copy || nutrition || facts) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setDay((d) => shiftDayKey(d, -1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setDay((d) => shiftDayKey(d, 1));
+      } else if (e.key === 't') {
+        setDay(today);
+      } else if (e.key === 'n') {
+        const type =
+          INTAKE_TYPES.find((t) => byType[t].length === 0) ?? 'breakfast';
+        setEditor({ type, existing: null, mealIntakes: byType[type] });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   // The open facts scope's numbers, ready for the modal: its aggregated
   // per-100 values and how many foods it covers.
   const factsNutrition = facts == null ? null : nutritionByScope[facts];
@@ -549,7 +585,7 @@ export function DiaryPage() {
           <button
             className="btn btn-sm"
             onClick={() => setDay(shiftDayKey(day, -1))}
-            title="Previous day"
+            title="Previous day (←)"
           >
             ‹
           </button>
@@ -559,7 +595,7 @@ export function DiaryPage() {
           <button
             className="btn btn-sm"
             onClick={() => setDay(shiftDayKey(day, 1))}
-            title="Next day"
+            title="Next day (→)"
           >
             ›
           </button>
@@ -567,6 +603,7 @@ export function DiaryPage() {
             <button
               className="btn btn-sm btn-ghost"
               onClick={() => setDay(today)}
+              title="Today (t)"
             >
               Today
             </button>
