@@ -3194,6 +3194,22 @@ input[type='number']::-webkit-outer-spin-button {
   animation: pulse 2s ease-in-out infinite;
 }
 
+/* Writes waiting for the connection: the same pill shape, neutral until
+   they send — the pulse says "work in progress", not "problem". */
+.live-badge.pending {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.live-badge.pending::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 2s ease-in-out infinite;
+}
+
 @keyframes pulse {
   0%,
   100% {

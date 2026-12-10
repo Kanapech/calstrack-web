@@ -29,8 +29,16 @@ function ConnectedShell({
   tab: TabId;
   onTab: (tab: TabId) => void;
 }) {
-  const { status, error, lastSyncedAt, refresh, signOut, userEmail, live } =
-    useStore();
+  const {
+    status,
+    error,
+    lastSyncedAt,
+    refresh,
+    signOut,
+    userEmail,
+    live,
+    pendingWrites,
+  } = useStore();
 
   return (
     <div className="shell">
@@ -53,6 +61,14 @@ function ConnectedShell({
             >
               {live ? 'Live' : 'Offline'}
             </span>
+            {pendingWrites > 0 ? (
+              <span
+                className="live-badge pending"
+                title="Changes made offline are waiting to sync — they send automatically when the connection is back"
+              >
+                {pendingWrites} pending
+              </span>
+            ) : null}
             {userEmail ? <span>{userEmail}</span> : null}
             {lastSyncedAt && !error ? (
               <span>Synced {lastSyncedAt.toLocaleTimeString()}</span>
@@ -90,6 +106,15 @@ function ConnectedShell({
             <button className="btn btn-sm" onClick={() => void refresh()}>
               Try again
             </button>
+          </Banner>
+        ) : null}
+        {pendingWrites > 0 ? (
+          <Banner kind="info">
+            {pendingWrites === 1
+              ? 'One change is'
+              : `${pendingWrites} changes are`}{' '}
+            waiting to sync — made offline, they send automatically once the
+            connection is back.
           </Banner>
         ) : null}
         {tab === 'diary' ? (

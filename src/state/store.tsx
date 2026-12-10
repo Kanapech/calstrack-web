@@ -23,6 +23,15 @@ import {
 import { DEFAULT_SUPABASE_ANON_KEY, DEFAULT_SUPABASE_URL } from '../lib/config';
 import { messageOf } from '../lib/errors';
 import { recordKey, type EntityKind, type SyncRow } from '../lib/protocol';
+import {
+  accountKeyOf,
+  applyPending,
+  isNetworkError,
+  loadQueue,
+  saveQueue,
+  upsertWrite,
+  type PendingWrite,
+} from '../lib/writeQueue';
 
 export type StoreStatus =
   | 'booting'
@@ -47,6 +56,9 @@ interface StoreValue {
   lastSyncedAt: Date | null;
   /** True while the realtime channel is subscribed. */
   live: boolean;
+  /** Writes made while offline (or dropped on a network failure) that are
+   *  still waiting to reach the server — the topbar's pending badge. */
+  pendingWrites: number;
   signIn(
     url: string,
     anonKey: string,
@@ -58,11 +70,11 @@ interface StoreValue {
   signOut(): void;
   refresh(): Promise<void>;
   /** Push one record through the RPC, mirroring it locally as soon as the
-   * write is asked for — the UI moves at once, and a failed RPC rolls the
-   * row back. */
+   * write is asked for — the UI moves at once, a failed RPC rolls the row
+   * back, and a write made offline queues instead of failing. */
   push(kind: EntityKind, id: string, payload: unknown): Promise<void>;
   /** Push a delete as a tombstone, dropping the row locally at once; a
-   * failed RPC brings it back. */
+   * failed RPC brings it back, an offline one queues the tombstone. */
   remove(kind: EntityKind, id: string, payload: unknown): Promise<void>;
 }
 
@@ -124,13 +136,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     rowsRef.current = rows;
   }, [rows]);
+  // The offline queue: the signed-in account's unsent writes, mirrored in
+  // localStorage, plus the count the topbar badge shows. `flushingRef`
+  // keeps two flush passes (the online event and a retry) from sending the
+  // same write twice.
+  const queueRef = useRef<PendingWrite[]>([]);
+  const [pendingWrites, setPendingWrites] = useState(0);
+  const flushingRef = useRef(false);
 
   const load = useCallback(async (c: SupabaseClient, background = false) => {
     setError(null);
     if (!background) setStatus('loading');
     try {
       const fetched = await fetchAllRecords(c);
-      setRows(fetched.filter((r) => r.deleted_at == null));
+      const fresh = fetched.filter((r) => r.deleted_at == null);
+      // A pull must not wipe edits the server has never seen: whatever is
+      // queued re-applies over the fetched rows, exactly as the optimistic
+      // write left them locally.
+      setRows(
+        queueRef.current.length > 0
+          ? applyPending(fresh, queueRef.current)
+          : fresh,
+      );
       setLastSyncedAt(new Date());
       setStatus('ready');
     } catch (e) {
@@ -382,11 +409,106 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await load(client, true);
   }, [client, load]);
 
+  /** The current account's queue bucket, or null when signed out. */
+  const accountOf = useCallback(
+    () =>
+      credentials ? accountKeyOf(credentials.url, credentials.email) : null,
+    [credentials],
+  );
+
+  /** Hold one write back for the next flush: the row stays exactly where
+   *  the optimistic write put it, and the queue remembers the write. */
+  const enqueue = useCallback(
+    (kind: EntityKind, id: string, payload: unknown, deleted: boolean) => {
+      const account = accountOf();
+      if (!account) return;
+      const next = upsertWrite(queueRef.current, {
+        kind,
+        id,
+        payload,
+        deleted,
+        queuedAt: new Date().toISOString(),
+      });
+      queueRef.current = next;
+      saveQueue(account, next);
+      setPendingWrites(next.length);
+    },
+    [accountOf],
+  );
+
+  /** Send everything the queue holds, one write at a time, oldest first.
+   *  A network-shaped failure stops the pass and leaves the write queued —
+   *  the next online event picks it up again. A refused write surfaces its
+   *  error and also stays queued, so nothing is ever dropped silently. */
+  const flush = useCallback(async () => {
+    if (!client || flushingRef.current) return;
+    flushingRef.current = true;
+    try {
+      while (queueRef.current.length > 0 && navigator.onLine) {
+        const account = accountOf();
+        if (!account) return;
+        const head = queueRef.current[0];
+        try {
+          await upsertRecord(
+            client,
+            recordKey(head.kind, head.id),
+            head.payload,
+            head.deleted ? new Date().toISOString() : undefined,
+          );
+        } catch (e) {
+          if (!isNetworkError(e)) {
+            setError(`A queued change could not be sent — ${messageOf(e)}`);
+          }
+          return;
+        }
+        // Drop the sent write from wherever the queue is now: a write
+        // enqueued mid-flight (its own RPC failing offline) joined the
+        // array while this one was in the air and must survive the pass.
+        queueRef.current = queueRef.current.filter((w) => w !== head);
+        saveQueue(account, queueRef.current);
+        setPendingWrites(queueRef.current.length);
+      }
+    } finally {
+      flushingRef.current = false;
+    }
+  }, [client, accountOf]);
+
+  // The queue belongs to the signed-in account: load it whenever the
+  // credentials change, and send whatever it holds right away — a reload
+  // while offline simply waits for the next online event. The load runs a
+  // tick out of the effect's synchronous pass, so its state updates land as
+  // ordinary updates rather than a cascade inside the effect.
+  useEffect(() => {
+    void Promise.resolve().then(() => {
+      if (!client || !credentials) {
+        queueRef.current = [];
+        setPendingWrites(0);
+        return;
+      }
+      const writes = loadQueue(
+        accountKeyOf(credentials.url, credentials.email),
+      );
+      queueRef.current = writes;
+      setPendingWrites(writes.length);
+      if (writes.length > 0) void flush();
+    });
+  }, [client, credentials, flush]);
+
+  // Coming back online is the flush's trigger; writes queued in the
+  // meantime join the same pass.
+  useEffect(() => {
+    const onOnline = () => void flush();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [flush]);
+
   /** The store's optimistic write, shared by push and remove: mirror the row
    *  locally the moment the write is asked for — the UI moves at once — then
    *  let the RPC confirm underneath, rolling the row back to where it was if
-   *  the write fails and rethrowing for the caller to surface. `deleted`
-   *  drops the row instead of replacing it (a tombstone push). */
+   *  the write fails and rethrowing for the caller to surface. An offline
+   *  (or network-failed) write queues instead of failing: the row stands,
+   *  waiting for the connection. `deleted` drops the row instead of
+   *  replacing it (a tombstone push). */
   const writeRecord = useCallback(
     async (
       kind: EntityKind,
@@ -411,6 +533,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               },
             ];
       });
+      // Offline there is nothing to confirm against: the queue holds the
+      // write and the row stays where the optimistic write put it. No
+      // error — the edit stands, waiting for the connection.
+      if (!navigator.onLine) {
+        enqueue(kind, id, payload, deleted);
+        return;
+      }
       try {
         await upsertRecord(
           client,
@@ -419,6 +548,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           deleted ? new Date().toISOString() : undefined,
         );
       } catch (e) {
+        // A network-shaped failure queues the write instead of rolling the
+        // row back — the connection dropped mid-flight, not the write.
+        if (isNetworkError(e)) {
+          enqueue(kind, id, payload, deleted);
+          return;
+        }
         // Roll back only if the row is absent — a realtime event may have
         // re-inserted it meanwhile, and a second copy would duplicate it.
         setRows((prev) =>
@@ -430,7 +565,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         throw e;
       }
     },
-    [client],
+    [client, enqueue],
   );
 
   /** Push one record through the RPC, mirroring it locally as soon as the
@@ -460,6 +595,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       rows,
       lastSyncedAt,
       live,
+      pendingWrites,
       signIn,
       resendConfirmation,
       signOut,
@@ -467,7 +603,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       push,
       remove,
     }),
-    [status, error, notice, pendingEmail, credentials, client, rows, lastSyncedAt, live, signIn, resendConfirmation, signOut, refresh, push, remove],
+    [status, error, notice, pendingEmail, credentials, client, rows, lastSyncedAt, live, pendingWrites, signIn, resendConfirmation, signOut, refresh, push, remove],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
