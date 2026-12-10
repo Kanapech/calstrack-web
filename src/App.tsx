@@ -3,6 +3,7 @@ import { StoreProvider, useStore } from './state/store';
 import { LoginView } from './components/LoginView';
 import { Banner, Spinner, ThemeToggle } from './components/ui';
 import { AccentPicker } from './components/AccentPicker';
+import { ExportDialog } from './components/ExportDialog';
 import { FlameIcon } from './components/icons';
 import { DiaryPage } from './pages/DiaryPage';
 import { TrendsPage } from './pages/TrendsPage';
@@ -39,6 +40,8 @@ function ConnectedShell({
     live,
     pendingWrites,
   } = useStore();
+  // The export dialog: one CSV per dataset, opened from the topbar.
+  const [exporting, setExporting] = useState(false);
 
   return (
     <div className="shell">
@@ -75,6 +78,13 @@ function ConnectedShell({
             ) : null}
             <ThemeToggle />
             <AccentPicker />
+            <button
+              className="btn btn-sm"
+              onClick={() => setExporting(true)}
+              title="Download your log as CSV"
+            >
+              Export
+            </button>
             <button
               className="btn btn-sm"
               onClick={() => void refresh()}
@@ -131,6 +141,9 @@ function ConnectedShell({
           <RecipesPage />
         )}
       </main>
+      {exporting ? (
+        <ExportDialog onClose={() => setExporting(false)} />
+      ) : null}
     </div>
   );
 }
