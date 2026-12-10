@@ -159,6 +159,19 @@ export function RecipesPage() {
             );
             return (
               <div className="card recipe-card" key={r.id}>
+                {/* The round, palette-colored pencil — the recipe's edit
+                    action, straddling the card's top-right corner the same
+                    way the diary's meal pencil does: the card owns the
+                    recipe's headline action, folded or not. */}
+                <button
+                  type="button"
+                  className="btn btn-add-round meal-pencil"
+                  onClick={() => setEditor({ existing: r })}
+                  title="Edit"
+                  aria-label={`Edit ${r.name}`}
+                >
+                  <PencilIcon width={16} height={16} />
+                </button>
                 <div className="row-item">
                   <div className="row-main">
                     <button
@@ -212,15 +225,6 @@ export function RecipesPage() {
                       aria-label={`Nutrition facts for ${r.name}`}
                     >
                       <InfoIcon width={15} height={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-icon"
-                      onClick={() => setEditor({ existing: r })}
-                      title="Edit"
-                      aria-label={`Edit ${r.name}`}
-                    >
-                      <PencilIcon width={15} height={15} />
                     </button>
                     {/* The round cross delete, two-step: cross → ? → ✓
                         before the recipe leaves — no dialog. */}

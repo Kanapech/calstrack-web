@@ -310,28 +310,42 @@ h3 {
   min-width: 0;
 }
 
-/* The meal's mini summary: normal case inside the uppercase heading — the
-   kcal headline and the macro chips the section's foods actually report,
-   the diary rows' chips at section scale. */
-.meal-summary {
-  display: inline-flex;
+/* The meal's pill: a rounded bar holding the meal's mini summary — the kcal
+   headline and the macro chips the section's foods actually report. It rides
+   at the top of the meal's card in both states, so a folded meal still shows
+   what it holds (and keeps its edit pencil), the way a recipe card never
+   hides its numbers. The chips turn surface-white on the beige bar so they
+   read as pills within the pill. */
+.meal-pill {
+  display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  text-transform: none;
-  letter-spacing: normal;
+  gap: 6px 10px;
+  padding: 7px 14px;
+  background: var(--surface-2);
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text);
 }
 
-.meal-summary .macro-chips {
+.meal-pill .macro-chip {
+  background: var(--surface);
+}
+
+.meal-pill .macro-chips {
   margin-top: 0;
 }
 
-.meal-summary b {
+.meal-pill b {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+/* The first row leaves air under the pill; folded, nothing follows it and
+   the card ends clean at the bar. */
+.meal-pill + .row-item {
+  margin-top: 10px;
 }
 
 /* The diary meal section's disclosure: the name folds its rows away — the
@@ -775,10 +789,16 @@ input[type='number']::-webkit-outer-spin-button {
 .recipe-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  /* The gap leaves room for the straddling pencil's halo above each card. */
+  gap: 16px;
 }
 
 .recipe-card {
+  /* The straddle: the card owns its pencil at the top-right corner, the
+     way the diary's meal card does — position for the absolute disc and a
+     right inset so its overhang never runs past the page's edge. */
+  position: relative;
+  margin-right: 10px;
   margin-bottom: 0; /* the gap above owns the spacing */
   transition:
     box-shadow 0.15s ease,

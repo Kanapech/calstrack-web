@@ -690,12 +690,11 @@ export function DiaryPage() {
           <div className="section-title">
             {/* The meal's name folds its rows away under this toggle — the
                 editors' disclosure pattern at diary scale. The heading's
-                right side (running totals, ⓘ, copy) stays put as siblings,
-                so the fold never hides the meal's numbers or its actions;
-                the meal's edit pencil rides inside its card, so it folds
-                away with the rows.
-                Every section folds, empty ones too: their "nothing logged"
-                card hides the same way, keeping a long day short. */}
+                right side (ⓘ, copy) stays put as siblings, and the fold
+                never touches the meal's card: it shrinks to the pill that
+                carries the mini summary and the edit pencil, so a folded
+                meal still shows what it holds and stays editable — the
+                recipe card's pattern at diary scale. */}
             <button
               type="button"
               className="row-expand meal-toggle"
@@ -710,36 +709,6 @@ export function DiaryPage() {
             <div className="section-title-side">
               {byType[type].length > 0 ? (
                 <>
-                  {/* The meal's running total: its kcal and the macros its
-                      foods report — the rows' chips at section scale. */}
-                  <span className="meal-summary">
-                    <span>
-                      {/* "—" when no food in the meal reported energy, never
-                          a misleading 0 — the phone app's #1474 rule. */}
-                      {mealStats[type].energyReported ? (
-                        <>
-                          <b>{fmtKcal(mealStats[type].kcal)}</b> kcal
-                        </>
-                      ) : (
-                        <b>—</b>
-                      )}
-                    </span>
-                    {mealStats[type].chips.length > 0 ? (
-                      <span className="macro-chips">
-                        {mealStats[type].chips.map((c) => (
-                          <span className="macro-chip" key={c.macro}>
-                            <span
-                              className={`macro-dot ${c.macro}`}
-                              aria-hidden="true"
-                            />
-                            <span>
-                              <b>{fmtNum(c.value)}</b> g {c.label}
-                            </span>
-                          </span>
-                        ))}
-                      </span>
-                    ) : null}
-                  </span>
                   <button
                     type="button"
                     className="btn btn-sm btn-icon"
@@ -765,213 +734,249 @@ export function DiaryPage() {
               ) : null}
             </div>
           </div>
-          {mealOpen[type] ? (
-            <div className="card">
-              {/* The round, palette-colored pencil — the meal's edit action,
-                  straddling the card's top-right corner the way the kcal
-                  wheel straddles the macro box's edge: the box owns the
-                  meal's headline action. It opens the meal editor prefilled
-                  with this meal's current intakes. */}
-              <button
-                type="button"
-                className="btn btn-add-round meal-pencil"
-                onClick={() =>
-                  setEditor({
-                    type,
-                    existing: null,
-                    mealIntakes: byType[type],
-                  })
-                }
-                title={`Edit ${sectionLabel(type)}`}
-                aria-label={`Edit ${sectionLabel(type)}`}
-              >
-                <PencilIcon width={16} height={16} />
-              </button>
-              {byType[type].length === 0 ? (
-                <div className="empty small">Nothing logged for this meal.</div>
-              ) : (
-                byType[type].map((i) => {
-                  const t = intakeTotals(i);
-                  // The app labels intakes with the meal's own unit, not the
-                  // stored unit string — mirror that.
-                  const unitLabel = i.meal.mealUnit ?? 'g/ml';
-                  // Only macros the food actually reports become chips, so a
-                  // missing value never shows up as a real 0 (the phone
-                  // app's #1474 rule).
-                  const n = i.meal.nutriments;
-                  const chips = [
-                    {
-                      macro: 'carbs',
-                      label: 'carbs',
-                      value: t.carbs,
-                      reported: n.carbohydrates100 != null,
-                    },
-                    {
-                      macro: 'fat',
-                      label: 'fat',
-                      value: t.fat,
-                      reported: n.fat100 != null,
-                    },
-                    {
-                      macro: 'protein',
-                      label: 'protein',
-                      value: t.protein,
-                      reported: n.proteins100 != null,
-                    },
-                  ].filter((c) => c.reported);
-                  // How far the gap preview slides this row aside: one
-                  // row-height once the dragged entry's landing slot opens
-                  // above it.
-                  const slide = slideFor(type).get(i.id) ?? 0;
-                  return (
-                    <div
-                      className={[
-                        'row-item',
-                        'diary-row',
-                        dragging === i.id ? 'is-dragging' : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                      style={
-                        slide > 0
-                          ? { transform: `translateY(${slide}px)` }
-                          : undefined
-                      }
-                      key={i.id}
-                      data-intake-id={i.id}
-                      // The row is grabbable: within its meal, dropping it on
-                      // another row reorders the list; dropping it on another
-                      // meal's section moves it there. The id rides in the
-                      // drag payload; the drops look it up in the day's entries.
-                      draggable
-                      title="Drag to reorder, or drop on another meal to move it"
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData('text/plain', i.id);
-                        e.dataTransfer.effectAllowed = 'move';
-                        // Measure the slide distance now, while the row is
-                        // still laid out: the gap the preview opens is
-                        // exactly one row tall.
-                        setShiftPx(e.currentTarget.getBoundingClientRect().height);
-                        // Let the browser snapshot the row for its drag
-                        // image first — then lift it off the list and let
-                        // the FLIP pass glide the rest up to close its
-                        // slot, the way the card leaves a Trello board.
-                        window.setTimeout(() => {
-                          captureRows();
-                          setDragging(i.id);
-                          setFlipGen((g) => g + 1);
-                        }, 0);
-                      }}
-                      onDragOver={(e) => {
-                        if (dragging == null || dragging === i.id) {
-                          setDropRow(null);
-                          return;
-                        }
-                        // The row under the pointer is the landing slot —
-                        // whether the entry flies home or in from another
-                        // meal: the gap opens beside it, and the drop re-
-                        // times the entry into this exact spot.
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        const place =
-                          e.clientY < rect.top + rect.height / 2
-                            ? ('before' as const)
-                            : ('after' as const);
-                        setDropRow((d) =>
-                          d != null &&
-                          d.meal === type &&
-                          d.rowId === i.id &&
-                          d.place === place
-                            ? d
-                            : { meal: type, rowId: i.id, place },
-                        );
-                      }}
-                      onDrop={(e) => {
-                        if (dragging == null || dragging === i.id || i.type !== type) return;
-                        e.preventDefault();
-                        e.stopPropagation();
-                        // The row under the pointer is the landing target;
-                        // the gap preview's slot decides which side of it
-                        // the entry lands.
-                        landInSlot(
-                          type,
-                          i.id,
-                          dropRow?.rowId === i.id ? dropRow.place : 'before',
-                        );
-                      }}
-                      onDragEnd={() => {
-                        setDragging(null);
-                        setDropTarget(null);
-                        setDropRow(null);
-                      }}
-                    >
-                      {i.meal.thumbnailImageUrl ? (
-                        <img
-                          className="thumb"
-                          src={i.meal.thumbnailImageUrl}
-                          alt=""
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="thumb" />
-                      )}
-                      <div className="row-main">
-                        <div className="row-title">{mealName(i.meal)}</div>
-                        <div className="row-sub">
-                          {fmtNum(i.amount)} {unitLabel}
-                        </div>
-                        {chips.length > 0 ? (
-                          <div className="macro-chips">
-                            {chips.map((c) => (
-                              <span className="macro-chip" key={c.macro}>
-                                <span
-                                  className={`macro-dot ${c.macro}`}
-                                  aria-hidden="true"
-                                />
-                                <span>
-                                  <b>{fmtNum(c.value)}</b> g {c.label}
-                                </span>
-                              </span>
-                            ))}
-                          </div>
-                        ) : null}
-                      </div>
-                      <div className="row-value">
-                        {fmtKcal(t.kcal)} <span className="unit">kcal</span>
-                      </div>
-                      <div className="row-actions">
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-icon"
-                          onClick={() => setNutrition(i)}
-                          title="Full nutrition facts"
-                          aria-label={`Nutrition facts for ${mealName(i.meal)}`}
-                        >
-                          <InfoIcon width={15} height={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-icon"
-                          onClick={() =>
-                            setEditor({ type: i.type, existing: i })
-                          }
-                          title="Edit"
-                          aria-label={`Edit ${mealName(i.meal)}`}
-                        >
-                          <PencilIcon width={15} height={15} />
-                        </button>
-                        {/* The round cross delete, two-step: cross → ? → ✓
-                            before the entry leaves — no dialog. */}
-                        <DeleteButton
-                          label={`Delete ${mealName(i.meal)}`}
-                          onRemove={() => void onDelete(i)}
-                        />
-                      </div>
-                    </div>
-                  );
+          <div className="card">
+            {/* The round, palette-colored pencil — the meal's edit action,
+                straddling the card's top-right corner the way the kcal
+                wheel straddles the macro box's edge: the box owns the
+                meal's headline action. It opens the meal editor prefilled
+                with this meal's current intakes. */}
+            <button
+              type="button"
+              className="btn btn-add-round meal-pencil"
+              onClick={() =>
+                setEditor({
+                  type,
+                  existing: null,
+                  mealIntakes: byType[type],
                 })
+              }
+              title={`Edit ${sectionLabel(type)}`}
+              aria-label={`Edit ${sectionLabel(type)}`}
+            >
+              <PencilIcon width={16} height={16} />
+            </button>
+            {/* The meal's pill: its mini summary — the kcal and the macros
+                its foods report — in one rounded bar, so a folded meal still
+                shows what it holds and keeps its edit action, the way a
+                recipe card never hides its numbers. */}
+            <div className="meal-pill">
+              {byType[type].length > 0 ? (
+                <>
+                  <span>
+                    {/* "—" when no food in the meal reported energy, never
+                        a misleading 0 — the phone app's #1474 rule. */}
+                    {mealStats[type].energyReported ? (
+                      <>
+                        <b>{fmtKcal(mealStats[type].kcal)}</b> kcal
+                      </>
+                    ) : (
+                      <b>—</b>
+                    )}
+                  </span>
+                  {mealStats[type].chips.length > 0 ? (
+                    <span className="macro-chips">
+                      {mealStats[type].chips.map((c) => (
+                        <span className="macro-chip" key={c.macro}>
+                          <span
+                            className={`macro-dot ${c.macro}`}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            <b>{fmtNum(c.value)}</b> g {c.label}
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  ) : null}
+                </>
+              ) : (
+                <span className="muted small">
+                  Nothing logged for this meal.
+                </span>
               )}
             </div>
-          ) : null}
+            {mealOpen[type] ? (
+              byType[type].map((i) => {
+                const t = intakeTotals(i);
+                // The app labels intakes with the meal's own unit, not the
+                // stored unit string — mirror that.
+                const unitLabel = i.meal.mealUnit ?? 'g/ml';
+                // Only macros the food actually reports become chips, so a
+                // missing value never shows up as a real 0 (the phone
+                // app's #1474 rule).
+                const n = i.meal.nutriments;
+                const chips = [
+                  {
+                    macro: 'carbs',
+                    label: 'carbs',
+                    value: t.carbs,
+                    reported: n.carbohydrates100 != null,
+                  },
+                  {
+                    macro: 'fat',
+                    label: 'fat',
+                    value: t.fat,
+                    reported: n.fat100 != null,
+                  },
+                  {
+                    macro: 'protein',
+                    label: 'protein',
+                    value: t.protein,
+                    reported: n.proteins100 != null,
+                  },
+                ].filter((c) => c.reported);
+                // How far the gap preview slides this row aside: one
+                // row-height once the dragged entry's landing slot opens
+                // above it.
+                const slide = slideFor(type).get(i.id) ?? 0;
+                return (
+                  <div
+                    className={[
+                      'row-item',
+                      'diary-row',
+                      dragging === i.id ? 'is-dragging' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    style={
+                      slide > 0
+                        ? { transform: `translateY(${slide}px)` }
+                        : undefined
+                    }
+                    key={i.id}
+                    data-intake-id={i.id}
+                    // The row is grabbable: within its meal, dropping it on
+                    // another row reorders the list; dropping it on another
+                    // meal's section moves it there. The id rides in the
+                    // drag payload; the drops look it up in the day's entries.
+                    draggable
+                    title="Drag to reorder, or drop on another meal to move it"
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData('text/plain', i.id);
+                      e.dataTransfer.effectAllowed = 'move';
+                      // Measure the slide distance now, while the row is
+                      // still laid out: the gap the preview opens is
+                      // exactly one row tall.
+                      setShiftPx(e.currentTarget.getBoundingClientRect().height);
+                      // Let the browser snapshot the row for its drag
+                      // image first — then lift it off the list and let
+                      // the FLIP pass glide the rest up to close its
+                      // slot, the way the card leaves a Trello board.
+                      window.setTimeout(() => {
+                        captureRows();
+                        setDragging(i.id);
+                        setFlipGen((g) => g + 1);
+                      }, 0);
+                    }}
+                    onDragOver={(e) => {
+                      if (dragging == null || dragging === i.id) {
+                        setDropRow(null);
+                        return;
+                      }
+                      // The row under the pointer is the landing slot —
+                      // whether the entry flies home or in from another
+                      // meal: the gap opens beside it, and the drop re-
+                      // times the entry into this exact spot.
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const place =
+                        e.clientY < rect.top + rect.height / 2
+                          ? ('before' as const)
+                          : ('after' as const);
+                      setDropRow((d) =>
+                        d != null &&
+                        d.meal === type &&
+                        d.rowId === i.id &&
+                        d.place === place
+                          ? d
+                          : { meal: type, rowId: i.id, place },
+                      );
+                    }}
+                    onDrop={(e) => {
+                      if (dragging == null || dragging === i.id || i.type !== type) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      // The row under the pointer is the landing target;
+                      // the gap preview's slot decides which side of it
+                      // the entry lands.
+                      landInSlot(
+                        type,
+                        i.id,
+                        dropRow?.rowId === i.id ? dropRow.place : 'before',
+                      );
+                    }}
+                    onDragEnd={() => {
+                      setDragging(null);
+                      setDropTarget(null);
+                      setDropRow(null);
+                    }}
+                  >
+                    {i.meal.thumbnailImageUrl ? (
+                      <img
+                        className="thumb"
+                        src={i.meal.thumbnailImageUrl}
+                        alt=""
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="thumb" />
+                    )}
+                    <div className="row-main">
+                      <div className="row-title">{mealName(i.meal)}</div>
+                      <div className="row-sub">
+                        {fmtNum(i.amount)} {unitLabel}
+                      </div>
+                      {chips.length > 0 ? (
+                        <div className="macro-chips">
+                          {chips.map((c) => (
+                            <span className="macro-chip" key={c.macro}>
+                              <span
+                                className={`macro-dot ${c.macro}`}
+                                aria-hidden="true"
+                              />
+                              <span>
+                                <b>{fmtNum(c.value)}</b> g {c.label}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                    <div className="row-value">
+                      {fmtKcal(t.kcal)} <span className="unit">kcal</span>
+                    </div>
+                    <div className="row-actions">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-icon"
+                        onClick={() => setNutrition(i)}
+                        title="Full nutrition facts"
+                        aria-label={`Nutrition facts for ${mealName(i.meal)}`}
+                      >
+                        <InfoIcon width={15} height={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-icon"
+                        onClick={() =>
+                          setEditor({ type: i.type, existing: i })
+                        }
+                        title="Edit"
+                        aria-label={`Edit ${mealName(i.meal)}`}
+                      >
+                        <PencilIcon width={15} height={15} />
+                      </button>
+                      {/* The round cross delete, two-step: cross → ? → ✓
+                          before the entry leaves — no dialog. */}
+                      <DeleteButton
+                        label={`Delete ${mealName(i.meal)}`}
+                        onRemove={() => void onDelete(i)}
+                      />
+                    </div>
+                  </div>
+                );
+              })
+            ) : null}
+          </div>
         </section>
       ))}
 
