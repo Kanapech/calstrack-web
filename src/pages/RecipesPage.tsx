@@ -115,6 +115,9 @@ export function RecipesPage() {
     existing: RecipePayload | null;
   } | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  // The head's filter box: empty shows everything, a query narrows by name
+  // or ingredient (see `visible` below).
+  const [filter, setFilter] = useState('');
   const [nutrition, setNutrition] = useState<RecipePayload | null>(null);
   // The ingredient whose summary is open: clicking a table row raises it.
   const [ingredient, setIngredient] = useState<RecipeIngredientPayload | null>(
@@ -138,6 +141,20 @@ export function RecipesPage() {
     [recipes],
   );
 
+  // The filter narrows by recipe name or by any ingredient's name —
+  // cooking by what's in the fridge, not just by dish.
+  const q = filter.trim().toLowerCase();
+  const visible = useMemo(() => {
+    if (!q) return sorted;
+    return sorted.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        r.ingredients.some((ing) =>
+          mealName(ing.snapshotMeal).toLowerCase().includes(q),
+        ),
+    );
+  }, [sorted, q]);
+
   function onDelete(recipe: RecipePayload) {
     void run(() => remove('recipe', recipe.id, recipe));
   }
@@ -148,12 +165,24 @@ export function RecipesPage() {
 
       <div className="page-head">
         <h2>Recipes</h2>
-        <button
-          className="btn btn-primary"
-          onClick={() => setEditor({ existing: null })}
-        >
-          + New recipe
-        </button>
+        <div className="recipes-head">
+          {sorted.length > 0 ? (
+            <input
+              type="search"
+              className="search-input recipe-filter"
+              placeholder="Filter by name or ingredient…"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              aria-label="Filter recipes"
+            />
+          ) : null}
+          <button
+            className="btn btn-primary"
+            onClick={() => setEditor({ existing: null })}
+          >
+            + New recipe
+          </button>
+        </div>
       </div>
 
       {sorted.length === 0 ? (
@@ -162,9 +191,13 @@ export function RecipesPage() {
             No recipes yet. Create one, or sync from the phone.
           </div>
         </div>
+      ) : visible.length === 0 ? (
+        <div className="card">
+          <div className="empty">Nothing matches “{filter.trim()}”.</div>
+        </div>
       ) : (
         <div className="recipe-list">
-          {sorted.map((r) => {
+          {visible.map((r) => {
             const isOpen = expanded === r.id;
             const per = r.aggregatedNutrimentsPer100;
             const kcal100 = per.energyKcal100;

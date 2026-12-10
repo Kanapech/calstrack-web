@@ -983,6 +983,20 @@ input[type='number']::-webkit-outer-spin-button {
   gap: 4px;
 }
 
+/* The recipes head: the filter box beside the new-recipe button. The box
+   keeps the picker's .search-input shape; it just never grows past a
+   comfortable reading width. */
+.recipes-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recipe-filter {
+  width: 240px;
+  max-width: 50vw;
+}
+
 /* The recipe list: each recipe is its own pill — the diary meal's pattern
    at recipe scale — so they read as separate pop-out units instead of
    hairline-separated rows crammed into one slab. The gap leaves room for
