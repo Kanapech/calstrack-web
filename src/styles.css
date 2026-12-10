@@ -743,6 +743,53 @@ input[type='number']::-webkit-outer-spin-button {
   border-bottom-color: transparent;
 }
 
+/* Diary rows don't wash on hover at all — the page stays clean and the
+   row itself answers: the title, the kcal and the action glyphs tint to
+   the accent. No background, no ring, no lift; the tint is the signal.
+   Separation comes from air plus the fading hairline below (see the
+   ::after rule): each row holds its own room, and the soft line tells
+   the eye where one ends and the next begins without ruling the page. */
+.diary-meal .row-item {
+  margin: 0;
+  padding: 12px 14px;
+  border-bottom: none;
+}
+
+.diary-meal .row-item:hover {
+  background: none;
+}
+
+.diary-meal .row-item:hover .row-title,
+.diary-meal .row-item:hover .row-value {
+  color: var(--accent-strong);
+}
+
+.diary-meal .row-item:hover .row-actions .btn {
+  color: var(--accent);
+}
+
+/* The separator, without the ruling: a single hairline that fades out at
+   both ends, so it dissolves into the page instead of drawing a full
+   edge-to-edge rule across it. Structure stays — the old form-row look
+   goes. Inset to the content column so it never touches the pill's
+   footprint above. */
+.diary-meal .row-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--border-strong) 22%,
+    var(--border-strong) 78%,
+    transparent
+  );
+  pointer-events: none;
+}
+
 /* Diary rows are grabbable — drag one onto another meal's section to move
    it, or onto another row to reorder, own meal or foreign: the rows of the
    meal the landing slot lives in slide aside to open the space. The source
