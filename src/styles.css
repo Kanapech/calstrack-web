@@ -393,6 +393,115 @@ h3 {
   background: currentColor;
 }
 
+/* --------------------------------------------------------- heatmap -- */
+
+/* The streak heatmap: the calendar's shape at diary scale — twenty-six
+   week columns of twelve-pixel day cells, tinted from the bare surface up
+   to the full accent by how the day's energy landed against the goal. The
+   tint steps mix the accent into the surface, so they follow the user's
+   accent and both themes for free; where color-mix is missing they simply
+   stay bare rather than break. */
+
+.heatmap {
+  min-width: 0;
+}
+
+.heatmap-months {
+  display: flex;
+  gap: 3px;
+  /* Clear the day-of-week gutter so the labels sit over their columns. */
+  padding-left: 33px;
+  margin-bottom: 4px;
+}
+
+.heatmap-month {
+  flex: 0 0 15px;
+  width: 15px;
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.heatmap-weeks {
+  display: flex;
+  gap: 3px;
+}
+
+.heatmap-dows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 30px;
+  flex-shrink: 0;
+}
+
+.heatmap-dows span {
+  height: 12px;
+  font-size: 9px;
+  line-height: 12px;
+  color: var(--muted);
+  text-align: right;
+  padding-right: 4px;
+}
+
+.heatmap-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.h-cell {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  transition: transform 0.1s ease;
+}
+
+.h-cell.l1 {
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface-2));
+}
+
+.h-cell.l2 {
+  background: color-mix(in srgb, var(--accent) 45%, var(--surface-2));
+}
+
+.h-cell.l3 {
+  background: color-mix(in srgb, var(--accent) 70%, var(--surface-2));
+}
+
+.h-cell.l4 {
+  background: var(--accent);
+}
+
+/* Today wears a ring; future days sit out. */
+.h-cell.is-today {
+  box-shadow: 0 0 0 1.5px var(--accent-strong);
+}
+
+.h-cell.is-future {
+  visibility: hidden;
+}
+
+.h-cell:not(.is-future):hover {
+  transform: scale(1.25);
+}
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.heatmap-legend .h-cell {
+  width: 10px;
+  height: 10px;
+}
+
 /* The meal's pill: the meal itself — a rounded bar holding its name toggle,
    its mini summary (the kcal headline and the macro chips its foods
    actually report), and its actions. Folded, the bar is the whole meal;

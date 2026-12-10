@@ -5,7 +5,12 @@ import { WeightTrendChart } from '../components/charts';
 import { Segmented } from '../components/ui';
 import { FlameIcon } from '../components/icons';
 import { LineChart } from '../components/LineChart';
-import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
+import {
+  dayLabel,
+  fmtKcal,
+  fmtNum,
+  shiftDayKey,
+} from '../lib/format';
 import { localDayKey, payloadDay } from '../lib/protocol';
 import {
   ZERO_TOTALS,
@@ -139,8 +144,119 @@ function CaloriesChart({
   );
 }
 
+/** The heatmap's window: 26 weeks — a little over half a year, the span
+ *  where a streak reads as a pattern. */
+const HEATMAP_WEEKS = 26;
+
+/**
+ * The streak heatmap: twenty-six weeks of logged days in the calendar
+ * shape. Each cell is one day, tinted by how its energy landed against the
+ * synced goal — nothing logged stays bare, and with no goal every logged
+ * day simply lights up. Today wears a ring; future days stay empty.
+ */
+function StreakHeatmap({
+  totalsByDay,
+  goal,
+}: {
+  totalsByDay: Map<string, NutrientTotals>;
+  goal: number | null;
+}) {
+  const today = localDayKey(new Date());
+  // Weeks run Sunday-first and end with the week holding today, so the
+  // grid's last column is always the current one.
+  const [ty, tm, td] = today.split('-').map(Number);
+  const endKey = shiftDayKey(today, 6 - new Date(ty, tm - 1, td).getDay());
+  const weeks: string[][] = [];
+  for (let w = HEATMAP_WEEKS - 1; w >= 0; w--) {
+    const sunday = shiftDayKey(endKey, -w * 7);
+    weeks.push(Array.from({ length: 7 }, (_, d) => shiftDayKey(sunday, d)));
+  }
+
+  // Month labels: a column wears one when its first day opens a new month,
+  // the way calendar apps head their week columns.
+  const monthOf = (dayKey: string) => {
+    const [y, m] = dayKey.split('-').map(Number);
+    return new Date(y, m - 1, 1).toLocaleDateString(undefined, {
+      month: 'short',
+    });
+  };
+  let lastMonth = '';
+  const monthLabels = weeks.map((week) => {
+    const m = monthOf(week[0]);
+    const label = m !== lastMonth ? m : '';
+    lastMonth = m;
+    return label;
+  });
+
+  // How a day tints: bare when nothing was logged; with a goal the step
+  // follows the ratio to it (darker reads as more energy, capped past
+  // 1.2×); without one, every logged day lights the same.
+  const level = (dayKey: string): number => {
+    const t = totalsByDay.get(dayKey);
+    if (!t) return 0;
+    if (goal == null || goal <= 0) return 1;
+    const r = t.kcal / goal;
+    if (r < 0.5) return 1;
+    if (r < 0.85) return 2;
+    if (r < 1.2) return 3;
+    return 4;
+  };
+
+  return (
+    <div
+      className="heatmap"
+      role="img"
+      aria-label={`Logged days over the last ${HEATMAP_WEEKS} weeks`}
+    >
+      <div className="heatmap-months" aria-hidden="true">
+        {monthLabels.map((m, i) => (
+          <span className="heatmap-month" key={i}>
+            {m}
+          </span>
+        ))}
+      </div>
+      <div className="heatmap-weeks">
+        {/* The day-of-week gutter: Mon, Wed, Fri — the calendar apps' habit. */}
+        <div className="heatmap-dows" aria-hidden="true">
+          {['', '', 'Mon', '', 'Wed', '', 'Fri'].map((d, i) => (
+            <span key={i}>{d}</span>
+          ))}
+        </div>
+        {weeks.map((week, wi) => (
+          <div className="heatmap-col" key={wi}>
+            {week.map((dayKey) => {
+              const t = totalsByDay.get(dayKey);
+              const future = dayKey > today;
+              return (
+                <span
+                  key={dayKey}
+                  className={`h-cell l${level(dayKey)}${dayKey === today ? ' is-today' : ''}${future ? ' is-future' : ''}`}
+                  title={
+                    future
+                      ? undefined
+                      : t
+                        ? `${dayLabel(dayKey)} — ${fmtKcal(t.kcal)} kcal${goal ? ` (${Math.round((t.kcal / goal) * 100)}% of goal)` : ''}`
+                        : `${dayLabel(dayKey)} — nothing logged`
+                  }
+                />
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="heatmap-legend" aria-hidden="true">
+        <span>Less</span>
+        {[0, 1, 2, 3, 4].map((lv) => (
+          <span className={`h-cell l${lv}`} key={lv} />
+        ))}
+        <span>More</span>
+      </div>
+    </div>
+  );
+}
+
 export function TrendsPage() {
-  const { intakes, activities, weights } = useRecords();
+  const { intakes, activities, weights, goals } = useRecords();
   const [range, setRange] = useState<RangeKey>('7');
   const [loggingWeight, setLoggingWeight] = useState(false);
 
@@ -263,10 +379,17 @@ export function TrendsPage() {
       weekDelta,
       weightPoints,
       projection,
+      totalsByDay,
     };
   }, [intakes, activities, weights, range]);
 
   const rate = data.projection;
+  // The heatmap tints against the synced daily-kcal goal, when there is
+  // one — the same snapshot the diary's ring rides on.
+  const goal =
+    goals?.payload.kcalGoal != null && goals.payload.kcalGoal > 0
+      ? goals.payload.kcalGoal
+      : null;
 
   return (
     <>
@@ -300,6 +423,16 @@ export function TrendsPage() {
           ) : null}
           <span className="muted small">best {data.streak.longest}</span>
         </div>
+      </div>
+
+      {/* The heatmap: the streak's shape over half a year, one cell per
+          day, tinted against the synced goal. */}
+      <div className="card">
+        <div className="card-head">
+          <h3>Consistency</h3>
+          <span className="badge">last {HEATMAP_WEEKS} weeks</span>
+        </div>
+        <StreakHeatmap totalsByDay={data.totalsByDay} goal={goal} />
       </div>
 
       <div className="card">
