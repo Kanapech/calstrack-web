@@ -5,6 +5,7 @@ import { ActivityEditor } from '../components/ActivityEditor';
 import { ActivityIcon } from '../components/ActivityIcon';
 import { DatePicker } from '../components/DatePicker';
 import { DeleteButton } from '../components/DeleteButton';
+import { WeekStrip, type WeekDayStat } from '../components/WeekStrip';
 import { PencilIcon } from '../components/icons';
 import { Banner, TotalItem } from '../components/ui';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
@@ -53,6 +54,21 @@ export function ActivitiesPage() {
     [dayActivities],
   );
 
+  // What each day of the week strip burns, in one pass over all activities:
+  // the kcal total and the entry count. Burned energy is always a number,
+  // so the strip never shows the "—" a food without reported energy would.
+  const weekStats = useMemo(() => {
+    const map = new Map<string, WeekDayStat>();
+    for (const a of activities) {
+      const d = payloadDay(a.date);
+      const cur = map.get(d) ?? { kcal: 0, energyReported: true, count: 0 };
+      cur.kcal += activityBurned(a);
+      cur.count += 1;
+      map.set(d, cur);
+    }
+    return map;
+  }, [activities]);
+
   function onDelete(activity: ActivityPayload) {
     void run(() => remove('activity', activity.id, activity));
   }
@@ -88,6 +104,10 @@ export function ActivitiesPage() {
         </div>
         <DatePicker value={day} onChange={setDay} />
       </div>
+
+      {/* The week strip, the diary's navigation at activity scale: each cell
+          carries what the day burned. */}
+      <WeekStrip day={day} today={today} onDay={setDay} stats={weekStats} />
 
       <div className="totals">
         <TotalItem

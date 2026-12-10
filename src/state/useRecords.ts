@@ -1,9 +1,26 @@
 import { useMemo } from 'react';
 import { useStore } from './store';
 import { decodeRows, type DecodedRecords } from '../lib/records';
+import { collectKnownMeals } from '../lib/meals';
+import type { Meal } from '../lib/protocol';
 
 /** Typed, decoded view of the store's rows. Re-decodes only when rows change. */
 export function useRecords(): DecodedRecords {
   const { rows } = useStore();
   return useMemo(() => decodeRows(rows), [rows]);
+}
+
+/** Every meal snapshot the user has logged or cooked — the food pool the
+ * diary's picker, the recipe page and the command palette all search over.
+ * One computation, every consumer. */
+export function useKnownMeals(): Meal[] {
+  const { intakes, recipes } = useRecords();
+  return useMemo(
+    () =>
+      collectKnownMeals([
+        ...intakes.map((i) => i.meal),
+        ...recipes.flatMap((r) => r.ingredients.map((ing) => ing.snapshotMeal)),
+      ]),
+    [intakes, recipes],
+  );
 }

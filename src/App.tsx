@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StoreProvider, useStore } from './state/store';
-import { useRecords } from './state/useRecords';
+import { useKnownMeals } from './state/useRecords';
 import { LoginView } from './components/LoginView';
 import { Banner, Spinner, ThemeToggle } from './components/ui';
 import { AccentPicker } from './components/AccentPicker';
@@ -8,7 +8,6 @@ import { CommandPalette, type PaletteCommand } from './components/CommandPalette
 import { ExportDialog } from './components/ExportDialog';
 import { FlameIcon } from './components/icons';
 import { useTheme } from './lib/theme';
-import { collectKnownMeals } from './lib/meals';
 import { shiftDayKey } from './lib/format';
 import { localDayKey, mealName, type Meal } from './lib/protocol';
 import { DiaryPage } from './pages/DiaryPage';
@@ -46,7 +45,7 @@ function ConnectedShell({
     live,
     pendingWrites,
   } = useStore();
-  const { intakes, recipes } = useRecords();
+  const knownMeals = useKnownMeals();
   const { toggle } = useTheme();
   // The export dialog: one CSV per dataset, opened from the topbar.
   const [exporting, setExporting] = useState(false);
@@ -56,6 +55,17 @@ function ConnectedShell({
   const [day, setDay] = useState(() => localDayKey(new Date()));
   const [pick, setPick] = useState<{ meal: Meal; seq: number } | null>(null);
   const [palette, setPalette] = useState(false);
+
+  // Every tab switch goes through here: a pick request lives only as far as
+  // the diary that consumes it, so leaving the tab clears it and coming
+  // back never re-opens the editor the request already opened.
+  const switchTab = useCallback(
+    (t: TabId) => {
+      if (t !== 'diary') setPick(null);
+      onTab(t);
+    },
+    [onTab],
+  );
 
   // Ctrl/⌘+K opens the quick-open from anywhere in the app.
   useEffect(() => {
@@ -74,13 +84,13 @@ function ConnectedShell({
   const commands = useMemo<PaletteCommand[]>(() => {
     const gotoDay = (key: string) => {
       setDay(key);
-      onTab('diary');
+      switchTab('diary');
     };
     const pages: PaletteCommand[] = TABS.map((t) => ({
       id: `page-${t.id}`,
       label: t.label,
       group: 'Pages',
-      run: () => onTab(t.id),
+      run: () => switchTab(t.id),
     }));
     const todayKey = localDayKey(new Date());
     const diary: PaletteCommand[] = [
@@ -123,21 +133,18 @@ function ConnectedShell({
         run: () => signOut(),
       },
     ];
-    const foods: PaletteCommand[] = collectKnownMeals([
-      ...intakes.map((i) => i.meal),
-      ...recipes.flatMap((r) => r.ingredients.map((ing) => ing.snapshotMeal)),
-    ]).map((meal, i) => ({
+    const foods: PaletteCommand[] = knownMeals.map((meal, i) => ({
       id: `food-${i}`,
       label: mealName(meal),
       hint: meal.brands ?? undefined,
       group: 'Foods',
       run: () => {
         setPick((p) => ({ meal, seq: (p?.seq ?? 0) + 1 }));
-        onTab('diary');
+        switchTab('diary');
       },
     }));
     return [...pages, ...diary, ...actions, ...foods];
-  }, [intakes, recipes, onTab, refresh, signOut, toggle]);
+  }, [knownMeals, switchTab, refresh, signOut, toggle]);
 
   return (
     <div className="shell">
@@ -198,7 +205,7 @@ function ConnectedShell({
             <button
               key={t.id}
               className={`tab ${tab === t.id ? 'active' : ''}`}
-              onClick={() => onTab(t.id)}
+              onClick={() => switchTab(t.id)}
             >
               {t.label}
             </button>

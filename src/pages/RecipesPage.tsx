@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
-import { useRecords } from '../state/useRecords';
+import { useKnownMeals, useRecords } from '../state/useRecords';
 import { RecipeEditor } from '../components/RecipeEditor';
 import { MealThumb } from '../components/MealPicker';
 import {
@@ -14,7 +14,6 @@ import { ChevronDownIcon, InfoIcon, PencilIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { MacroChips } from '../components/MacroChips';
 import { macroChips } from '../lib/macroChips';
-import { collectKnownMeals } from '../lib/meals';
 import { fmtKcal, fmtNum } from '../lib/format';
 import { useSaveAction } from '../lib/useSaveAction';
 import {
@@ -110,7 +109,8 @@ function recipeColumns(recipe: RecipePayload): NutrColumn[] {
 
 export function RecipesPage() {
   const { remove } = useStore();
-  const { intakes, recipes } = useRecords();
+  const { recipes } = useRecords();
+  const knownMeals = useKnownMeals();
   const [editor, setEditor] = useState<{
     existing: RecipePayload | null;
   } | null>(null);
@@ -124,15 +124,6 @@ export function RecipesPage() {
     null,
   );
   const { error, run } = useSaveAction();
-
-  const knownMeals = useMemo(
-    () =>
-      collectKnownMeals([
-        ...intakes.map((i) => i.meal),
-        ...recipes.flatMap((r) => r.ingredients.map((ing) => ing.snapshotMeal)),
-      ]),
-    [intakes, recipes],
-  );
 
   // Most recently touched first.
   const sorted = useMemo(

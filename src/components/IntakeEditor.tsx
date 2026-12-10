@@ -55,6 +55,13 @@ function unitForMeal(meal: Meal | null): string {
   return suggestedUnit(meal, BASE_UNITS);
 }
 
+/** A food entering the picked set — a tap, a custom-food confirmation, or
+ * the palette's request — at the plain 100-unit amount, ready for the
+ * user's own number. */
+function seedPick(meal: Meal): PickedItem {
+  return { meal, amountStr: '100', unit: unitForMeal(meal) };
+}
+
 /**
  * Add-or-edit modal for intakes. Amounts are always entered in base units
  * (g / ml), matching how the app stores them — the record's `unit` field is
@@ -143,14 +150,7 @@ export function IntakeEditor({
     }));
     // A food the palette asked for joins the set like any tapped one.
     return initialPick
-      ? [
-          ...fromRecords,
-          {
-            meal: initialPick,
-            amountStr: '100',
-            unit: unitForMeal(initialPick),
-          },
-        ]
+      ? [...fromRecords, seedPick(initialPick)]
       : fromRecords;
   });
   // Existing records the user dropped from the prefilled set. They queue
@@ -203,10 +203,7 @@ export function IntakeEditor({
     if (initial) {
       setMeal(custom);
     } else {
-      setPicked((prev) => [
-        ...prev,
-        { meal: custom, amountStr: '100', unit: unitForMeal(custom) },
-      ]);
+      setPicked((prev) => [...prev, seedPick(custom)]);
     }
     setManual(false);
     setError(null);
@@ -266,10 +263,7 @@ export function IntakeEditor({
         return;
       }
     }
-    setPicked((prev) => [
-      ...prev,
-      { meal: next, amountStr: '100', unit: unitForMeal(next) },
-    ]);
+    setPicked((prev) => [...prev, seedPick(next)]);
   }
 
   function updatePicked(index: number, patch: Partial<PickedItem>) {

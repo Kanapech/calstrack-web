@@ -7,13 +7,14 @@ import {
   type CSSProperties,
 } from 'react';
 import { useStore } from '../state/store';
-import { useRecords } from '../state/useRecords';
+import { useKnownMeals, useRecords } from '../state/useRecords';
 import { KcalGoalRing, MacroRing } from '../components/charts';
 import { IntakeEditor } from '../components/IntakeEditor';
 import { CopyMealsModal } from '../components/CopyMealsModal';
 import { NutritionModal, PER_100_FOOD } from '../components/NutritionModal';
 import { DatePicker } from '../components/DatePicker';
 import { DeleteButton } from '../components/DeleteButton';
+import { WeekStrip, type WeekDayStat } from '../components/WeekStrip';
 import { ChevronDownIcon, CopyIcon, InfoIcon, PencilIcon } from '../components/icons';
 import { Banner, TotalItem } from '../components/ui';
 import { MacroChips } from '../components/MacroChips';
@@ -23,13 +24,11 @@ import {
   reportedNutrients,
   type MacroChip,
 } from '../lib/macroChips';
-import { collectKnownMeals } from '../lib/meals';
 import {
   dayLabel,
   fmtKcal,
   fmtNum,
   shiftDayKey,
-  weekdayShort,
 } from '../lib/format';
 import { messageOf } from '../lib/errors';
 import { useSaveAction } from '../lib/useSaveAction';
@@ -78,6 +77,14 @@ function slotBetween(prevMs: number, nextMs: number): number | null {
   return mid > prevMs && mid < nextMs ? mid : null;
 }
 
+/** The first meal with nothing logged yet — the target both the `n`
+ * shortcut and the palette's food requests open. */
+function firstEmptyMeal(
+  byType: Record<IntakeType, IntakePayload[]>,
+): IntakeType {
+  return INTAKE_TYPES.find((t) => byType[t].length === 0) ?? 'breakfast';
+}
+
 export function DiaryPage({
   day,
   onDay,
@@ -93,7 +100,7 @@ export function DiaryPage({
   pick: { meal: Meal; seq: number } | null;
 }) {
   const { remove, push } = useStore();
-  const { intakes, activities, recipes, goals } = useRecords();
+  const { intakes, activities, goals } = useRecords();
   const [editor, setEditor] = useState<EditorState | null>(null);
   // The diary entries the copy modal is working on — a whole meal section.
   // Copies land as fresh intakes on another meal or day.
@@ -152,35 +159,18 @@ export function DiaryPage({
 
   // The web app has no food database of its own; the picker offers every
   // meal snapshot the user has logged or cooked, from intakes and recipes.
-  const knownMeals = useMemo(
-    () =>
-      collectKnownMeals([
-        ...intakes.map((i) => i.meal),
-        ...recipes.flatMap((r) => r.ingredients.map((ing) => ing.snapshotMeal)),
-      ]),
-    [intakes, recipes],
-  );
+  const knownMeals = useKnownMeals();
 
   const dayIntakes = useMemo(
     () => intakes.filter((i) => payloadDay(i.dateTime) === day),
     [intakes, day],
   );
 
-  // The week strip's seven days: the selected day in the middle, three on
-  // each side, so navigating slides the window instead of jumping it.
-  const weekDays = useMemo(() => {
-    const start = shiftDayKey(day, -3);
-    return Array.from({ length: 7 }, (_, i) => shiftDayKey(start, i));
-  }, [day]);
-
-  // What each of those days adds up to, in one pass over all intakes: the
-  // kcal total, how many foods the day logged, and whether any of them
-  // reported energy — the "—" rule at strip scale.
+  // What each day of the week strip adds up to, in one pass over all
+  // intakes: the kcal total, how many foods the day logged, and whether any
+  // of them reported energy — the "—" rule at strip scale.
   const weekStats = useMemo(() => {
-    const map = new Map<
-      string,
-      { kcal: number; energyReported: boolean; count: number }
-    >();
+    const map = new Map<string, WeekDayStat>();
     for (const i of intakes) {
       const d = payloadDay(i.dateTime);
       const cur = map.get(d) ?? {
@@ -240,8 +230,7 @@ export function DiaryPage({
   if (pick && pick !== handledPick) {
     setHandledPick(pick);
     if (!editor) {
-      const type =
-        INTAKE_TYPES.find((t) => byType[t].length === 0) ?? 'breakfast';
+      const type = firstEmptyMeal(byType);
       setEditor({
         type,
         existing: null,
@@ -546,8 +535,7 @@ export function DiaryPage({
       } else if (e.key === 't') {
         onDay(today);
       } else if (e.key === 'n') {
-        const type =
-          INTAKE_TYPES.find((t) => byType[t].length === 0) ?? 'breakfast';
+        const type = firstEmptyMeal(byType);
         setEditor({ type, existing: null, mealIntakes: byType[type] });
       }
     };
@@ -650,37 +638,7 @@ export function DiaryPage({
       {/* The week strip: seven days around the selected one, each carrying
           its logged kcal. Click any cell — or press ←/→ — to travel; today
           keeps its dot, selected or not. */}
-      <div className="week-strip" role="group" aria-label="Week navigation">
-        {weekDays.map((d) => {
-          const stat = weekStats.get(d);
-          const count = stat?.count ?? 0;
-          const logged = count > 0 && stat != null;
-          return (
-            <button
-              key={d}
-              type="button"
-              className={`week-cell${d === day ? ' is-selected' : ''}${d === today ? ' is-today' : ''}`}
-              onClick={() => onDay(d)}
-              aria-current={d === day ? 'date' : undefined}
-              aria-label={
-                logged && stat
-                  ? `${dayLabel(d)}, ${fmtKcal(stat.kcal)} kcal`
-                  : `${dayLabel(d)}, nothing logged`
-              }
-            >
-              <span className="week-cell-dow">{weekdayShort(d)}</span>
-              <span className="week-cell-num">{Number(d.slice(8, 10))}</span>
-              <span className="week-cell-kcal">
-                {logged && stat
-                  ? stat.energyReported
-                    ? fmtKcal(stat.kcal)
-                    : '—'
-                  : ''}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <WeekStrip day={day} today={today} onDay={onDay} stats={weekStats} />
 
       {/* The day's own heading row: the totals below are the headline, and
           the ⓘ opens the whole day's full nutrient table. */}
