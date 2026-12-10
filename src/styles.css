@@ -878,6 +878,22 @@ input[type='number']::-webkit-outer-spin-button {
   flex-shrink: 0;
 }
 
+/* The activity's icon tile: the diary thumb's footprint (same 40 px, same
+   surface-2 chip) holding the family's stroke icon in muted ink — the
+   glyph carries the meaning, the tile just gives it a place. */
+.activity-thumb {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
 /* Macro chips under a diary row's title: the three macros at a glance,
    each one a pill with a colored dot, the value in bold, and the label
    muted — the phone app's MealDetailMacroNutrients stat, compacted. */

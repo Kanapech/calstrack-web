@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { ActivityEditor } from '../components/ActivityEditor';
+import { ActivityIcon } from '../components/ActivityIcon';
 import { DatePicker } from '../components/DatePicker';
 import { DeleteButton } from '../components/DeleteButton';
 import { PencilIcon } from '../components/icons';
@@ -135,6 +136,12 @@ export function ActivitiesPage() {
             ].filter((s): s is string => s != null);
             return (
               <div className="row-item" key={a.id}>
+                {/* The activity's icon tile — the phone app's per-activity
+                    glyph, so the family (walk, bike, swim, lift…) reads at a
+                    glance beside the name. */}
+                <span className="activity-thumb">
+                  <ActivityIcon activity={a} />
+                </span>
                 <div className="row-main">
                   <div className="row-title">{activityLabel(a)}</div>
                   {details.length > 0 || !isCustom ? (
