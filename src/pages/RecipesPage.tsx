@@ -159,7 +159,7 @@ export function RecipesPage() {
         <div className="recipes-head">
           {sorted.length > 0 ? (
             <input
-              type="search"
+              type="text"
               className="search-input recipe-filter"
               placeholder="Filter by name or ingredient…"
               value={filter}

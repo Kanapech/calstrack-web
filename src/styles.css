@@ -1093,17 +1093,30 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 /* The recipes head: the filter box beside the new-recipe button. The box
-   keeps the picker's .search-input shape; it just never grows past a
-   comfortable reading width. */
+   keeps the picker's .search-input shape; it takes the space the head
+   offers, up to a comfortable reading width, and shrinks gracefully
+   instead of clipping — and its padding matches the button's, so the two
+   sit on one true line. */
 .recipes-head {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+/* The button keeps its own width — squeezed together, the two would
+   share the shortfall and the label would wrap to two lines. The filter
+   box takes the whole squeeze instead. */
+.recipes-head .btn {
+  flex: none;
 }
 
 .recipe-filter {
-  width: 240px;
-  max-width: 50vw;
+  flex: 0 1 300px;
+  min-width: 120px;
+  padding-block: 7px;
 }
 
 /* The recipe list: each recipe is its own pill — the diary meal's pattern
