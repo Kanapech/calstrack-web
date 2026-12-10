@@ -473,6 +473,13 @@ h3 {
   position: relative;
   margin-top: 26px;
   margin-right: 10px;
+  /* The recipe card's hover treatment: the shadow deepens, nothing moves —
+     the straddling pencil rides along unchanged. */
+  transition: box-shadow 0.15s ease;
+}
+
+.diary-meal > .card:hover {
+  box-shadow: var(--shadow-md);
 }
 
 .meal-pencil {
