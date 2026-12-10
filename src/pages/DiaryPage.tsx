@@ -11,6 +11,7 @@ import { useKnownMeals, useRecords } from '../state/useRecords';
 import { KcalGoalRing, MacroRing } from '../components/charts';
 import { IntakeEditor } from '../components/IntakeEditor';
 import { CopyMealsModal } from '../components/CopyMealsModal';
+import { MealThumb } from '../components/MealPicker';
 import { NutritionModal, PER_100_FOOD } from '../components/NutritionModal';
 import { DatePicker } from '../components/DatePicker';
 import { DeleteButton } from '../components/DeleteButton';
@@ -809,6 +810,15 @@ export function DiaryPage({
               }
             >
               <ChevronDownIcon width={14} height={14} />
+              {/* The meal's type icon before the name — the same icon the
+                  summary windows wear, so the pill and its facts modal
+                  read as one family. */}
+              <MealTypeIcon
+                type={type}
+                width={15}
+                height={15}
+                className="meal-icon"
+              />
               <span className="row-name">{INTAKE_LABELS[type]}</span>
             </button>
             <span className="meal-pill-summary">
@@ -978,16 +988,20 @@ export function DiaryPage({
                       setDropRow(null);
                     }}
                   >
-                    {i.meal.thumbnailImageUrl ? (
-                      <img
-                        className="thumb"
-                        src={i.meal.thumbnailImageUrl}
-                        alt=""
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="thumb" />
-                    )}
+                    {/* The picture rule in full: the photo (thumbnail or
+                        main image), else the head-noun emoji, else the
+                        meal's own type icon — the tile always carries
+                        something, so rows keep their rhythm. */}
+                    <MealThumb
+                      meal={i.meal}
+                      className="thumb"
+                      emojiClassName="thumb thumb-emoji"
+                      fallback={
+                        <span className="thumb thumb-icon" aria-hidden="true">
+                          <MealTypeIcon type={i.type} />
+                        </span>
+                      }
+                    />
                     <div className="row-main">
                       <div className="row-title">{mealName(i.meal)}</div>
                       <div className="row-sub">

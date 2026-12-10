@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useStore } from '../state/store';
 import { mealName, type Meal } from '../lib/protocol';
 import { fmtKcal } from '../lib/format';
@@ -69,27 +69,47 @@ const IDLE_SECTION: SectionState = {
 /**
  * A food's picture: its product photo when it carries one, else the
  * head-noun emoji placeholder for photo-less backend foods (FDC/BLS ship
- * no images) — the one picture rule, see lib/meals.ts's mealPicture.
- * OFF products are branded and keep their photo (or nothing); custom and
- * recipe rows are untouched.
+ * no images), else the optional fallback — the one picture rule, see
+ * lib/meals.ts's mealPicture. The caller's classes own the slot's
+ * footprint; OFF products are branded and keep their photo (or nothing).
  */
-export function MealThumb({ meal }: { meal: Meal }) {
+export function MealThumb({
+  meal,
+  className = 'pick-thumb',
+  emojiClassName = 'pick-emoji',
+  fallback,
+}: {
+  meal: Meal;
+  /** The photo's classes — the caller's picture slot owns the footprint. */
+  className?: string;
+  /** The emoji's classes, the photo slot's size-sibling. */
+  emojiClassName?: string;
+  /** What to show when the meal carries neither a photo nor an emoji — a
+   * meal-type icon tile in the diary's rows, say. None shows nothing. */
+  fallback?: ReactNode;
+}) {
   const { src, emoji } = mealPicture(meal);
-  return src ? (
-    <img
-      className="pick-thumb"
-      src={src}
-      alt=""
-      loading="lazy"
-      onError={(e) => {
-        e.currentTarget.style.display = 'none';
-      }}
-    />
-  ) : emoji ? (
-    <span className="pick-emoji" aria-hidden="true">
-      {emoji}
-    </span>
-  ) : null;
+  if (src) {
+    return (
+      <img
+        className={className}
+        src={src}
+        alt=""
+        loading="lazy"
+        onError={(e) => {
+          e.currentTarget.style.display = 'none';
+        }}
+      />
+    );
+  }
+  if (emoji) {
+    return (
+      <span className={emojiClassName} aria-hidden="true">
+        {emoji}
+      </span>
+    );
+  }
+  return fallback ?? null;
 }
 
 export function MealLine({
@@ -537,10 +557,6 @@ export function MealSummary({
   onInfo?: () => void;
 }) {
   const n = meal.nutriments;
-  // Product picture when the meal carries one, else the head-noun emoji for
-  // photo-less backend foods — the one picture rule (lib/meals.ts), the
-  // same as the picker rows and the nutrition modal's hero.
-  const { src: image, emoji } = mealPicture(meal);
   // The three macros as scannable chips — the diary rows' pattern — so the
   // numbers read at a glance instead of as a run-on sentence. Only the
   // macros the food actually reports get a chip.
@@ -548,21 +564,12 @@ export function MealSummary({
   return (
     <div className="card" style={{ margin: '8px 0 12px', padding: 12 }}>
       <div className="row-item" style={{ padding: 0, border: 'none' }}>
-        {image ? (
-          <img
-            className="summary-thumb"
-            src={image}
-            alt=""
-            loading="lazy"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none';
-            }}
-          />
-        ) : emoji ? (
-          <span className="summary-emoji" aria-hidden="true">
-            {emoji}
-          </span>
-        ) : null}
+        {/* The one picture rule, at the summary card's footprint. */}
+        <MealThumb
+          meal={meal}
+          className="summary-thumb"
+          emojiClassName="summary-emoji"
+        />
         <div className="row-main">
           <div className="row-title">{mealName(meal)}</div>
           <div className="row-sub">

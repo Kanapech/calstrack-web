@@ -7,6 +7,8 @@ import { fmtKcal, fmtNum } from '../lib/format';
 import { intakeTotals, sumTotals } from '../lib/totals';
 import { messageOf } from '../lib/errors';
 import { useSaveAction } from '../lib/useSaveAction';
+import { MealThumb } from './MealPicker';
+import { MealTypeIcon } from './icons';
 import {
   INTAKE_LABELS,
   INTAKE_TYPES,
@@ -142,16 +144,18 @@ export function CopyMealsModal({
             const unitLabel = source.meal.mealUnit ?? 'g/ml';
             return (
               <div className="row-item" key={source.id}>
-                {source.meal.thumbnailImageUrl ? (
-                  <img
-                    className="thumb"
-                    src={source.meal.thumbnailImageUrl}
-                    alt=""
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="thumb" />
-                )}
+                {/* The diary rows' own picture treatment: photo, emoji,
+                    or the meal-type icon — the same tile, the same rule. */}
+                <MealThumb
+                  meal={source.meal}
+                  className="thumb"
+                  emojiClassName="thumb thumb-emoji"
+                  fallback={
+                    <span className="thumb thumb-icon" aria-hidden="true">
+                      <MealTypeIcon type={source.type} />
+                    </span>
+                  }
+                />
                 <div className="row-main">
                   <div className="row-title">{mealName(source.meal)}</div>
                   <div className="row-sub">
