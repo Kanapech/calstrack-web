@@ -6,7 +6,12 @@ import { Banner, Spinner, ThemeToggle } from './components/ui';
 import { AccentPicker } from './components/AccentPicker';
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette';
 import { ExportDialog } from './components/ExportDialog';
-import { FlameIcon } from './components/icons';
+import {
+  DownloadIcon,
+  FlameIcon,
+  RefreshIcon,
+  SignOutIcon,
+} from './components/icons';
 import { useTheme } from './lib/theme';
 import { shiftDayKey } from './lib/format';
 import { localDayKey, mealName, type Meal } from './lib/protocol';
@@ -156,6 +161,20 @@ function ConnectedShell({
             </span>
             CalsTrack Web
           </span>
+          {/* The pills ride the brand's row, on the window's centre line:
+              brand and status grow around them — the header is one
+              horizontal line. */}
+          <nav className="tabs">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                className={`tab ${tab === t.id ? 'active' : ''}`}
+                onClick={() => switchTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </nav>
           <span className="topbar-status">
             <span
               className={`live-badge ${live ? 'on' : ''}`}
@@ -181,36 +200,36 @@ function ConnectedShell({
             ) : null}
             <ThemeToggle />
             <AccentPicker />
+            {/* The bar's actions as glyphs, the way ThemeToggle and the
+                accent picker already are — the labels ride in the
+                hover flyout, and the bar keeps its air. */}
             <button
-              className="btn btn-sm"
+              className="btn btn-sm btn-icon btn-flyout"
               onClick={() => setExporting(true)}
-              title="Download your log as CSV"
+              data-label="Export CSV"
+              aria-label="Export CSV"
             >
-              Export
+              <DownloadIcon />
             </button>
             <button
-              className="btn btn-sm"
+              className="btn btn-sm btn-icon btn-flyout"
               onClick={() => void refresh()}
               disabled={status === 'loading'}
+              data-label={status === 'loading' ? 'Syncing…' : 'Refresh'}
+              aria-label={status === 'loading' ? 'Syncing…' : 'Refresh'}
             >
-              {status === 'loading' ? 'Syncing…' : 'Refresh'}
+              <RefreshIcon />
             </button>
-            <button className="btn btn-sm btn-ghost" onClick={signOut}>
-              Sign out
+            <button
+              className="btn btn-sm btn-icon btn-flyout btn-ghost"
+              onClick={signOut}
+              data-label="Sign out"
+              aria-label="Sign out"
+            >
+              <SignOutIcon />
             </button>
           </span>
         </div>
-        <nav className="tabs">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              className={`tab ${tab === t.id ? 'active' : ''}`}
-              onClick={() => switchTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
       </header>
       <main className="page">
         {error ? (

@@ -22,9 +22,9 @@ export function AccentPicker() {
     <>
       <button
         type="button"
-        className="btn btn-sm btn-icon"
+        className="btn btn-sm btn-icon btn-flyout"
         onClick={() => setOpen(true)}
-        title="Accent colour"
+        data-label="Accent colour"
         aria-label="Choose accent colour"
       >
         <PaletteIcon />

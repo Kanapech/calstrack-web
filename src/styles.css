@@ -165,9 +165,12 @@ h3 {
 }
 
 .topbar-inner {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 10px 16px;
+  /* The bar runs the full width of the window: the brand hugs the left,
+     the status row hugs the right, and the line between them reads as one
+     long horizontal stroke — no centered column floating in the middle.
+     Slim vertically, with the page's own padding keeping contents off the
+     rim on narrow screens. */
+  padding: 8px 16px;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -183,6 +186,10 @@ h3 {
   gap: 9px;
   white-space: nowrap;
   letter-spacing: -0.01em;
+  /* Grows by one share, matching the status row, so the pills between
+     them land on the window's true centre. */
+  flex: 1;
+  min-width: 0;
 }
 
 .brand-mark {
@@ -197,10 +204,14 @@ h3 {
 }
 
 .topbar-status {
-  margin-left: auto;
+  /* Grows by one share, matching the brand, so the pills stay centred;
+     the glyphs ride the row's right edge. */
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: flex-end;
+  gap: 12px;
   color: var(--muted);
   font-size: 13px;
 }
@@ -213,9 +224,10 @@ h3 {
 }
 
 .tabs {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 6px 16px 10px;
+  /* The pills sit in the flow at their natural width; the brand and the
+     status row each grow around them, so the centre they leave is the
+     window's centre — not merely the middle of whatever space is left. */
+  flex: none;
   display: flex;
   gap: 6px;
   overflow-x: auto;
@@ -691,6 +703,43 @@ h3 {
 
 .btn-icon {
   padding: 6px 8px;
+}
+
+/* The bar's glyph buttons wear their label as a flyout: the icon stays
+   put, the text slides out beneath on hover or keyboard focus — no
+   layout shift for the row, and the flyout IS the tooltip, so the
+   callers drop their native title rather than doubling up. */
+.btn-flyout {
+  position: relative;
+}
+
+.btn-flyout::after {
+  content: attr(data-label);
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 9px);
+  left: 50%;
+  transform: translate(-50%, -4px);
+  opacity: 0;
+  pointer-events: none;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 5px 9px;
+  border-radius: 7px;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+  transition:
+    opacity 0.14s ease,
+    transform 0.14s ease;
+}
+
+.btn-flyout:hover::after,
+.btn-flyout:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 /* The diary meal's round pencil — a filled accent disc carrying the meal's

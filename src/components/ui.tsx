@@ -200,9 +200,9 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      className="btn btn-sm btn-icon"
+      className="btn btn-sm btn-icon btn-flyout"
       onClick={toggle}
-      title={label}
+      data-label={label}
       aria-label={label}
     >
       {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
