@@ -805,9 +805,11 @@ input[type='number']::-webkit-outer-spin-button {
     transform 0.15s ease;
 }
 
+/* Hover lifts the card's shadow only — no translateY. The card owns a
+   straddling pencil, so the whole block sliding under the cursor (pencil
+   and all) reads as the layout twitching; the shadow alone is the lift. */
 .recipe-card:hover {
   box-shadow: var(--shadow-md);
-  transform: translateY(-1px);
 }
 
 /* Inside its own card the row IS the card — drop the stray hairline, the
