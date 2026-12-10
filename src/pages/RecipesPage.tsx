@@ -9,14 +9,25 @@ import { ChevronDownIcon, InfoIcon, PencilIcon } from '../components/icons';
 import { Banner } from '../components/ui';
 import { collectKnownMeals } from '../lib/meals';
 import { fmtKcal, fmtNum } from '../lib/format';
-import { mealName, type RecipePayload } from '../lib/protocol';
+import {
+  mealName,
+  type RecipeIngredientPayload,
+  type RecipePayload,
+} from '../lib/protocol';
 
 /**
  * The expanded row's ingredient list. Nutrition lives in the modal behind
  * the row's ⓘ button, so it isn't duplicated here. The description sits
  * under the row's title instead, so it's visible folded as well.
  */
-function RecipeDetail({ recipe }: { recipe: RecipePayload }) {
+function RecipeDetail({
+  recipe,
+  onPick,
+}: {
+  recipe: RecipePayload;
+  /** Clicking an ingredient row raises that food's nutrition summary. */
+  onPick: (ingredient: RecipeIngredientPayload) => void;
+}) {
   return (
     <div style={{ padding: '4px 0 8px' }}>
       <table className="table">
@@ -28,7 +39,20 @@ function RecipeDetail({ recipe }: { recipe: RecipePayload }) {
         </thead>
         <tbody>
           {recipe.ingredients.map((ing, i) => (
-            <tr key={i}>
+            /* The row is the food's summary now: clicking it raises the
+               nutrition modal for that ingredient, the way a diary row
+               does for its intake. */
+            <tr
+              key={i}
+              role="button"
+              tabIndex={0}
+              onClick={() => onPick(ing)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                onPick(ing);
+              }}
+            >
               <td>
                 {/* The food's picture beside its name — the same thumbnail
                     rule (photo, or the emoji fallback) the picker rows
@@ -87,6 +111,10 @@ export function RecipesPage() {
   } | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [nutrition, setNutrition] = useState<RecipePayload | null>(null);
+  // The ingredient whose summary is open: clicking a table row raises it.
+  const [ingredient, setIngredient] = useState<RecipeIngredientPayload | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   const knownMeals = useMemo(
@@ -258,7 +286,7 @@ export function RecipesPage() {
                           ? ` · ${r.servingsCount} servings`
                           : ''}
                       </div>
-                      <RecipeDetail recipe={r} />
+                      <RecipeDetail recipe={r} onPick={setIngredient} />
                     </div>
                   </div>
                 </div>
@@ -283,6 +311,26 @@ export function RecipesPage() {
           nutriments={nutrition.aggregatedNutrimentsPer100}
           columns={recipeColumns(nutrition)}
           onClose={() => setNutrition(null)}
+        />
+      ) : null}
+
+      {/* The clicked ingredient's summary: its own food's facts, per 100 g
+          and scaled to the amount the recipe enters — the same modal the
+          diary rows raise for their intakes. */}
+      {ingredient ? (
+        <NutritionModal
+          title={mealName(ingredient.snapshotMeal)}
+          meal={ingredient.snapshotMeal}
+          nutriments={ingredient.snapshotMeal.nutriments}
+          columns={[
+            { label: 'Per 100 g', scale: 1 },
+            {
+              label: `${fmtNum(ingredient.amount)} ${ingredient.unit}`,
+              scale: ingredient.amount / 100,
+              hero: true,
+            },
+          ]}
+          onClose={() => setIngredient(null)}
         />
       ) : null}
     </>

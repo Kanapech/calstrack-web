@@ -3082,6 +3082,11 @@ input[type='number']::-webkit-outer-spin-button {
   background-image: none;
 }
 
+/* The rows are the food's summary now — the cursor says clickable. */
+.recipe-detail .table tbody tr {
+  cursor: pointer;
+}
+
 .recipe-detail .table tbody tr:hover td {
   color: var(--accent-strong);
 }

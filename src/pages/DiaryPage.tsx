@@ -841,6 +841,9 @@ export function DiaryPage() {
                 // above it.
                 const slide = slideFor(type).get(i.id) ?? 0;
                 return (
+                  /* Clicking the row raises the item's nutrition summary —
+                     the ⓘ button this replaces. The row's own buttons act
+                     on their own, so their clicks are ignored here. */
                   <div
                     className={[
                       'row-item',
@@ -856,12 +859,23 @@ export function DiaryPage() {
                     }
                     key={i.id}
                     data-intake-id={i.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest('button')) return;
+                      setNutrition(i);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter' && e.key !== ' ') return;
+                      e.preventDefault();
+                      setNutrition(i);
+                    }}
                     // The row is grabbable: within its meal, dropping it on
                     // another row reorders the list; dropping it on another
                     // meal's section moves it there. The id rides in the
                     // drag payload; the drops look it up in the day's entries.
                     draggable
-                    title="Drag to reorder, or drop on another meal to move it"
+                    title="Click for the nutrition summary — drag to reorder, or drop on another meal to move it"
                     onDragStart={(e) => {
                       e.dataTransfer.setData('text/plain', i.id);
                       e.dataTransfer.effectAllowed = 'move';
@@ -956,15 +970,6 @@ export function DiaryPage() {
                       {fmtKcal(t.kcal)} <span className="unit">kcal</span>
                     </div>
                     <div className="row-actions">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-icon"
-                        onClick={() => setNutrition(i)}
-                        title="Full nutrition facts"
-                        aria-label={`Nutrition facts for ${mealName(i.meal)}`}
-                      >
-                        <InfoIcon width={15} height={15} />
-                      </button>
                       <button
                         type="button"
                         className="btn btn-sm btn-icon"
