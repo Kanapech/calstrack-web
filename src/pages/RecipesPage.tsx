@@ -3,12 +3,20 @@ import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { RecipeEditor } from '../components/RecipeEditor';
 import { MealThumb } from '../components/MealPicker';
-import { NutritionModal, type NutrColumn } from '../components/NutritionModal';
+import {
+  NutritionModal,
+  PER_100_FOOD,
+  PER_100_RECIPE,
+  type NutrColumn,
+} from '../components/NutritionModal';
 import { DeleteButton } from '../components/DeleteButton';
 import { ChevronDownIcon, InfoIcon, PencilIcon } from '../components/icons';
 import { Banner } from '../components/ui';
+import { MacroChips } from '../components/MacroChips';
+import { macroChips } from '../lib/macroChips';
 import { collectKnownMeals } from '../lib/meals';
 import { fmtKcal, fmtNum } from '../lib/format';
+import { useSaveAction } from '../lib/useSaveAction';
 import {
   mealName,
   type RecipeIngredientPayload,
@@ -87,7 +95,7 @@ function recipeColumns(recipe: RecipePayload): NutrColumn[] {
       ? recipe.servingsCount
       : null;
   const columns: NutrColumn[] = [
-    { label: 'Per 100 g', scale: 1 },
+    { label: PER_100_RECIPE, scale: 1 },
     { label: 'Recipe total', scale: totalScale, hero: servings == null },
   ];
   if (servings != null) {
@@ -112,7 +120,7 @@ export function RecipesPage() {
   const [ingredient, setIngredient] = useState<RecipeIngredientPayload | null>(
     null,
   );
-  const [error, setError] = useState<string | null>(null);
+  const { error, run } = useSaveAction();
 
   const knownMeals = useMemo(
     () =>
@@ -130,13 +138,8 @@ export function RecipesPage() {
     [recipes],
   );
 
-  async function onDelete(recipe: RecipePayload) {
-    setError(null);
-    try {
-      await remove('recipe', recipe.id, recipe);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
+  function onDelete(recipe: RecipePayload) {
+    void run(() => remove('recipe', recipe.id, recipe));
   }
 
   return (
@@ -166,22 +169,7 @@ export function RecipesPage() {
             const per = r.aggregatedNutrimentsPer100;
             const kcal100 = per.energyKcal100;
             // Per-100 g chips, same reported-only rule as the diary rows.
-            const chips = [
-              {
-                macro: 'carbs',
-                label: 'carbs',
-                value: per.carbohydrates100,
-              },
-              { macro: 'fat', label: 'fat', value: per.fat100 },
-              {
-                macro: 'protein',
-                label: 'protein',
-                value: per.proteins100,
-              },
-            ].filter(
-              (c): c is { macro: 'carbs' | 'fat' | 'protein'; label: string; value: number } =>
-                c.value != null,
-            );
+            const chips = macroChips(per);
             return (
               <section className="recipe-item" key={r.id}>
                 {/* The pill IS the recipe, the diary meal's pattern at recipe
@@ -238,21 +226,7 @@ export function RecipesPage() {
                       {kcal100 != null ? <b>{fmtKcal(kcal100)}</b> : <b>—</b>}{' '}
                       kcal/100 g
                     </span>
-                    {chips.length > 0 ? (
-                      <span className="macro-chips">
-                        {chips.map((c) => (
-                          <span className="macro-chip" key={c.macro}>
-                            <span
-                              className={`macro-dot ${c.macro}`}
-                              aria-hidden="true"
-                            />
-                            <span>
-                              <b>{fmtNum(c.value)}</b> g {c.label}
-                            </span>
-                          </span>
-                        ))}
-                      </span>
-                    ) : null}
+                    <MacroChips chips={chips} />
                   </span>
                   <div className="section-title-side">
                     <button
@@ -325,7 +299,7 @@ export function RecipesPage() {
           meal={ingredient.snapshotMeal}
           nutriments={ingredient.snapshotMeal.nutriments}
           columns={[
-            { label: 'Per 100 g', scale: 1 },
+            { label: PER_100_FOOD, scale: 1 },
             {
               label: `${fmtNum(ingredient.amount)} ${ingredient.unit}`,
               scale: ingredient.amount / 100,

@@ -161,6 +161,33 @@ export function EmptyState({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
 
+/**
+ * One label/value pair inside a `.totals` grid; `primary` gives the grid's
+ * headline value the accent treatment. `unit` renders as the small muted
+ * suffix ("kcal", "g", "kg", "min") the grids' values carry.
+ */
+export function TotalItem({
+  label,
+  value,
+  unit,
+  primary = false,
+}: {
+  label: string;
+  value: ReactNode;
+  /** Small unit suffix; omit when the value speaks for itself. */
+  unit?: string;
+  primary?: boolean;
+}) {
+  return (
+    <div className={`total-item${primary ? ' is-primary' : ''}`}>
+      <div className="label">{label}</div>
+      <div className="value">
+        {value} {unit != null ? <small>{unit}</small> : null}
+      </div>
+    </div>
+  );
+}
+
 export function Spinner() {
   return <div className="spinner" />;
 }

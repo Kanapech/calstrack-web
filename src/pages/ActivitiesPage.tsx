@@ -6,8 +6,9 @@ import { ActivityIcon } from '../components/ActivityIcon';
 import { DatePicker } from '../components/DatePicker';
 import { DeleteButton } from '../components/DeleteButton';
 import { PencilIcon } from '../components/icons';
-import { Banner } from '../components/ui';
+import { Banner, TotalItem } from '../components/ui';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
+import { useSaveAction } from '../lib/useSaveAction';
 import { activityBurned } from '../lib/totals';
 import {
   CUSTOM_ACTIVITY_CODE,
@@ -29,7 +30,7 @@ export function ActivitiesPage() {
   const [editor, setEditor] = useState<{
     existing: ActivityPayload | null;
   } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { error, run } = useSaveAction();
 
   const today = localDayKey(new Date());
 
@@ -52,13 +53,8 @@ export function ActivitiesPage() {
     [dayActivities],
   );
 
-  async function onDelete(activity: ActivityPayload) {
-    setError(null);
-    try {
-      await remove('activity', activity.id, activity);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
+  function onDelete(activity: ActivityPayload) {
+    void run(() => remove('activity', activity.id, activity));
   }
 
   return (
@@ -94,22 +90,17 @@ export function ActivitiesPage() {
       </div>
 
       <div className="totals">
-        <div className="total-item is-primary">
-          <div className="label">Burned</div>
-          <div className="value">
-            −{fmtKcal(burned)} <small>kcal</small>
-          </div>
-        </div>
-        <div className="total-item">
-          <div className="label">Active time</div>
-          <div className="value">
-            {fmtNum(minutes)} <small>min</small>
-          </div>
-        </div>
-        <div className="total-item">
-          <div className="label">Entries</div>
-          <div className="value">{dayActivities.length}</div>
-        </div>
+        <TotalItem
+          label="Burned"
+          value={`−${fmtKcal(burned)}`}
+          unit="kcal"
+          primary
+        />
+        <TotalItem label="Active time" value={fmtNum(minutes)} unit="min" />
+        <TotalItem
+          label="Entries"
+          value={dayActivities.length}
+        />
       </div>
 
       <div className="section-title">

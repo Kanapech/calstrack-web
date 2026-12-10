@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { useStore } from '../state/store';
 import { Banner, Field, Modal, Segmented } from './ui';
 import { parseNumInput } from '../lib/format';
+import { useSaveAction } from '../lib/useSaveAction';
 import {
   GOALS_PAYLOAD_VERSION,
+  INTAKE_LABELS,
+  INTAKE_TYPES,
+  WEIGHT_GOAL_LABELS,
+  WEIGHT_GOALS,
   type GoalsPayload,
   type WeightGoal,
 } from '../lib/protocol';
 import type { GoalsRecord } from '../lib/records';
-
-/** The meal-share keys, in the order the phone app lists them. */
-const MEAL_KEYS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 
 /** The ranges the phone's Settings dialogs enforce (see the app's
  * GoalSettingsBackup); the editor rejects what they would reject. */
@@ -61,7 +63,7 @@ export function GoalsEditor({
   const [fatStr, setFatStr] = useState(fracToPctStr(initial.fatGoalPct));
   const [shares, setShares] = useState<Record<string, string>>(() => {
     const out: Record<string, string> = {};
-    for (const key of MEAL_KEYS) {
+    for (const key of INTAKE_TYPES) {
       const v = initial.mealKcalSharesPct?.[key];
       out[key] = v == null ? '' : String(v);
     }
@@ -70,8 +72,7 @@ export function GoalsEditor({
   const [waterStr, setWaterStr] = useState(
     initial.dailyWaterGoalMl == null ? '' : String(initial.dailyWaterGoalMl),
   );
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, setError, run } = useSaveAction();
 
   /** Parses one optional number field: empty → null, else the value within
    * [min, max]; returns the error string for an out-of-range entry. */
@@ -149,19 +150,19 @@ export function GoalsEditor({
     shares: Record<string, number> | null;
     error: string | null;
   } {
-    const filled = MEAL_KEYS.filter((k) => shares[k].trim() !== '');
+    const filled = INTAKE_TYPES.filter((k) => shares[k].trim() !== '');
     if (filled.length === 0) return { shares: null, error: null };
-    if (filled.length < MEAL_KEYS.length) {
+    if (filled.length < INTAKE_TYPES.length) {
       return {
         shares: null,
         error: 'The meal shares need all four meals — breakfast through snack.',
       };
     }
     const values: number[] = [];
-    for (const key of MEAL_KEYS) {
+    for (const key of INTAKE_TYPES) {
       const parsed = optionalNum(
         shares[key],
-        key.charAt(0).toUpperCase() + key.slice(1),
+        INTAKE_LABELS[key],
         0,
         100,
       );
@@ -176,7 +177,7 @@ export function GoalsEditor({
       };
     }
     const out: Record<string, number> = {};
-    MEAL_KEYS.forEach((key, i) => {
+    INTAKE_TYPES.forEach((key, i) => {
       out[key] = values[i];
     });
     return { shares: out, error: null };
@@ -225,15 +226,10 @@ export function GoalsEditor({
       // edit. The phone re-derives its own on the next sync.
       kcalGoal: initial.kcalGoal,
     };
-    setBusy(true);
-    try {
+    await run(async () => {
       await push('goals', record.recordId, payload);
       onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (
@@ -246,11 +242,10 @@ export function GoalsEditor({
       <Field label="Weight goal">
         <Segmented
           value={goal}
-          options={[
-            { value: 'loseWeight', label: 'Lose' },
-            { value: 'maintainWeight', label: 'Maintain' },
-            { value: 'gainWeight', label: 'Gain' },
-          ]}
+          options={WEIGHT_GOALS.map((g) => ({
+            value: g,
+            label: WEIGHT_GOAL_LABELS[g],
+          }))}
           onChange={setGoal}
           ariaLabel="Weight goal"
         />
@@ -348,7 +343,7 @@ export function GoalsEditor({
         hint="All four or none, adding up to 100. Empty = the app default."
       >
         <div className="field-row">
-          {MEAL_KEYS.map((key) => (
+          {INTAKE_TYPES.map((key) => (
             <input
               key={key}
               type="number"
@@ -359,7 +354,7 @@ export function GoalsEditor({
               onChange={(e) =>
                 setShares((prev) => ({ ...prev, [key]: e.target.value }))
               }
-              placeholder={key.charAt(0).toUpperCase() + key.slice(1)}
+              placeholder={INTAKE_LABELS[key]}
               aria-label={`${key} percent`}
             />
           ))}

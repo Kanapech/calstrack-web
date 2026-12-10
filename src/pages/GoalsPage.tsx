@@ -3,23 +3,11 @@ import { useRecords } from '../state/useRecords';
 import { GoalsEditor } from '../components/GoalsEditor';
 import { MacroCamembert } from '../components/charts';
 import { PencilIcon } from '../components/icons';
-import { EmptyState } from '../components/ui';
+import { EmptyState, TotalItem } from '../components/ui';
+import { MacroChips } from '../components/MacroChips';
 import { fmtNum } from '../lib/format';
-import type { WeightGoal } from '../lib/protocol';
+import { INTAKE_LABELS, WEIGHT_GOAL_LABELS, type IntakeType } from '../lib/protocol';
 import type { GoalsRecord } from '../lib/records';
-
-const GOAL_LABELS: Record<WeightGoal, string> = {
-  loseWeight: 'Lose weight',
-  maintainWeight: 'Maintain weight',
-  gainWeight: 'Gain weight',
-};
-
-const MEAL_LABELS: Record<string, string> = {
-  breakfast: 'Breakfast',
-  lunch: 'Lunch',
-  dinner: 'Dinner',
-  snack: 'Snack',
-};
 
 /** A stored macro fraction (0..1) as a whole percentage, or "—". */
 function pct(f: number | null): string {
@@ -31,25 +19,6 @@ function signed(n: number | null, unit: string): string {
   if (n == null) return '—';
   const sign = n > 0 ? '+' : n < 0 ? '−' : '';
   return `${sign}${fmtNum(Math.abs(n))} ${unit}`;
-}
-
-/** One label/value pair inside a card's totals grid; `primary` gives the
- *  card's headline value the accent treatment. */
-function Item({
-  label,
-  value,
-  primary = false,
-}: {
-  label: string;
-  value: string;
-  primary?: boolean;
-}) {
-  return (
-    <div className={`total-item${primary ? ' is-primary' : ''}`}>
-      <div className="label">{label}</div>
-      <div className="value">{value}</div>
-    </div>
-  );
 }
 
 /**
@@ -95,7 +64,7 @@ export function GoalsPage() {
           <div className="card">
             <h3>Daily kcal goal</h3>
             <div className="totals">
-              <Item
+              <TotalItem
                 label="Current goal"
                 primary
                 value={
@@ -115,12 +84,15 @@ export function GoalsPage() {
           <div className="card">
             <h3>Weight goal</h3>
             <div className="totals">
-              <Item label="Goal" value={GOAL_LABELS[record.payload.weightGoal]} />
-              <Item
+              <TotalItem
+                label="Goal"
+                value={WEIGHT_GOAL_LABELS[record.payload.weightGoal]}
+              />
+              <TotalItem
                 label="Weekly change"
                 value={signed(record.payload.weeklyWeightGoalKg, 'kg/week')}
               />
-              <Item
+              <TotalItem
                 label="Target weight"
                 value={
                   record.payload.targetWeightKg == null
@@ -128,7 +100,7 @@ export function GoalsPage() {
                     : `${fmtNum(record.payload.targetWeightKg)} kg`
                 }
               />
-              <Item
+              <TotalItem
                 label="Calorie taper"
                 value={record.payload.caloriesTaperEnabled ? 'On' : 'Off'}
               />
@@ -142,13 +114,13 @@ export function GoalsPage() {
             <div className="goal-split">
               <div className="goal-fields">
                 <div className="totals">
-                  <Item
+                  <TotalItem
                     label="Kcal adjustment"
                     value={signed(record.payload.kcalAdjustment, 'kcal')}
                   />
                 </div>
                 <div className="totals">
-                  <Item
+                  <TotalItem
                     label="Meal shares"
                     value={
                       record.payload.mealKcalSharesPct == null
@@ -156,7 +128,7 @@ export function GoalsPage() {
                         : Object.entries(record.payload.mealKcalSharesPct)
                             .map(
                               ([key, v]) =>
-                                `${MEAL_LABELS[key] ?? key} ${fmtNum(v, 0)}%`,
+                                `${INTAKE_LABELS[key as IntakeType] ?? key} ${fmtNum(v, 0)}%`,
                             )
                             .join(' · ') || '—'
                     }
@@ -164,31 +136,19 @@ export function GoalsPage() {
                 </div>
               </div>
               {macroSplit == null ? (
-                <Item label="Macro split" value="—" />
+                <TotalItem label="Macro split" value="—" />
               ) : (
                 // The split as a camembert, in the app's macro colors,
                 // with the numbers as pills to its right.
                 <div className="macro-split">
                   <MacroCamembert {...macroSplit} />
-                  <div className="macro-chips">
-                    {(
-                      [
-                        ['carbs', macroSplit.carbs],
-                        ['protein', macroSplit.protein],
-                        ['fat', macroSplit.fat],
-                      ] as const
-                    ).map(([key, value]) => (
-                      <span className="macro-chip" key={key}>
-                        <span
-                          className={`macro-dot ${key}`}
-                          aria-hidden="true"
-                        />
-                        <span>
-                          <b>{pct(value)}</b> {key}
-                        </span>
-                      </span>
-                    ))}
-                  </div>
+                  <MacroChips
+                    chips={[
+                      { macro: 'carbs', label: 'carbs', value: pct(macroSplit.carbs) },
+                      { macro: 'protein', label: 'protein', value: pct(macroSplit.protein) },
+                      { macro: 'fat', label: 'fat', value: pct(macroSplit.fat) },
+                    ]}
+                  />
                 </div>
               )}
             </div>
@@ -197,7 +157,7 @@ export function GoalsPage() {
           <div className="card">
             <h3>Water</h3>
             <div className="totals">
-              <Item
+              <TotalItem
                 label="Daily goal"
                 value={
                   record.payload.dailyWaterGoalMl == null

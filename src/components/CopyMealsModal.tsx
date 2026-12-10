@@ -2,13 +2,17 @@ import { useState } from 'react';
 import { useStore } from '../state/store';
 import { DatePicker } from './DatePicker';
 import { TimePicker } from './TimePicker';
-import { Banner, Field, Modal, Segmented } from './ui';
+import { Banner, Field, Modal, Segmented, TotalItem } from './ui';
 import { fmtKcal, fmtNum } from '../lib/format';
 import { intakeTotals, sumTotals } from '../lib/totals';
+import { messageOf } from '../lib/errors';
+import { useSaveAction } from '../lib/useSaveAction';
 import {
+  INTAKE_LABELS,
   INTAKE_TYPES,
   mealName,
   newRecordId,
+  parseLocalDateTime,
   toLocalIso,
   type IntakePayload,
   type IntakeType,
@@ -43,8 +47,7 @@ export function CopyMealsModal({
   // What is left to copy: every entry until a save runs, then only the ones
   // whose push failed, so a retry sends exactly those and nothing twice.
   const [pending, setPending] = useState(intakes);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, setError, run } = useSaveAction();
 
   // The set's headline kcal, with the rows' reported-only rule: "—" when no
   // food reported energy, never a misleading 0 (the phone app's #1474 rule).
@@ -57,42 +60,44 @@ export function CopyMealsModal({
   async function save() {
     // Date-time strings without a timezone are parsed as local time, which
     // is exactly what the Dart-style wire timestamps expect.
-    const when = new Date(`${date}T${time}:00`);
-    if (Number.isNaN(when.getTime())) {
+    const when = parseLocalDateTime(date, time);
+    if (!when) {
       setError('The date and time do not make sense.');
       return;
     }
-    setBusy(true);
-    setError(null);
-    const failed: IntakePayload[] = [];
-    for (const source of pending) {
-      const payload: IntakePayload = {
-        id: newRecordId(),
-        unit: source.unit,
-        amount: source.amount,
-        type,
-        meal: source.meal,
-        dateTime: toLocalIso(when),
-      };
-      try {
-        await push('intake', payload.id, payload);
-      } catch {
-        failed.push(source);
+    await run(async () => {
+      const failed: { source: IntakePayload; message: string }[] = [];
+      for (const source of pending) {
+        const payload: IntakePayload = {
+          id: newRecordId(),
+          unit: source.unit,
+          amount: source.amount,
+          type,
+          meal: source.meal,
+          dateTime: toLocalIso(when),
+        };
+        try {
+          await push('intake', payload.id, payload);
+        } catch (e) {
+          failed.push({ source, message: messageOf(e) });
+        }
       }
-    }
-    setBusy(false);
-    if (failed.length === 0) {
-      onClose();
-      return;
-    }
-    // The entries that landed leave the list; the failed ones stay selected
-    // so a second press retries only those.
-    setPending(failed);
-    setError(
-      failed.length === 1
-        ? `Could not copy “${mealName(failed[0].meal)}” — press Copy again to retry.`
-        : `Could not copy ${failed.length} entries — press Copy again to retry them.`,
-    );
+      if (failed.length === 0) {
+        onClose();
+        return;
+      }
+      // The entries that landed leave the list; the failed ones stay selected
+      // so a second press retries only those — and each one says what the
+      // server said, the way the intake editor's save does.
+      setPending(failed.map((f) => f.source));
+      setError(
+        failed.length === 1
+          ? `Could not copy “${mealName(failed[0].source.meal)}” — ${failed[0].message}. Press Copy again to retry.`
+          : `Could not copy ${failed.length} entries — ${failed
+              .map((f) => `${mealName(f.source.meal)}: ${f.message}`)
+              .join('; ')}. Press Copy again to retry them.`,
+      );
+    });
   }
 
   return (
@@ -114,7 +119,7 @@ export function CopyMealsModal({
           ariaLabel="Meal type"
           options={INTAKE_TYPES.map((t) => ({
             value: t,
-            label: t.charAt(0).toUpperCase() + t.slice(1),
+            label: INTAKE_LABELS[t],
           }))}
         />
       </div>
@@ -161,12 +166,12 @@ export function CopyMealsModal({
           })}
         </div>
         <div className="totals">
-          <div className="total-item is-primary">
-            <div className="label">Energy</div>
-            <div className="value">
-              {energyReported ? fmtKcal(totalKcal) : '—'} <small>kcal</small>
-            </div>
-          </div>
+          <TotalItem
+            label="Energy"
+            value={energyReported ? fmtKcal(totalKcal) : '—'}
+            unit="kcal"
+            primary
+          />
         </div>
       </div>
 

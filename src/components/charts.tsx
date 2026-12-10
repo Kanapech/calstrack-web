@@ -1,10 +1,12 @@
 /**
- * Two small hand-rolled SVG charts, the Trends page's no-chart-library
- * pattern: colors come from CSS variables, so both themes and the user's
- * accent tint apply for free.
+ * The app's hand-rolled SVG charts, the no-chart-library pattern: colors
+ * come from CSS variables, so both themes and the user's accent tint apply
+ * for free.
  */
 
-import { fmtKcal, fmtNum } from '../lib/format';
+import { dayLabel, fmtKcal, fmtNum } from '../lib/format';
+import { daysBetween } from '../lib/trendsCalc';
+import { LineChart } from './LineChart';
 
 /**
  * The daily kcal goal ring — the phone Home gauge's web counterpart and
@@ -238,5 +240,64 @@ export function MacroCamembert({
         );
       })}
     </svg>
+  );
+}
+
+/**
+ * Weight entries inside a window, one calendar day per x unit and a dot on
+ * each reading — the phone's WeightTrendChart. The Trends and Weight pages
+ * draw their weight trend through this one chart, so the same readings look
+ * the same wherever they are shown. Hovering a reading lights its crosshair
+ * and raises the tooltip with the day and the kilogram value.
+ */
+export function WeightTrendChart({
+  points,
+  windowStart,
+  windowDays,
+}: {
+  /** The readings, ascending by day. */
+  points: { day: string; kg: number }[];
+  windowStart: string;
+  windowDays: number;
+}) {
+  const W = 640;
+  const H = 160;
+  const PAD = 12;
+  const ks = points.map((p) => p.kg);
+  const min = Math.min(...ks);
+  const max = Math.max(...ks);
+  const span = max - min || 1;
+  const x = (day: string) =>
+    PAD +
+    (Math.min(daysBetween(windowStart, day), windowDays - 1) *
+      (W - 2 * PAD)) /
+      Math.max(windowDays - 1, 1);
+  const y = (kg: number) => H - PAD - ((kg - min) / span) * (H - 2 * PAD);
+  const dotR = points.length <= 60 ? 3 : 1.5;
+
+  return (
+    <LineChart
+      points={points.map((p) => ({ x: x(p.day), y: y(p.kg) }))}
+      width={W}
+      height={H}
+      pad={PAD}
+      dotR={dotR}
+      ariaLabel="Weight trend"
+      tooltip={(i) => (
+        <>
+          <span>{dayLabel(points[i].day)}</span>
+          <span>
+            <b>{fmtNum(points[i].kg)}</b> kg
+          </span>
+        </>
+      )}
+    >
+      <text x={PAD} y={PAD - 2} fontSize="11" fill="var(--muted)">
+        {fmtNum(max)} kg
+      </text>
+      <text x={PAD} y={H - 2} fontSize="11" fill="var(--muted)">
+        {fmtNum(min)} kg
+      </text>
+    </LineChart>
   );
 }

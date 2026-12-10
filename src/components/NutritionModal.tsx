@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { fmtNum } from '../lib/format';
-import { resolveFoodEmoji } from '../lib/foodEmoji';
-import { offProductPageUrl, sourceChipLabel } from '../lib/foodSearch';
+import { mealPicture } from '../lib/meals';
+import { sourceChipLabel } from '../lib/foodSearch';
 import { mealName, type Meal, type MealNutriments } from '../lib/protocol';
-import { ChevronDownIcon, ExternalLinkIcon } from './icons';
+import { ChevronDownIcon } from './icons';
+import { OffLink } from './OffLink';
 import { Modal } from './ui';
 
 type Macro = 'carbs' | 'fat' | 'protein';
@@ -68,6 +69,14 @@ export interface NutrColumn {
   /** The hero column: bold values, and the scale the stat trio follows. */
   hero?: boolean;
 }
+
+/**
+ * The reference column's label, in one place so every facts modal words it
+ * the same way: a food can be weighed or measured (g or ml), a recipe only
+ * ever weighs (g).
+ */
+export const PER_100_FOOD = 'Per 100 g/ml';
+export const PER_100_RECIPE = 'Per 100 g';
 
 /** A value the food never reported is "—" in every column, so it never
  * reads as a real 0 (the phone app's #1474 rule). */
@@ -167,15 +176,10 @@ export function NutritionModal({
   // log — falling back to the last column when none is flagged.
   const hero = columns.find((c) => c.hero) ?? columns[columns.length - 1];
 
-  // Item header pieces, mirroring MealSummary's picture rules: the product
+  // Item header pieces, on the one picture rule (lib/meals.ts): the product
   // photo when the meal carries one, else the head-noun emoji for photo-less
   // backend foods.
-  const heroImage = meal ? (meal.thumbnailImageUrl ?? meal.mainImageUrl) : null;
-  const heroEmoji =
-    meal && !heroImage && meal.source === 'fdc'
-      ? resolveFoodEmoji(mealName(meal))
-      : null;
-  const offUrl = meal ? offProductPageUrl(meal) : null;
+  const picture = meal ? mealPicture(meal) : null;
 
   const header: ReactNode = (
     <thead>
@@ -208,19 +212,19 @@ export function NutritionModal({
       ) : null}
       {meal ? (
         <div className="nutr-hero">
-          {heroImage ? (
+          {picture?.src ? (
             <img
               className="nutr-hero-img"
-              src={heroImage}
+              src={picture.src}
               alt=""
               loading="lazy"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
             />
-          ) : heroEmoji ? (
+          ) : picture?.emoji ? (
             <span className="nutr-hero-emoji" aria-hidden="true">
-              {heroEmoji}
+              {picture.emoji}
             </span>
           ) : null}
           <div className="nutr-hero-info">
@@ -230,17 +234,7 @@ export function NutritionModal({
             ) : null}
             <div className="nutr-hero-meta">
               <span className="src-chip">{sourceChipLabel(meal)}</span>
-              {offUrl ? (
-                <a
-                  className="summary-off-link"
-                  href={offUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <ExternalLinkIcon width={12} height={12} />
-                  View on Open Food Facts
-                </a>
-              ) : null}
+              <OffLink meal={meal} />
             </div>
           </div>
         </div>

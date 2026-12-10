@@ -10,19 +10,29 @@ import { useRecords } from '../state/useRecords';
 import { KcalGoalRing, MacroRing } from '../components/charts';
 import { IntakeEditor } from '../components/IntakeEditor';
 import { CopyMealsModal } from '../components/CopyMealsModal';
-import { NutritionModal } from '../components/NutritionModal';
+import { NutritionModal, PER_100_FOOD } from '../components/NutritionModal';
 import { DatePicker } from '../components/DatePicker';
 import { DeleteButton } from '../components/DeleteButton';
 import { ChevronDownIcon, CopyIcon, InfoIcon, PencilIcon } from '../components/icons';
-import { Banner } from '../components/ui';
+import { Banner, TotalItem } from '../components/ui';
+import { MacroChips } from '../components/MacroChips';
+import {
+  macroChips,
+  macroChipsFromTotals,
+  reportedNutrients,
+  type MacroChip,
+} from '../lib/macroChips';
 import { collectKnownMeals } from '../lib/meals';
 import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
+import { messageOf } from '../lib/errors';
+import { useSaveAction } from '../lib/useSaveAction';
 import { activityBurned, intakeTotals, sumTotals } from '../lib/totals';
 import {
   computeRecipeNutrition,
   type RecipeMathResult,
 } from '../lib/recipeMath';
 import {
+  INTAKE_LABELS,
   INTAKE_TYPES,
   localDayKey,
   mealName,
@@ -39,10 +49,6 @@ interface EditorState {
    * the round pencil opens a meal editor that shows what's already logged
    * instead of a blank add form. */
   mealIntakes?: IntakePayload[];
-}
-
-function sectionLabel(type: IntakeType): string {
-  return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
 /**
@@ -98,7 +104,7 @@ export function DiaryPage() {
     dinner: true,
     snack: true,
   });
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError, run } = useSaveAction();
 
   const today = localDayKey(new Date());
 
@@ -155,12 +161,7 @@ export function DiaryPage() {
   // phone app's #1474 rule). Burned energy is activities, not foods, and
   // stays a plain number.
   const dayReported = useMemo(
-    () => ({
-      energy: dayIntakes.some((i) => i.meal.nutriments.energyKcal100 != null),
-      carbs: dayIntakes.some((i) => i.meal.nutriments.carbohydrates100 != null),
-      fat: dayIntakes.some((i) => i.meal.nutriments.fat100 != null),
-      protein: dayIntakes.some((i) => i.meal.nutriments.proteins100 != null),
-    }),
+    () => reportedNutrients(dayIntakes.map((i) => i.meal)),
     [dayIntakes],
   );
 
@@ -222,39 +223,16 @@ export function DiaryPage() {
   const mealStats = useMemo(() => {
     const out = {} as Record<
       IntakeType,
-      {
-        kcal: number;
-        energyReported: boolean;
-        chips: { macro: string; label: string; value: number }[];
-      }
+      { kcal: number; energyReported: boolean; chips: MacroChip[] }
     >;
     for (const t of INTAKE_TYPES) {
       const list = byType[t];
       const totals = sumTotals(list.map(intakeTotals));
-      const chips = [
-        {
-          macro: 'carbs',
-          label: 'carbs',
-          value: totals.carbs,
-          reported: list.some((i) => i.meal.nutriments.carbohydrates100 != null),
-        },
-        {
-          macro: 'fat',
-          label: 'fat',
-          value: totals.fat,
-          reported: list.some((i) => i.meal.nutriments.fat100 != null),
-        },
-        {
-          macro: 'protein',
-          label: 'protein',
-          value: totals.protein,
-          reported: list.some((i) => i.meal.nutriments.proteins100 != null),
-        },
-      ].filter((c) => c.reported);
+      const reported = reportedNutrients(list.map((i) => i.meal));
       out[t] = {
         kcal: totals.kcal,
-        energyReported: list.some((i) => i.meal.nutriments.energyKcal100 != null),
-        chips,
+        energyReported: reported.energy,
+        chips: macroChipsFromTotals(totals, reported),
       };
     }
     return out;
@@ -278,13 +256,8 @@ export function DiaryPage() {
     return out;
   }, [dayIntakes, byType]);
 
-  async function onDelete(intake: IntakePayload) {
-    setError(null);
-    try {
-      await remove('intake', intake.id, intake);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
+  function onDelete(intake: IntakePayload) {
+    void run(() => remove('intake', intake.id, intake));
   }
 
   /** Move or re-time entries in place: the same record ids with new
@@ -307,11 +280,7 @@ export function DiaryPage() {
     const results = await Promise.allSettled(writes);
     const failed = results.find((r) => r.status === 'rejected');
     if (failed?.status === 'rejected') {
-      setError(
-        failed.reason instanceof Error
-          ? failed.reason.message
-          : String(failed.reason),
-      );
+      setError(messageOf(failed.reason));
     }
   }
 
@@ -494,44 +463,36 @@ export function DiaryPage() {
   // goal the ring's center carries the energy and burned numbers instead,
   // and the three macros become rings — on every day alike.
   const energyItem = (
-    <div className="total-item is-primary">
-      <div className="label">Energy</div>
-      <div className="value">
-        {dayReported.energy ? fmtKcal(totals.kcal) : '—'} <small>kcal</small>
-      </div>
-    </div>
+    <TotalItem
+      label="Energy"
+      value={dayReported.energy ? fmtKcal(totals.kcal) : '—'}
+      unit="kcal"
+      primary
+    />
   );
   const carbItem = (
-    <div className="total-item">
-      <div className="label">Carbs</div>
-      <div className="value">
-        {dayReported.carbs ? fmtNum(totals.carbs) : '—'} <small>g</small>
-      </div>
-    </div>
+    <TotalItem
+      label="Carbs"
+      value={dayReported.carbs ? fmtNum(totals.carbs) : '—'}
+      unit="g"
+    />
   );
   const fatItem = (
-    <div className="total-item">
-      <div className="label">Fat</div>
-      <div className="value">
-        {dayReported.fat ? fmtNum(totals.fat) : '—'} <small>g</small>
-      </div>
-    </div>
+    <TotalItem
+      label="Fat"
+      value={dayReported.fat ? fmtNum(totals.fat) : '—'}
+      unit="g"
+    />
   );
   const proteinItem = (
-    <div className="total-item">
-      <div className="label">Protein</div>
-      <div className="value">
-        {dayReported.protein ? fmtNum(totals.protein) : '—'} <small>g</small>
-      </div>
-    </div>
+    <TotalItem
+      label="Protein"
+      value={dayReported.protein ? fmtNum(totals.protein) : '—'}
+      unit="g"
+    />
   );
   const burnedItem = (
-    <div className="total-item">
-      <div className="label">Burned</div>
-      <div className="value">
-        −{fmtKcal(burned)} <small>kcal</small>
-      </div>
-    </div>
+    <TotalItem label="Burned" value={`−${fmtKcal(burned)}`} unit="kcal" />
   );
   const dayTotalItems = (
     <>
@@ -719,8 +680,8 @@ export function DiaryPage() {
                   mealIntakes: byType[type],
                 })
               }
-              title={`Edit ${sectionLabel(type)}`}
-              aria-label={`Edit ${sectionLabel(type)}`}
+              title={`Edit ${INTAKE_LABELS[type]}`}
+              aria-label={`Edit ${INTAKE_LABELS[type]}`}
             >
               <PencilIcon width={16} height={16} />
             </button>
@@ -733,7 +694,7 @@ export function DiaryPage() {
               }
             >
               <ChevronDownIcon width={14} height={14} />
-              <span className="row-name">{sectionLabel(type)}</span>
+              <span className="row-name">{INTAKE_LABELS[type]}</span>
             </button>
             <span className="meal-pill-summary">
               {byType[type].length > 0 ? (
@@ -749,21 +710,7 @@ export function DiaryPage() {
                       <b>—</b>
                     )}
                   </span>
-                  {mealStats[type].chips.length > 0 ? (
-                    <span className="macro-chips">
-                      {mealStats[type].chips.map((c) => (
-                        <span className="macro-chip" key={c.macro}>
-                          <span
-                            className={`macro-dot ${c.macro}`}
-                            aria-hidden="true"
-                          />
-                          <span>
-                            <b>{fmtNum(c.value)}</b> g {c.label}
-                          </span>
-                        </span>
-                      ))}
-                    </span>
-                  ) : null}
+                  <MacroChips chips={mealStats[type].chips} />
                 </>
               ) : (
                 <span className="muted small">
@@ -778,7 +725,7 @@ export function DiaryPage() {
                   className="btn btn-sm btn-icon"
                   onClick={() => setFacts(type)}
                   title="Full nutrition facts for this meal"
-                  aria-label={`Nutrition facts for ${sectionLabel(type)}`}
+                  aria-label={`Nutrition facts for ${INTAKE_LABELS[type]}`}
                 >
                   <InfoIcon width={15} height={15} />
                 </button>
@@ -789,8 +736,8 @@ export function DiaryPage() {
                   type="button"
                   className="btn btn-sm btn-icon"
                   onClick={() => setCopy(byType[type])}
-                  title={`Copy this ${sectionLabel(type).toLowerCase()} to another meal or day`}
-                  aria-label={`Copy ${sectionLabel(type)} to another meal or day`}
+                  title={`Copy this ${INTAKE_LABELS[type].toLowerCase()} to another meal or day`}
+                  aria-label={`Copy ${INTAKE_LABELS[type]} to another meal or day`}
                 >
                   <CopyIcon width={15} height={15} />
                 </button>
@@ -814,28 +761,9 @@ export function DiaryPage() {
                 const unitLabel = i.meal.mealUnit ?? 'g/ml';
                 // Only macros the food actually reports become chips, so a
                 // missing value never shows up as a real 0 (the phone
-                // app's #1474 rule).
-                const n = i.meal.nutriments;
-                const chips = [
-                  {
-                    macro: 'carbs',
-                    label: 'carbs',
-                    value: t.carbs,
-                    reported: n.carbohydrates100 != null,
-                  },
-                  {
-                    macro: 'fat',
-                    label: 'fat',
-                    value: t.fat,
-                    reported: n.fat100 != null,
-                  },
-                  {
-                    macro: 'protein',
-                    label: 'protein',
-                    value: t.protein,
-                    reported: n.proteins100 != null,
-                  },
-                ].filter((c) => c.reported);
+                // app's #1474 rule); the chips show what the logged amount
+                // contains, the same math intakeTotals uses.
+                const chips = macroChips(i.meal.nutriments, i.amount / 100);
                 // How far the gap preview slides this row aside: one
                 // row-height once the dragged entry's landing slot opens
                 // above it.
@@ -950,21 +878,7 @@ export function DiaryPage() {
                       <div className="row-sub">
                         {fmtNum(i.amount)} {unitLabel}
                       </div>
-                      {chips.length > 0 ? (
-                        <div className="macro-chips">
-                          {chips.map((c) => (
-                            <span className="macro-chip" key={c.macro}>
-                              <span
-                                className={`macro-dot ${c.macro}`}
-                                aria-hidden="true"
-                              />
-                              <span>
-                                <b>{fmtNum(c.value)}</b> g {c.label}
-                              </span>
-                            </span>
-                          ))}
-                        </div>
-                      ) : null}
+                      <MacroChips chips={chips} />
                     </div>
                     <div className="row-value">
                       {fmtKcal(t.kcal)} <span className="unit">kcal</span>
@@ -1017,7 +931,7 @@ export function DiaryPage() {
           meal={nutrition.meal}
           nutriments={nutrition.meal.nutriments}
           columns={[
-            { label: 'Per 100 g/ml', scale: 1 },
+            { label: PER_100_FOOD, scale: 1 },
             {
               label: `${fmtNum(nutrition.amount)} ${nutrition.meal.mealUnit ?? 'g/ml'}`,
               // The stored amount is in base units, so every per-100 value
@@ -1037,12 +951,12 @@ export function DiaryPage() {
       {facts && factsNutrition ? (
         <NutritionModal
           title={
-            facts === 'day' ? 'Day summary' : `${sectionLabel(facts)} total`
+            facts === 'day' ? 'Day summary' : `${INTAKE_LABELS[facts]} total`
           }
           description={`${factsCount} food${factsCount === 1 ? '' : 's'} · ${fmtNum(factsNutrition.totalWeightG)} g`}
           nutriments={factsNutrition.per100}
           columns={[
-            { label: 'Per 100 g/ml', scale: 1 },
+            { label: PER_100_FOOD, scale: 1 },
             {
               // What the whole meal (or day) adds up to: the aggregated
               // per-100 values spread over the combined weight.

@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { mealName, type Meal } from '../lib/protocol';
-import { fmtKcal, fmtNum } from '../lib/format';
-import { mealDedupeKey } from '../lib/meals';
-import { resolveFoodEmoji } from '../lib/foodEmoji';
+import { fmtKcal } from '../lib/format';
+import { mealDedupeKey, mealPicture } from '../lib/meals';
+import { messageOf } from '../lib/errors';
 import {
   isBarcodeQuery,
-  offProductPageUrl,
   searchOffByBarcode,
   searchOpenFoodFacts,
   searchSupabaseFoods,
   sourceChipLabel,
   spSearchUnavailable,
 } from '../lib/foodSearch';
-import { CheckIcon, ExternalLinkIcon, InfoIcon } from './icons';
+import { CheckIcon, InfoIcon } from './icons';
+import { MacroChips } from './MacroChips';
+import { macroChips } from '../lib/macroChips';
+import { OffLink } from './OffLink';
 import { NutritionModal } from './NutritionModal';
 
 // Same tuning as the phone app's search-as-you-type: one remote request per
@@ -64,26 +66,19 @@ const IDLE_SECTION: SectionState = {
   meals: [],
 };
 
-function messageOf(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
-}
-
 /**
  * A food's picture: its product photo when it carries one, else the
  * head-noun emoji placeholder for photo-less backend foods (FDC/BLS ship
- * no images) — mirroring the phone app's MealItemCard fallback. OFF
- * products are branded and keep their photo (or nothing); custom and
+ * no images) — the one picture rule, see lib/meals.ts's mealPicture.
+ * OFF products are branded and keep their photo (or nothing); custom and
  * recipe rows are untouched.
  */
 export function MealThumb({ meal }: { meal: Meal }) {
-  const emoji =
-    meal.source === 'fdc' && !meal.thumbnailImageUrl
-      ? resolveFoodEmoji(mealName(meal))
-      : null;
-  return meal.thumbnailImageUrl ? (
+  const { src, emoji } = mealPicture(meal);
+  return src ? (
     <img
       className="pick-thumb"
-      src={meal.thumbnailImageUrl}
+      src={src}
       alt=""
       loading="lazy"
       onError={(e) => {
@@ -115,17 +110,9 @@ export function MealLine({
   // a chip. With an entered quantity, an energy chip joins them and all
   // values scale by the amount; without one, they are the per-100 g
   // reference.
-  const n = meal.nutriments;
   const hasAmount = amount != null && amount > 0;
-  const scale = amount != null && amount > 0 ? amount / 100 : 1;
-  const chips = [
-    { macro: 'carbs', label: 'carbs', value: n.carbohydrates100 },
-    { macro: 'fat', label: 'fat', value: n.fat100 },
-    { macro: 'protein', label: 'protein', value: n.proteins100 },
-  ].filter(
-    (c): c is { macro: string; label: string; value: number } =>
-      c.value != null,
-  );
+  const scale = hasAmount ? amount / 100 : 1;
+  const chips = macroChips(meal.nutriments, scale);
   return (
     <>
       <MealThumb meal={meal} />
@@ -143,25 +130,20 @@ export function MealLine({
           {meal.brands ? `${meal.brands} · ` : ''}
           {kcal != null ? `${fmtKcal(kcal)} kcal/100 g` : 'no energy data'}
         </span>
-        {chips.length > 0 || (hasAmount && kcal != null) ? (
-          <span className="macro-chips">
-            {hasAmount && kcal != null ? (
+        {hasAmount && kcal != null ? (
+          <MacroChips
+            chips={chips}
+            prefix={
               <span className="macro-chip">
                 <span>
                   <b>{fmtKcal(kcal * scale)}</b> kcal
                 </span>
               </span>
-            ) : null}
-            {chips.map((c) => (
-              <span className="macro-chip" key={c.macro}>
-                <span className={`macro-dot ${c.macro}`} aria-hidden="true" />
-                <span>
-                  <b>{fmtNum(c.value * scale)}</b> g {c.label}
-                </span>
-              </span>
-            ))}
-          </span>
-        ) : null}
+            }
+          />
+        ) : (
+          <MacroChips chips={chips} />
+        )}
       </span>
     </>
   );
@@ -522,25 +504,14 @@ export function MealSummary({
   onInfo?: () => void;
 }) {
   const n = meal.nutriments;
-  // Product picture when the meal carries one (OFF products and backend
-  // foods with images); thumbnails first — they are what the rest of the
-  // app shows, and they load lighter than the full-size front image.
-  const image = meal.thumbnailImageUrl ?? meal.mainImageUrl;
-  // Same head-noun fallback as the picker rows: photo-less backend foods
-  // get their emoji in the picture slot instead of an empty gap.
-  const emoji =
-    !image && meal.source === 'fdc' ? resolveFoodEmoji(mealName(meal)) : null;
-  // OFF products link through to their page on the Open Food Facts site;
-  // custom and backend foods have none, so the link simply does not render.
-  const offUrl = offProductPageUrl(meal);
+  // Product picture when the meal carries one, else the head-noun emoji for
+  // photo-less backend foods — the one picture rule (lib/meals.ts), the
+  // same as the picker rows and the nutrition modal's hero.
+  const { src: image, emoji } = mealPicture(meal);
   // The three macros as scannable chips — the diary rows' pattern — so the
   // numbers read at a glance instead of as a run-on sentence. Only the
   // macros the food actually reports get a chip.
-  const chips = [
-    { macro: 'carbs', label: 'carbs', value: n.carbohydrates100 },
-    { macro: 'fat', label: 'fat', value: n.fat100 },
-    { macro: 'protein', label: 'protein', value: n.proteins100 },
-  ].filter((c) => c.value != null);
+  const chips = macroChips(n);
   return (
     <div className="card" style={{ margin: '8px 0 12px', padding: 12 }}>
       <div className="row-item" style={{ padding: 0, border: 'none' }}>
@@ -567,29 +538,11 @@ export function MealSummary({
               ? `${fmtKcal(n.energyKcal100)} kcal per 100 g`
               : 'no energy data'}
           </div>
-          {chips.length > 0 ? (
-            <div className="macro-chips">
-              {chips.map((c) => (
-                <span className="macro-chip" key={c.macro}>
-                  <span className={`macro-dot ${c.macro}`} aria-hidden="true" />
-                  <span>
-                    <b>{fmtNum(c.value)}</b> g {c.label}
-                  </span>
-                </span>
-              ))}
-            </div>
-          ) : null}
-          {offUrl ? (
-            <a
-              className="summary-off-link"
-              href={offUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <ExternalLinkIcon width={12} height={12} />
-              View on Open Food Facts
-            </a>
-          ) : null}
+          <MacroChips chips={chips} />
+          {/* OFF products link through to their page on the Open Food Facts
+              site; custom and backend foods have none, so the link simply
+              does not render. */}
+          <OffLink meal={meal} />
         </div>
         {onInfo ? (
           <button

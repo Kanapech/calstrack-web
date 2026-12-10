@@ -3,12 +3,19 @@ import { useStore } from '../state/store';
 import { MealLine, MealPicker } from './MealPicker';
 import { Select } from './Select';
 import { DeleteButton } from './DeleteButton';
-import { Banner, Field, Modal } from './ui';
+import { Banner, Field, Modal, TotalItem } from './ui';
 import { ChevronDownIcon, InfoIcon, PlusIcon } from './icons';
-import { NutritionModal, type NutrColumn } from './NutritionModal';
-import { manualMeal, mealDedupeKey } from '../lib/meals';
+import { CustomFoodForm } from './CustomFoodForm';
+import {
+  NutritionModal,
+  PER_100_FOOD,
+  PER_100_RECIPE,
+  type NutrColumn,
+} from './NutritionModal';
+import { mealDedupeKey, suggestedUnit } from '../lib/meals';
 import { parseNumInput, fmtKcal, fmtNum } from '../lib/format';
 import { useIsWide } from '../lib/useIsWide';
+import { useSaveAction } from '../lib/useSaveAction';
 import {
   computeRecipeNutrition,
   convertAmountToGrams,
@@ -44,8 +51,7 @@ interface DraftIngredient {
 }
 
 function defaultUnitFor(meal: Meal): string {
-  const u = meal.mealUnit;
-  return u && (INGREDIENT_UNITS as readonly string[]).includes(u) ? u : 'g';
+  return suggestedUnit(meal, INGREDIENT_UNITS);
 }
 
 /**
@@ -106,13 +112,6 @@ export function RecipeEditor({
   // not a toggle. Narrow screens stack and fold it from the heading.
   const wide = useIsWide();
   const [manual, setManual] = useState(false);
-  const [mName, setMName] = useState('');
-  const [mBrands, setMBrands] = useState('');
-  const [mKcal, setMKcal] = useState('');
-  const [mCarbs, setMCarbs] = useState('');
-  const [mFat, setMFat] = useState('');
-  const [mProtein, setMProtein] = useState('');
-  const [mServing, setMServing] = useState('');
 
   // The ingredient whose ⓘ was tapped — its full nutrition facts, with a
   // second column for what that amount contributes to the recipe.
@@ -123,8 +122,7 @@ export function RecipeEditor({
   // The recipe's own full nutrition facts, opened from the summary row's ⓘ.
   const [recipeFacts, setRecipeFacts] = useState(false);
 
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, setError, run } = useSaveAction();
 
   // Gram equivalent per draft row, null when the unit cannot convert.
   const grams = useMemo(
@@ -183,31 +181,6 @@ export function RecipeEditor({
     setError(null);
   }
 
-  function createCustomFood() {
-    const kcal = parseNumInput(mKcal);
-    if (!mName.trim() || kcal == null || kcal <= 0) {
-      setError('A custom food needs a name and energy per 100 g.');
-      return;
-    }
-    const meal = manualMeal({
-      name: mName,
-      brands: mBrands,
-      kcal100: kcal,
-      carbs100: parseNumInput(mCarbs),
-      fat100: parseNumInput(mFat),
-      protein100: parseNumInput(mProtein),
-      servingQuantity: parseNumInput(mServing),
-    });
-    appendIngredient(meal);
-    setMName('');
-    setMBrands('');
-    setMKcal('');
-    setMCarbs('');
-    setMFat('');
-    setMProtein('');
-    setMServing('');
-  }
-
   async function save() {
     if (!name.trim()) {
       setError('Recipes need a name.');
@@ -258,30 +231,18 @@ export function RecipeEditor({
       tags: initial?.tags ?? null,
       imagePath: null,
     };
-    setBusy(true);
-    setError(null);
-    try {
+    await run(async () => {
       await push('recipe', payload.id, payload);
       onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   async function deleteExisting() {
     if (!initial) return;
-    setBusy(true);
-    setError(null);
-    try {
+    await run(async () => {
       await remove('recipe', initial.id, initial);
       onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   const per = preview.per100;
@@ -338,7 +299,7 @@ export function RecipeEditor({
       ? Math.floor(servingsCount)
       : null;
   const recipeFactColumns: NutrColumn[] = [
-    { label: 'Per 100 g', scale: 1 },
+    { label: PER_100_RECIPE, scale: 1 },
     { label: 'Recipe total', scale: totalScale, hero: servingsForFacts == null },
   ];
   if (servingsForFacts != null) {
@@ -374,97 +335,11 @@ export function RecipeEditor({
       {manual ? (
         <>
           {recipeFields}
-          <p className="muted small">
-            A custom food lives only in your log — its numbers are yours to
-            set.
-          </p>
-          <Field label="Name">
-            <input
-              type="text"
-              value={mName}
-              onChange={(e) => setMName(e.target.value)}
-              placeholder="e.g. Mom's lentils"
-              autoFocus
-            />
-          </Field>
-          <div className="field-row">
-            <Field label="Brand (optional)">
-              <input
-                type="text"
-                value={mBrands}
-                onChange={(e) => setMBrands(e.target.value)}
-              />
-            </Field>
-            <Field label="Energy, kcal per 100 g">
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={mKcal}
-                onChange={(e) => setMKcal(e.target.value)}
-                placeholder="required"
-              />
-            </Field>
-          </div>
-          <div className="field-row">
-            <Field label="Carbs, g per 100 g (optional)">
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={mCarbs}
-                onChange={(e) => setMCarbs(e.target.value)}
-              />
-            </Field>
-            <Field label="Fat, g per 100 g (optional)">
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={mFat}
-                onChange={(e) => setMFat(e.target.value)}
-              />
-            </Field>
-          </div>
-          <div className="field-row">
-            <Field label="Protein, g per 100 g (optional)">
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={mProtein}
-                onChange={(e) => setMProtein(e.target.value)}
-              />
-            </Field>
-            <Field
-              label="Serving size, g (optional)"
-              hint="Lets a serving unit scale for this food."
-            >
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={mServing}
-                onChange={(e) => setMServing(e.target.value)}
-              />
-            </Field>
-          </div>
-          <div className="modal-actions" style={{ marginTop: 4 }}>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setManual(false)}
-            >
-              Back to search
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={createCustomFood}
-            >
-              Use this food
-            </button>
-          </div>
+          <CustomFoodForm
+            onUse={appendIngredient}
+            onBack={() => setManual(false)}
+            onError={setError}
+          />
         </>
       ) : (
         // ---- Add/edit mode: multi-select — tap foods, set amounts, save ----
@@ -649,61 +524,61 @@ export function RecipeEditor({
                             full facts open from the ⓘ beside the dialog
                             title. */}
                         <div className="totals" style={{ marginTop: 12 }}>
-                          <div className="total-item is-primary">
-                            <div className="label">Energy</div>
-                            <div className="value">
-                              {totalKcal != null ? fmtKcal(totalKcal) : '—'}{' '}
-                              <small>kcal</small>
-                            </div>
-                          </div>
-                          <div className="total-item">
-                            <div className="label">Carbs</div>
-                            <div className="value">
-                              {per.carbohydrates100 != null
+                          <TotalItem
+                            label="Energy"
+                            value={totalKcal != null ? fmtKcal(totalKcal) : '—'}
+                            unit="kcal"
+                            primary
+                          />
+                          <TotalItem
+                            label="Carbs"
+                            value={
+                              per.carbohydrates100 != null
                                 ? fmtNum(per.carbohydrates100 * totalScale)
-                                : '—'}{' '}
-                              <small>g</small>
-                            </div>
-                          </div>
-                          <div className="total-item">
-                            <div className="label">Fat</div>
-                            <div className="value">
-                              {per.fat100 != null
+                                : '—'
+                            }
+                            unit="g"
+                          />
+                          <TotalItem
+                            label="Fat"
+                            value={
+                              per.fat100 != null
                                 ? fmtNum(per.fat100 * totalScale)
-                                : '—'}{' '}
-                              <small>g</small>
-                            </div>
-                          </div>
-                          <div className="total-item">
-                            <div className="label">Protein</div>
-                            <div className="value">
-                              {per.proteins100 != null
+                                : '—'
+                            }
+                            unit="g"
+                          />
+                          <TotalItem
+                            label="Protein"
+                            value={
+                              per.proteins100 != null
                                 ? fmtNum(per.proteins100 * totalScale)
-                                : '—'}{' '}
-                              <small>g</small>
-                            </div>
-                          </div>
-                          <div className="total-item">
-                            <div className="label">Total weight</div>
-                            <div className="value">
-                              {fmtNum(preview.totalWeightG)} <small>g</small>
-                            </div>
-                          </div>
-                          <div className="total-item">
-                            <div className="label">Energy / 100 g</div>
-                            <div className="value">
-                              {per.energyKcal100 != null ? fmtKcal(per.energyKcal100) : '—'}{' '}
-                              <small>kcal</small>
-                            </div>
-                          </div>
-                          {servingsCount != null && servingsCount > 0 && totalKcal != null ? (
-                            <div className="total-item">
-                              <div className="label">Per serving</div>
-                              <div className="value">
-                                {fmtKcal(totalKcal / Math.floor(servingsCount))}{' '}
-                                <small>kcal</small>
-                              </div>
-                            </div>
+                                : '—'
+                            }
+                            unit="g"
+                          />
+                          <TotalItem
+                            label="Total weight"
+                            value={fmtNum(preview.totalWeightG)}
+                            unit="g"
+                          />
+                          <TotalItem
+                            label="Energy / 100 g"
+                            value={
+                              per.energyKcal100 != null
+                                ? fmtKcal(per.energyKcal100)
+                                : '—'
+                            }
+                            unit="kcal"
+                          />
+                          {servingsCount != null &&
+                          servingsCount > 0 &&
+                          totalKcal != null ? (
+                            <TotalItem
+                              label="Per serving"
+                              value={fmtKcal(totalKcal / Math.floor(servingsCount))}
+                              unit="kcal"
+                            />
                           ) : null}
                         </div>
                       </>
@@ -761,7 +636,7 @@ export function RecipeEditor({
           columns={
             nutrition.grams != null && nutrition.grams > 0
               ? [
-                  { label: 'Per 100 g/ml', scale: 1 },
+                  { label: PER_100_FOOD, scale: 1 },
                   {
                     // What this ingredient contributes to the recipe: the
                     // per-100 values scaled by its converted grams.
@@ -770,7 +645,7 @@ export function RecipeEditor({
                     hero: true,
                   },
                 ]
-              : [{ label: 'Per 100 g/ml', scale: 1 }]
+              : [{ label: PER_100_FOOD, scale: 1 }]
           }
           onClose={() => setNutrition(null)}
         />

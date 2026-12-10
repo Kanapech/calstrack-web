@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { Banner, Field, Modal } from './ui';
 import { DatePicker } from './DatePicker';
 import { parseNumInput } from '../lib/format';
+import { useSaveAction } from '../lib/useSaveAction';
 import {
   localDayKey,
   payloadDay,
@@ -33,8 +34,7 @@ export function WeightEditor({
     initial ? String(initial.payload.weightKg) : '',
   );
   const [note, setNote] = useState(initial?.payload.note ?? '');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, setError, run } = useSaveAction();
 
   async function save() {
     const kg = parseNumInput(kgStr);
@@ -54,9 +54,7 @@ export function WeightEditor({
       weightKg: kg,
       note: note.trim() || null,
     };
-    setBusy(true);
-    setError(null);
-    try {
+    await run(async () => {
       await push('weight', date, payload);
       const oldDay = initial ? payloadDay(initial.payload.date) : null;
       if (initial && oldDay && oldDay !== date) {
@@ -65,11 +63,7 @@ export function WeightEditor({
         await remove('weight', initial.recordId, initial.payload);
       }
       onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (

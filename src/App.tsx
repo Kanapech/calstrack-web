@@ -22,18 +22,6 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'recipes', label: 'Recipes' },
 ];
 
-function NotBuiltYet({ label }: { label: string }) {
-  return (
-    <div className="card">
-      <h3>{label}</h3>
-      <p className="muted small" style={{ marginBottom: 0 }}>
-        This page lands in the next increment — sign-in and the diary are
-        live already.
-      </p>
-    </div>
-  );
-}
-
 function ConnectedShell({
   tab,
   onTab,
@@ -114,10 +102,8 @@ function ConnectedShell({
           <WeightPage />
         ) : tab === 'goals' ? (
           <GoalsPage />
-        ) : tab === 'recipes' ? (
-          <RecipesPage />
         ) : (
-          <NotBuiltYet label={TABS.find((t) => t.id === tab)?.label ?? ''} />
+          <RecipesPage />
         )}
       </main>
     </div>

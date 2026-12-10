@@ -17,7 +17,24 @@ export const INTAKE_TYPES: IntakeType[] = [
   'snack',
 ];
 
+/** Display labels for the intake types, in the order the app lists them. */
+export const INTAKE_LABELS: Record<IntakeType, string> = {
+  breakfast: 'Breakfast',
+  lunch: 'Lunch',
+  dinner: 'Dinner',
+  snack: 'Snack',
+};
+
 export type MealSource = 'unknown' | 'custom' | 'off' | 'fdc' | 'recipe';
+
+/** The meal sources, for validating what comes off the wire. */
+export const MEAL_SOURCES: readonly MealSource[] = [
+  'unknown',
+  'custom',
+  'off',
+  'fdc',
+  'recipe',
+];
 
 export type PhysicalActivityType =
   | 'bicycling'
@@ -27,6 +44,17 @@ export type PhysicalActivityType =
   | 'sport'
   | 'waterActivities'
   | 'winterActivities';
+
+/** The activity types, for validating what comes off the wire. */
+export const ACTIVITY_TYPES: readonly PhysicalActivityType[] = [
+  'bicycling',
+  'conditioningExercise',
+  'dancing',
+  'running',
+  'sport',
+  'waterActivities',
+  'winterActivities',
+];
 
 /** The 24 nutrient fields tracked per 100 g/ml. Null = never reported. */
 export interface MealNutriments {
@@ -193,6 +221,13 @@ export const WEIGHT_GOALS: WeightGoal[] = [
   'gainWeight',
 ];
 
+/** Display labels for the weight goals. */
+export const WEIGHT_GOAL_LABELS: Record<WeightGoal, string> = {
+  loseWeight: 'Lose weight',
+  maintainWeight: 'Maintain weight',
+  gainWeight: 'Gain weight',
+};
+
 /** The wire version of the goals payload. Bump only for a change an older
  * build would misread; both sides skip payloads of a version they do not
  * know instead of failing. */
@@ -300,6 +335,16 @@ export function localDayKey(d: Date): string {
 /** The day half of a Dart-style ISO timestamp, for diary grouping. */
 export function payloadDay(iso: string): string {
   return iso.slice(0, 10);
+}
+
+/**
+ * The moment a date + time pair (yyyy-MM-dd and HH:mm, the pickers' values)
+ * names in the browser's local time — exactly what the Dart-style wire
+ * timestamps expect — or null when the pair does not make sense.
+ */
+export function parseLocalDateTime(date: string, time: string): Date | null {
+  const d = new Date(`${date}T${time}:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 export function emptyNutriments(): MealNutriments {

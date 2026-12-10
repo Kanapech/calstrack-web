@@ -1,8 +1,42 @@
 import { emptyNutriments, mealName, type Meal } from './protocol';
+import { resolveFoodEmoji } from './foodEmoji';
 
 /** Identity for deduping meal snapshots: barcode when there is one, else name. */
 export function mealDedupeKey(meal: Meal): string {
   return (meal.code ?? meal.name ?? meal.brands ?? '').trim().toLowerCase();
+}
+
+/**
+ * Where a meal's picture comes from, the one rule every picture slot
+ * follows: its thumbnail when it carries one, else its main image;
+ * photo-less backend foods (FDC/BLS ship no images) fall back to the
+ * head-noun emoji — mirroring the phone app's MealItemCard fallback.
+ */
+export function mealPicture(meal: Meal): {
+  /** The image URL to show, or null when the meal has none. */
+  src: string | null;
+  /** The emoji placeholder for photo-less backend foods, else null. */
+  emoji: string | null;
+} {
+  const src = meal.thumbnailImageUrl ?? meal.mainImageUrl;
+  const emoji =
+    !src && meal.source === 'fdc' ? resolveFoodEmoji(mealName(meal)) : null;
+  return { src, emoji };
+}
+
+/**
+ * The unit label a meal's own unit suggests: the meal's unit when it is one
+ * the caller offers, else grams. Drinks carry ml, solids g — the meal's unit
+ * already says which; this only narrows it to the caller's choices (the
+ * intake editor offers g / ml / g/ml, the recipe editor every unit the app's
+ * converter understands) and falls back to 'g'.
+ */
+export function suggestedUnit(
+  meal: Meal | null | undefined,
+  allowed: readonly string[],
+): string {
+  const u = meal?.mealUnit;
+  return u != null && allowed.includes(u) ? u : 'g';
 }
 
 function nutrientScore(meal: Meal): number {

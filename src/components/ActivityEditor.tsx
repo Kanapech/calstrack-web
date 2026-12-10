@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { Banner, Field, Modal } from './ui';
 import { DatePicker } from './DatePicker';
 import { parseNumInput } from '../lib/format';
+import { useSaveAction } from '../lib/useSaveAction';
 import {
   CUSTOM_ACTIVITY_CODE,
   localDayKey,
@@ -53,8 +54,7 @@ export function ActivityEditor({
   const [durationStr, setDurationStr] = useState(
     initial && initial.duration > 0 ? String(initial.duration) : '',
   );
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, setError, run } = useSaveAction();
 
   async function save() {
     const kcal = parseNumInput(kcalStr);
@@ -106,16 +106,10 @@ export function ActivityEditor({
       sourceReportedKcal: initial?.sourceReportedKcal ?? null,
     };
 
-    setBusy(true);
-    setError(null);
-    try {
+    await run(async () => {
       await push('activity', payload.id, payload);
       onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (

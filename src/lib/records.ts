@@ -7,8 +7,10 @@
 // than bricking the whole pull.
 
 import {
+  ACTIVITY_TYPES,
   GOALS_PAYLOAD_VERSION,
   INTAKE_TYPES,
+  MEAL_SOURCES,
   WEIGHT_GOALS,
   normalizeNutriments,
   parseRecordKey,
@@ -58,24 +60,6 @@ export interface DecodedRecords {
    * yet (the phone creates it on its first sync). */
   goals: GoalsRecord | null;
 }
-
-const MEAL_SOURCES: readonly MealSource[] = [
-  'unknown',
-  'custom',
-  'off',
-  'fdc',
-  'recipe',
-];
-
-const ACTIVITY_TYPES: readonly PhysicalActivityType[] = [
-  'bicycling',
-  'conditioningExercise',
-  'dancing',
-  'running',
-  'sport',
-  'waterActivities',
-  'winterActivities',
-];
 
 function obj(v: unknown): Record<string, unknown> | null {
   return v !== null && typeof v === 'object' && !Array.isArray(v)

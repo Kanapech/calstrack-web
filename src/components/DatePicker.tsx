@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { localDayKey } from '../lib/protocol';
+import { useDismiss } from '../lib/useDismiss';
 import { CalendarIcon } from './icons';
 
 /** Monday-first weekday labels for the current locale. 2024-01-01 was a Monday. */
@@ -50,25 +51,7 @@ export function DatePicker({
   const today = localDayKey(new Date());
 
   // Close on outside click or Escape while open.
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      // The popover is the topmost layer: consume Escape so a modal or
-      // dialog underneath does not also close (its listener sits on window).
-      e.stopPropagation();
-      setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  useDismiss(open, rootRef, () => setOpen(false));
 
   // Six weeks of days covering the viewed month, Monday-first.
   const cells = useMemo(() => {

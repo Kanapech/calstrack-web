@@ -21,6 +21,7 @@ import {
   type SupabaseCredentials,
 } from '../lib/supabaseClient';
 import { DEFAULT_SUPABASE_ANON_KEY, DEFAULT_SUPABASE_URL } from '../lib/config';
+import { messageOf } from '../lib/errors';
 import { recordKey, type EntityKind, type SyncRow } from '../lib/protocol';
 
 export type StoreStatus =
@@ -71,10 +72,6 @@ export function useStore(): StoreValue {
   const value = useContext(StoreContext);
   if (!value) throw new Error('useStore outside StoreProvider');
   return value;
-}
-
-function messageOf(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
 }
 
 /** Friendlier wording for the sign-up failures the login fallback can hit. */
@@ -385,57 +382,71 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await load(client, true);
   }, [client, load]);
 
-  const push = useCallback(
-    async (kind: EntityKind, id: string, payload: unknown) => {
+  /** The store's optimistic write, shared by push and remove: mirror the row
+   *  locally the moment the write is asked for — the UI moves at once — then
+   *  let the RPC confirm underneath, rolling the row back to where it was if
+   *  the write fails and rethrowing for the caller to surface. `deleted`
+   *  drops the row instead of replacing it (a tombstone push). */
+  const writeRecord = useCallback(
+    async (
+      kind: EntityKind,
+      id: string,
+      payload: unknown,
+      deleted: boolean,
+    ) => {
       if (!client) throw new Error('Not signed in.');
       const key = recordKey(kind, id);
-      // Mirror the row locally first, so the UI moves the moment the write
-      // is asked for — the diary's drag-and-drop glides at once instead of
-      // waiting on the server. The RPC follows; a failure rolls the row back
-      // to where it was and rethrows for the caller to surface.
       const prevRow = rowsRef.current.find((r) => r.record_key === key) ?? null;
-      setRows((prev) => [
-        ...prev.filter((r) => r.record_key !== key),
-        {
-          record_key: key,
-          payload,
-          updated_at: new Date().toISOString(),
-          deleted_at: null,
-        },
-      ]);
+      setRows((prev) => {
+        const without = prev.filter((r) => r.record_key !== key);
+        return deleted
+          ? without
+          : [
+              ...without,
+              {
+                record_key: key,
+                payload,
+                updated_at: new Date().toISOString(),
+                deleted_at: null,
+              },
+            ];
+      });
       try {
-        await upsertRecord(client, key, payload);
+        await upsertRecord(
+          client,
+          key,
+          payload,
+          deleted ? new Date().toISOString() : undefined,
+        );
       } catch (e) {
-        setRows((prev) => {
-          const without = prev.filter((r) => r.record_key !== key);
-          return prevRow ? [...without, prevRow] : without;
-        });
+        // Roll back only if the row is absent — a realtime event may have
+        // re-inserted it meanwhile, and a second copy would duplicate it.
+        setRows((prev) =>
+          prevRow == null ||
+          prev.some((r) => r.record_key === prevRow.record_key)
+            ? prev
+            : [...prev, prevRow],
+        );
         throw e;
       }
     },
     [client],
   );
 
+  /** Push one record through the RPC, mirroring it locally as soon as the
+   *  write is asked for — see writeRecord. */
+  const push = useCallback(
+    (kind: EntityKind, id: string, payload: unknown) =>
+      writeRecord(kind, id, payload, false),
+    [writeRecord],
+  );
+
+  /** Push a delete as a tombstone, dropping the row locally at once; a
+   *  failed RPC brings it back. */
   const remove = useCallback(
-    async (kind: EntityKind, id: string, payload: unknown) => {
-      if (!client) throw new Error('Not signed in.');
-      const key = recordKey(kind, id);
-      // Drop the row locally at once and let the tombstone RPC confirm; a
-      // failure brings the row back.
-      const prevRow = rowsRef.current.find((r) => r.record_key === key) ?? null;
-      setRows((prev) => prev.filter((r) => r.record_key !== key));
-      try {
-        await upsertRecord(client, key, payload, new Date().toISOString());
-      } catch (e) {
-        if (prevRow) {
-          setRows((prev) =>
-            prev.some((r) => r.record_key === key) ? prev : [...prev, prevRow],
-          );
-        }
-        throw e;
-      }
-    },
-    [client],
+    (kind: EntityKind, id: string, payload: unknown) =>
+      writeRecord(kind, id, payload, true),
+    [writeRecord],
   );
 
   const value = useMemo<StoreValue>(

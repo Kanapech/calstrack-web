@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useDismiss } from '../lib/useDismiss';
 import { CheckIcon, ChevronDownIcon } from './icons';
 
 interface SelectProps<T extends string> {
@@ -38,32 +39,17 @@ export function Select<T extends string>({
   // first entry when the current value is not among the options.
   const entryIdx = selIdx === -1 ? 0 : selIdx;
 
-  // Close on outside click, Escape, or focus leaving the widget while open.
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      // The list is the topmost layer: consume Escape so a modal or dialog
-      // underneath does not also close (its listener sits on window).
-      e.stopPropagation();
+  // Close on outside click, Escape, or focus leaving the widget while open;
+  // picking an option returns focus to the trigger.
+  useDismiss(
+    open,
+    rootRef,
+    () => {
       setOpen(false);
       triggerRef.current?.focus();
-    };
-    const onFocusOut = (e: FocusEvent) => {
-      if (!rootRef.current?.contains(e.relatedTarget as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('focusout', onFocusOut);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('focusout', onFocusOut);
-    };
-  }, [open]);
+    },
+    true,
+  );
 
   // Focus the entry option when the list opens; focus() also scrolls it
   // into view for long lists.

@@ -4,18 +4,23 @@ import { MealLine, MealPicker, MealSummary } from './MealPicker';
 import { DatePicker } from './DatePicker';
 import { TimePicker } from './TimePicker';
 import { DeleteButton } from './DeleteButton';
-import { Banner, Field, Modal, Segmented } from './ui';
+import { Banner, Field, Modal, Segmented, TotalItem } from './ui';
 import { ChevronDownIcon, InfoIcon, PlusIcon } from './icons';
-import { NutritionModal } from './NutritionModal';
-import { manualMeal, mealDedupeKey } from '../lib/meals';
+import { CustomFoodForm } from './CustomFoodForm';
+import { NutritionModal, PER_100_FOOD } from './NutritionModal';
+import { mealDedupeKey, suggestedUnit } from '../lib/meals';
 import { computeRecipeNutrition } from '../lib/recipeMath';
 import { fmtNum, parseNumInput, fmtKcal } from '../lib/format';
+import { messageOf } from '../lib/errors';
 import { useIsWide } from '../lib/useIsWide';
+import { useSaveAction } from '../lib/useSaveAction';
 import {
+  INTAKE_LABELS,
   INTAKE_TYPES,
   localDayKey,
   mealName,
   newRecordId,
+  parseLocalDateTime,
   toLocalIso,
   type IntakePayload,
   type IntakeType,
@@ -44,18 +49,10 @@ function nowTime(): string {
   ).padStart(2, '0')}`;
 }
 
-/** The unit label a meal's own unit suggests — drinks default to ml. */
+/** The unit label a picked food gets: its own unit when the editor offers
+ * it (BASE_UNITS), else grams — drinks default to ml. */
 function unitForMeal(meal: Meal | null): string {
-  const u = meal?.mealUnit;
-  return u === 'ml' || u === 'g/ml' ? u : 'g';
-}
-
-function defaultUnitFor(
-  meal: Meal | null,
-  existing: IntakePayload | null,
-): string {
-  if (existing) return existing.unit || 'g';
-  return unitForMeal(meal);
+  return suggestedUnit(meal, BASE_UNITS);
 }
 
 /**
@@ -124,10 +121,9 @@ export function IntakeEditor({
     initial ? String(initial.amount) : '100',
   );
   const [unit, setUnit] = useState(
-    defaultUnitFor(initial?.meal ?? null, initial),
+    initial ? initial.unit || 'g' : unitForMeal(null),
   );
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, setError, run } = useSaveAction();
 
   // Add-mode multi-select: every food tapped in the picker lands here with
   // its own amount, and saving pushes one record per item. Meal-edit mode
@@ -184,14 +180,22 @@ export function IntakeEditor({
   // dialog title — the recipe editor's pattern.
   const [pickedFacts, setPickedFacts] = useState(false);
 
-  // Manual (custom-food) form state.
-  const [mName, setMName] = useState('');
-  const [mBrands, setMBrands] = useState('');
-  const [mKcal, setMKcal] = useState('');
-  const [mCarbs, setMCarbs] = useState('');
-  const [mFat, setMFat] = useState('');
-  const [mProtein, setMProtein] = useState('');
-  const [mServing, setMServing] = useState('');
+  // The custom-food form's "Use this food": in edit mode the food replaces
+  // the record's meal; in add mode it joins the picked list like any tapped
+  // food. The form itself (fields, validation) is shared with the recipe
+  // editor — see components/CustomFoodForm.tsx.
+  function useCustomFood(custom: Meal) {
+    if (initial) {
+      setMeal(custom);
+    } else {
+      setPicked((prev) => [
+        ...prev,
+        { meal: custom, amountStr: '100', unit: unitForMeal(custom) },
+      ]);
+    }
+    setManual(false);
+    setError(null);
+  }
 
   async function save() {
     if (!meal) {
@@ -205,8 +209,8 @@ export function IntakeEditor({
     }
     // Date-time strings without a timezone are parsed as local time, which
     // is exactly what the Dart-style wire timestamps expect.
-    const when = new Date(`${date}T${time}:00`);
-    if (Number.isNaN(when.getTime())) {
+    const when = parseLocalDateTime(date, time);
+    if (!when) {
       setError('The date and time do not make sense.');
       return;
     }
@@ -218,16 +222,10 @@ export function IntakeEditor({
       meal,
       dateTime: toLocalIso(when),
     };
-    setBusy(true);
-    setError(null);
-    try {
+    await run(async () => {
       await push('intake', payload.id, payload);
       onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   /** Drop a picked row; a row that started as a logged record queues its
@@ -288,217 +286,79 @@ export function IntakeEditor({
     }
     // Date-time strings without a timezone are parsed as local time, which
     // is exactly what the Dart-style wire timestamps expect.
-    const when = new Date(`${date}T${time}:00`);
-    if (Number.isNaN(when.getTime())) {
+    const when = parseLocalDateTime(date, time);
+    if (!when) {
       setError('The date and time do not make sense.');
       return;
     }
-    setBusy(true);
-    setError(null);
-    const failed: string[] = [];
-    const unsent: PickedItem[] = [];
-    for (const { item, amount } of entries) {
-      const payload: IntakePayload = {
-        // A row that started life as a logged record keeps its id, so the
-        // push updates it; foods added now get a fresh one.
-        id: item.existingId ?? newRecordId(),
-        unit: item.unit,
-        amount,
-        type,
-        meal: item.meal,
-        // Existing records keep the moment they were logged — the editor's
-        // date and time only stamp the foods added now.
-        dateTime: item.existingPayload?.dateTime ?? toLocalIso(when),
-      };
-      try {
-        await push('intake', payload.id, payload);
-      } catch (e) {
-        failed.push(
-          `${mealName(item.meal)}: ${e instanceof Error ? e.message : String(e)}`,
-        );
-        unsent.push(item);
-      }
-    }
-    // The dropped records go only after every push landed, so retrying a
-    // failed save can never delete entries that are still being edited.
-    if (failed.length === 0 && removedRecords.length > 0) {
-      const deleteFailed: string[] = [];
-      for (const record of removedRecords) {
+    await run(async () => {
+      const failed: string[] = [];
+      const unsent: PickedItem[] = [];
+      for (const { item, amount } of entries) {
+        const payload: IntakePayload = {
+          // A row that started life as a logged record keeps its id, so the
+          // push updates it; foods added now get a fresh one.
+          id: item.existingId ?? newRecordId(),
+          unit: item.unit,
+          amount,
+          type,
+          meal: item.meal,
+          // Existing records keep the moment they were logged — the editor's
+          // date and time only stamp the foods added now.
+          dateTime: item.existingPayload?.dateTime ?? toLocalIso(when),
+        };
         try {
-          await remove('intake', record.id, record);
+          await push('intake', payload.id, payload);
         } catch (e) {
-          deleteFailed.push(
-            `${mealName(record.meal)}: ${
-              e instanceof Error ? e.message : String(e)
-            }`,
-          );
+          failed.push(`${mealName(item.meal)}: ${messageOf(e)}`);
+          unsent.push(item);
         }
       }
-      setBusy(false);
-      if (deleteFailed.length === 0) {
+      // The dropped records go only after every push landed, so retrying a
+      // failed save can never delete entries that are still being edited.
+      if (failed.length === 0 && removedRecords.length > 0) {
+        const deleteFailed: string[] = [];
+        for (const record of removedRecords) {
+          try {
+            await remove('intake', record.id, record);
+          } catch (e) {
+            deleteFailed.push(
+              `${mealName(record.meal)}: ${messageOf(e)}`,
+            );
+          }
+        }
+        if (deleteFailed.length === 0) {
+          onClose();
+          return;
+        }
+        setError(
+          deleteFailed.length === 1
+            ? `The meal is saved, but that entry could not be removed — ${deleteFailed[0]}. Press Save again to retry.`
+            : `The meal is saved, but ${deleteFailed.length} entries could not be removed — ${deleteFailed.join('; ')}. Press Save again to retry.`,
+        );
+        return;
+      }
+      if (failed.length === 0) {
         onClose();
         return;
       }
+      setPicked(unsent);
+      const retryLabel = mealEditing ? 'Save' : 'Add';
       setError(
-        deleteFailed.length === 1
-          ? `The meal is saved, but that entry could not be removed — ${deleteFailed[0]}. Press Save again to retry.`
-          : `The meal is saved, but ${deleteFailed.length} entries could not be removed — ${deleteFailed.join('; ')}. Press Save again to retry.`,
+        failed.length === 1
+          ? `Could not add that food — ${failed[0]}. It is still selected; press ${retryLabel} again to retry.`
+          : `Could not add ${failed.length} foods — ${failed.join('; ')}. They are still selected; press ${retryLabel} again to retry.`,
       );
-      return;
-    }
-    setBusy(false);
-    if (failed.length === 0) {
-      onClose();
-      return;
-    }
-    setPicked(unsent);
-    const retryLabel = mealEditing ? 'Save' : 'Add';
-    setError(
-      failed.length === 1
-        ? `Could not add that food — ${failed[0]}. It is still selected; press ${retryLabel} again to retry.`
-        : `Could not add ${failed.length} foods — ${failed.join('; ')}. They are still selected; press ${retryLabel} again to retry.`,
-    );
+    });
   }
 
   async function deleteExisting() {
     if (!initial) return;
-    setBusy(true);
-    setError(null);
-    try {
+    await run(async () => {
       await remove('intake', initial.id, initial);
       onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function createCustom() {
-    const kcal = parseNumInput(mKcal);
-    if (!mName.trim() || kcal == null || kcal <= 0) {
-      setError('A custom food needs a name and energy per 100 g.');
-      return;
-    }
-    const custom = manualMeal({
-      name: mName,
-      brands: mBrands,
-      kcal100: kcal,
-      carbs100: parseNumInput(mCarbs),
-      fat100: parseNumInput(mFat),
-      protein100: parseNumInput(mProtein),
-      servingQuantity: parseNumInput(mServing),
     });
-    if (initial) {
-      // Edit mode: the custom food replaces the record's meal.
-      setMeal(custom);
-    } else {
-      // Add mode: it joins the picked list like any tapped food.
-      setPicked((prev) => [
-        ...prev,
-        { meal: custom, amountStr: '100', unit: unitForMeal(custom) },
-      ]);
-    }
-    setManual(false);
-    setError(null);
   }
-
-  // The custom-food form, shared by add and edit: in add mode "Use this
-  // food" joins the picked list, in edit mode it replaces the record's meal.
-  const customFoodForm = (
-    <>
-      <p className="muted small">
-        A custom food lives only in your log — its numbers are yours to set.
-      </p>
-      <Field label="Name">
-        <input
-          type="text"
-          value={mName}
-          onChange={(e) => setMName(e.target.value)}
-          placeholder="e.g. Grandma's soup"
-          autoFocus
-        />
-      </Field>
-      <div className="field-row">
-        <Field label="Brand (optional)">
-          <input
-            type="text"
-            value={mBrands}
-            onChange={(e) => setMBrands(e.target.value)}
-          />
-        </Field>
-        <Field label="Energy, kcal per 100 g">
-          <input
-            type="number"
-            min="0"
-            step="any"
-            value={mKcal}
-            onChange={(e) => setMKcal(e.target.value)}
-            placeholder="required"
-          />
-        </Field>
-      </div>
-      <div className="field-row">
-        <Field label="Carbs, g per 100 g (optional)">
-          <input
-            type="number"
-            min="0"
-            step="any"
-            value={mCarbs}
-            onChange={(e) => setMCarbs(e.target.value)}
-          />
-        </Field>
-        <Field label="Fat, g per 100 g (optional)">
-          <input
-            type="number"
-            min="0"
-            step="any"
-            value={mFat}
-            onChange={(e) => setMFat(e.target.value)}
-          />
-        </Field>
-      </div>
-      <div className="field-row">
-        <Field label="Protein, g per 100 g (optional)">
-          <input
-            type="number"
-            min="0"
-            step="any"
-            value={mProtein}
-            onChange={(e) => setMProtein(e.target.value)}
-          />
-        </Field>
-        <Field
-          label="Serving size, g (optional)"
-          hint="Lets the app offer a serving unit for this food."
-        >
-          <input
-            type="number"
-            min="0"
-            step="any"
-            value={mServing}
-            onChange={(e) => setMServing(e.target.value)}
-          />
-        </Field>
-      </div>
-      <div className="modal-actions" style={{ marginTop: 4 }}>
-        <button
-          type="button"
-          className="btn btn-ghost"
-          onClick={() => setManual(false)}
-        >
-          Back to search
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={createCustom}
-        >
-          Use this food
-        </button>
-      </div>
-    </>
-  );
 
   // The "which meal, when" cluster shared by both modes. The labels are
   // gone on purpose: the pills name themselves (Breakfast…Snack), and the
@@ -513,7 +373,7 @@ export function IntakeEditor({
         ariaLabel="Meal type"
         options={INTAKE_TYPES.map((t) => ({
           value: t,
-          label: t.charAt(0).toUpperCase() + t.slice(1),
+          label: INTAKE_LABELS[t],
         }))}
       />
       <div className="editor-meta-when">
@@ -555,7 +415,7 @@ export function IntakeEditor({
         initial
           ? 'Edit intake'
           : mealEditing
-            ? `Edit ${type.charAt(0).toUpperCase() + type.slice(1)}`
+            ? `Edit ${INTAKE_LABELS[type]}`
             : 'Add intake'
       }
       // Add mode only: the ⓘ beside the title opens the whole selection's
@@ -586,7 +446,11 @@ export function IntakeEditor({
       {initial ? (
         // ---- Edit mode: one record, one food, exactly like before ----
         manual ? (
-          customFoodForm
+          <CustomFoodForm
+            onUse={useCustomFood}
+            onBack={() => setManual(false)}
+            onError={setError}
+          />
         ) : meal ? (
           <>
             <MealSummary
@@ -645,7 +509,11 @@ export function IntakeEditor({
         // ---- Add mode, custom-food sub-state: single column, no split ----
         // The form is transient — "Use this food" joins the picked list and
         // returns to search — so it takes the full width on its own.
-        customFoodForm
+        <CustomFoodForm
+          onUse={useCustomFood}
+          onBack={() => setManual(false)}
+          onError={setError}
+        />
       ) : (
         // ---- Add mode: multi-select — tap foods, set each amount, save all ----
         // Two panes on wide screens: the shared fields and the search hold
@@ -779,40 +647,43 @@ export function IntakeEditor({
                         nutrient no picked food reported reads "—". */}
                     {totalWeightG > 0 ? (
                       <div className="totals">
-                        <div className="total-item is-primary">
-                          <div className="label">Energy</div>
-                          <div className="value">
-                            {pickedTotals.kcal != null
+                        <TotalItem
+                          label="Energy"
+                          value={
+                            pickedTotals.kcal != null
                               ? fmtKcal(pickedTotals.kcal)
-                              : '—'}{' '}
-                            <small>kcal</small>
-                          </div>
-                        </div>
-                        <div className="total-item">
-                          <div className="label">Carbs</div>
-                          <div className="value">
-                            {pickedTotals.carbs != null
+                              : '—'
+                          }
+                          unit="kcal"
+                          primary
+                        />
+                        <TotalItem
+                          label="Carbs"
+                          value={
+                            pickedTotals.carbs != null
                               ? fmtNum(pickedTotals.carbs)
-                              : '—'}{' '}
-                            <small>g</small>
-                          </div>
-                        </div>
-                        <div className="total-item">
-                          <div className="label">Fat</div>
-                          <div className="value">
-                            {pickedTotals.fat != null ? fmtNum(pickedTotals.fat) : '—'}{' '}
-                            <small>g</small>
-                          </div>
-                        </div>
-                        <div className="total-item">
-                          <div className="label">Protein</div>
-                          <div className="value">
-                            {pickedTotals.protein != null
+                              : '—'
+                          }
+                          unit="g"
+                        />
+                        <TotalItem
+                          label="Fat"
+                          value={
+                            pickedTotals.fat != null
+                              ? fmtNum(pickedTotals.fat)
+                              : '—'
+                          }
+                          unit="g"
+                        />
+                        <TotalItem
+                          label="Protein"
+                          value={
+                            pickedTotals.protein != null
                               ? fmtNum(pickedTotals.protein)
-                              : '—'}{' '}
-                            <small>g</small>
-                          </div>
-                        </div>
+                              : '—'
+                          }
+                          unit="g"
+                        />
                       </div>
                     ) : null}
                   </div>
@@ -895,7 +766,7 @@ export function IntakeEditor({
           columns={
             nutrition.amount != null && nutrition.amount > 0
               ? [
-                  { label: 'Per 100 g/ml', scale: 1 },
+                  { label: PER_100_FOOD, scale: 1 },
                   {
                     // The second column is what this entry will log, so
                     // per-100 values scale by amount / 100 — the same math
@@ -905,7 +776,7 @@ export function IntakeEditor({
                     hero: true,
                   },
                 ]
-              : [{ label: 'Per 100 g/ml', scale: 1 }]
+              : [{ label: PER_100_FOOD, scale: 1 }]
           }
           onClose={() => setNutrition(null)}
         />
@@ -916,7 +787,7 @@ export function IntakeEditor({
           title="Selected foods"
           nutriments={per100}
           columns={[
-            { label: 'Per 100 g/ml', scale: 1 },
+            { label: PER_100_FOOD, scale: 1 },
             {
               // What the whole selection will log: the aggregated per-100
               // values spread over the combined weight, so this column

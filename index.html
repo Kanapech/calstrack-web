@@ -70,16 +70,21 @@
             Math.max(cw, ci) >= 4.5
               ? cw >= ci ? white : ink
               : cw >= contrast(black, s) ? white : black;
-          // Accent-as-text: nudge toward black (light) / white (dark) until AA.
+          // The tint surfaces with the seed — surface pushed 13%/18% of the
+          // way toward it, the same derivation src/lib/accent.ts runs and
+          // the styles.css fallbacks tint.
+          var soft = mix(surface, s, dark ? 0.18 : 0.13);
+          // Accent-as-text: nudge toward black (light) / white (dark) until
+          // it clears AA on the soft tint it sits on — against the tint,
+          // not the bare surface, the way accent.ts derives it.
           var strong = s;
-          if (contrast(strong, surface) < 4.5) {
+          if (contrast(strong, soft) < 4.5) {
             var toward = dark ? white : black;
             for (var k = 0.04; k <= 1.01; k += 0.04) {
               strong = mix(s, toward, k);
-              if (contrast(strong, surface) >= 4.5) break;
+              if (contrast(strong, soft) >= 4.5) break;
             }
           }
-          var soft = mix(s, surface, dark ? 0.18 : 0.13);
           var hover = mix(s, dark ? white : black, dark ? 0.14 : 0.08);
 
           var st = root.style;
