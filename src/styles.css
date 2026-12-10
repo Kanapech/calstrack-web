@@ -902,9 +902,16 @@ input[type='number']::-webkit-outer-spin-button {
 
 /* The deployed detail under a recipe's pill: description, the batch's
    shape, and the ingredient table, stacked with a little air under the
-   bar. */
+   bar. No horizontal padding of its own — the table's 14 px insets align
+   its content with the pill's above. */
 .recipe-detail {
-  padding: 8px 4px 4px;
+  padding: 8px 0 4px;
+}
+
+.recipe-detail .row-desc,
+.recipe-detail .row-sub {
+  padding-left: 14px;
+  padding-right: 14px;
 }
 
 .recipe-detail .row-desc {
@@ -3033,6 +3040,50 @@ input[type='number']::-webkit-outer-spin-button {
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+/* The ingredient table wears the diary rows' language: no hard hairlines
+   between rows — the same fading separator riding each row's bottom edge,
+   the same 14 px content inset as the pill above it — and the hover tints
+   the row instead of washing it. Scoped to the recipe detail so the
+   modals' tables keep their ruled form. */
+.recipe-detail .table th,
+.recipe-detail .table td {
+  padding-left: 14px;
+  padding-right: 14px;
+  border-bottom: none;
+}
+
+.recipe-detail .table td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.recipe-detail .table th {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.recipe-detail .table th,
+.recipe-detail .table tbody tr {
+  background-image: linear-gradient(
+    to right,
+    transparent,
+    var(--border-strong) 22%,
+    var(--border-strong) 78%,
+    transparent
+  );
+  background-repeat: no-repeat;
+  background-position: bottom left;
+  background-size: 100% 1px;
+}
+
+.recipe-detail .table tbody tr:last-child {
+  background-image: none;
+}
+
+.recipe-detail .table tbody tr:hover td {
+  color: var(--accent-strong);
 }
 
 /* ------------------------------------------------------- realtime badge -- */
