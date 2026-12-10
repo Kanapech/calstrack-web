@@ -13,6 +13,7 @@ import {
 } from '../lib/format';
 import { localDayKey, payloadDay } from '../lib/protocol';
 import {
+  KCAL_PER_G,
   ZERO_TOTALS,
   intakeTotals,
   sumTotals,
@@ -37,10 +38,6 @@ const RANGES: readonly { value: RangeKey; label: string }[] = [
   // user's data (see the windowDays computation below).
   { value: 'all', label: 'All' },
 ];
-
-// Atwater densities the phone's MacroCalc uses, for the daily-average
-// card's energy-share bars.
-const KCAL_PER_G = { carbs: 4, fat: 9, protein: 4 } as const;
 
 interface MacroRow {
   key: keyof typeof KCAL_PER_G;

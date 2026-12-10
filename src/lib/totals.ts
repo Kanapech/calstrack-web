@@ -15,6 +15,14 @@ export const ZERO_TOTALS: NutrientTotals = {
 };
 
 /**
+ * The Atwater densities — kcal per gram of each macro, the phone's
+ * MacroCalc. The one place the 4/4/9 lives: the diary's macro gram goals,
+ * the trends' energy-share bars and the nutrition modal's split bar all
+ * convert grams to energy through it.
+ */
+export const KCAL_PER_G = { carbs: 4, fat: 9, protein: 4 } as const;
+
+/**
  * One intake's contribution, mirroring the app's IntakeEntity getters:
  * `amount * (per100 ?? 0) / 100`. The stored amount is already in base
  * units, so no unit conversion happens here.

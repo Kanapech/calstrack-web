@@ -32,7 +32,12 @@ import {
 } from '../lib/format';
 import { messageOf } from '../lib/errors';
 import { useSaveAction } from '../lib/useSaveAction';
-import { activityBurned, intakeTotals, sumTotals } from '../lib/totals';
+import {
+  activityBurned,
+  intakeTotals,
+  sumTotals,
+  KCAL_PER_G,
+} from '../lib/totals';
 import {
   computeRecipeNutrition,
   type RecipeMathResult,
@@ -152,9 +157,11 @@ export function DiaryPage({
     ringGoal == null
       ? null
       : {
-          carbs: (ringGoal * (goals?.payload.carbGoalPct ?? 0.6)) / 4,
-          fat: (ringGoal * (goals?.payload.fatGoalPct ?? 0.25)) / 9,
-          protein: (ringGoal * (goals?.payload.proteinGoalPct ?? 0.15)) / 4,
+          carbs: (ringGoal * (goals?.payload.carbGoalPct ?? 0.6)) / KCAL_PER_G.carbs,
+          fat: (ringGoal * (goals?.payload.fatGoalPct ?? 0.25)) / KCAL_PER_G.fat,
+          protein:
+            (ringGoal * (goals?.payload.proteinGoalPct ?? 0.15)) /
+            KCAL_PER_G.protein,
         };
 
   // The web app has no food database of its own; the picker offers every
