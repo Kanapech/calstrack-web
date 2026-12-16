@@ -238,6 +238,7 @@ export function MealPicker({
   multi = false,
   picked = [],
   onToggle,
+  toolbar,
 }: {
   meals: Meal[];
   /** Single mode: the meal the user committed to. Unused when `multi`. */
@@ -247,6 +248,9 @@ export function MealPicker({
   /** The meals currently picked (multi mode only) — they show a check. */
   picked?: Meal[];
   onToggle?: (meal: Meal) => void;
+  /** Optional slot rendered as a right-aligned row between the source tabs
+   * and the search — the intake editor puts its prefill switch there. */
+  toolbar?: ReactNode;
 }) {
   const { client } = useStore();
   const [tab, setTab] = useState<PickTab>('mine');
@@ -466,19 +470,25 @@ export function MealPicker({
 
   return (
     <>
-      <div className="pick-tabs" role="tablist" aria-label="Food source">
-        {PICK_TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            className={`tab${tab === t.id ? ' active' : ''}`}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* Tabs and the caller's slot share one row: the source tabs keep the
+          left, the slot — the intake editor's prefill switch — rides the
+          right, so nothing costs the search a second row. */}
+      <div className="pick-head">
+        <div className="pick-tabs" role="tablist" aria-label="Food source">
+          {PICK_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              className={`tab${tab === t.id ? ' active' : ''}`}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {toolbar ? <div className="pick-toolbar">{toolbar}</div> : null}
       </div>
       <input
         ref={searchRef}

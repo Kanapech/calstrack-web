@@ -1,9 +1,58 @@
-import { emptyNutriments, mealName, type Meal } from './protocol';
+import {
+  emptyNutriments,
+  mealName,
+  type IntakePayload,
+  type Meal,
+} from './protocol';
 import { resolveFoodEmoji } from './foodEmoji';
 
 /** Identity for deduping meal snapshots: barcode when there is one, else name. */
 export function mealDedupeKey(meal: Meal): string {
   return (meal.code ?? meal.name ?? meal.brands ?? '').trim().toLowerCase();
+}
+
+/** How often, and how recently, the user has logged a food — the "My food"
+ * list's sort keys and the picker's prefill source. */
+export interface MealUsage {
+  /** Intakes logged for this food, across all days. */
+  count: number;
+  /** The most recent intake's moment, Dart-style ISO. */
+  last: string;
+  /** That intake's amount, in base units. */
+  amount: number;
+  /** That intake's unit label. */
+  unit: string;
+}
+
+/** Per-food usage off the intake records: one entry per dedupe key, counted
+ * over every intake, carrying the moment, amount and unit of the most
+ * recent. Dart-style ISO timestamps sort lexicographically, so "most
+ * recent" is a plain string comparison. */
+export function collectMealUsage(
+  intakes: Iterable<IntakePayload>,
+): Map<string, MealUsage> {
+  const map = new Map<string, MealUsage>();
+  for (const i of intakes) {
+    const key = mealDedupeKey(i.meal);
+    if (!key) continue;
+    const cur = map.get(key);
+    if (cur) {
+      cur.count += 1;
+      if (i.dateTime > cur.last) {
+        cur.last = i.dateTime;
+        cur.amount = i.amount;
+        cur.unit = i.unit;
+      }
+    } else {
+      map.set(key, {
+        count: 1,
+        last: i.dateTime,
+        amount: i.amount,
+        unit: i.unit,
+      });
+    }
+  }
+  return map;
 }
 
 /**
@@ -44,14 +93,21 @@ function nutrientScore(meal: Meal): number {
 }
 
 /**
- * Every distinct meal snapshot seen across intakes and recipe ingredients,
- * sorted by display name. These are the user's own foods — the picker's
- * "Your foods" section, searched locally; remote sources (the Supabase food
- * databases and Open Food Facts, see lib/foodSearch.ts) are searched
- * alongside them. When two snapshots share a key, the one carrying more
- * nutrient data wins.
+ * Every distinct meal snapshot seen across intakes and recipe ingredients —
+ * these are the user's own foods, the picker's "My food" section, searched
+ * locally; remote sources (the Supabase food databases and Open Food Facts,
+ * see lib/foodSearch.ts) are searched alongside them. When two snapshots
+ * share a key, the one carrying more nutrient data wins.
+ *
+ * With usage, the list sorts by how much the food is actually eaten: most
+ * logged first, then most recent, then name — a recipe-only food (no intake
+ * ever) carries no usage and sinks below the logged ones, alphabetical among
+ * themselves. Without it, the list is alphabetical.
  */
-export function collectKnownMeals(meals: Iterable<Meal>): Meal[] {
+export function collectKnownMeals(
+  meals: Iterable<Meal>,
+  usage?: Map<string, MealUsage>,
+): Meal[] {
   const byKey = new Map<string, Meal>();
   for (const meal of meals) {
     const key = mealDedupeKey(meal);
@@ -61,9 +117,22 @@ export function collectKnownMeals(meals: Iterable<Meal>): Meal[] {
       byKey.set(key, meal);
     }
   }
-  return [...byKey.values()].sort((a, b) =>
-    mealName(a).localeCompare(mealName(b)),
-  );
+  const list = [...byKey.values()];
+  if (!usage) {
+    return list.sort((a, b) => mealName(a).localeCompare(mealName(b)));
+  }
+  const use = (m: Meal) => usage.get(mealDedupeKey(m));
+  return list.sort((a, b) => {
+    const ua = use(a);
+    const ub = use(b);
+    const ca = ua?.count ?? 0;
+    const cb = ub?.count ?? 0;
+    if (ca !== cb) return cb - ca;
+    const la = ua?.last ?? '';
+    const lb = ub?.last ?? '';
+    if (la !== lb) return lb.localeCompare(la);
+    return mealName(a).localeCompare(mealName(b));
+  });
 }
 
 export interface ManualMealInput {

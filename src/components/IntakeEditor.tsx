@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
+import { useRecords } from '../state/useRecords';
 import { MealLine, MealPicker, MealSummary } from './MealPicker';
 import { DatePicker } from './DatePicker';
 import { TimePicker } from './TimePicker';
@@ -8,7 +9,13 @@ import { Banner, Field, Modal, Segmented, TotalItem } from './ui';
 import { ChevronDownIcon, InfoIcon, MealTypeIcon, PlusIcon } from './icons';
 import { CustomFoodForm } from './CustomFoodForm';
 import { NutritionModal, PER_100_FOOD } from './NutritionModal';
-import { mealDedupeKey, suggestedUnit } from '../lib/meals';
+import {
+  collectMealUsage,
+  mealDedupeKey,
+  suggestedUnit,
+  type MealUsage,
+} from '../lib/meals';
+import { usePrefillLastAmount } from '../lib/prefs';
 import { computeRecipeNutrition } from '../lib/recipeMath';
 import { fmtNum, parseNumInput, fmtKcal } from '../lib/format';
 import { messageOf } from '../lib/errors';
@@ -56,10 +63,23 @@ function unitForMeal(meal: Meal | null): string {
 }
 
 /** A food entering the picked set — a tap, a custom-food confirmation, or
- * the palette's request — at the plain 100-unit amount, ready for the
- * user's own number. */
-function seedPick(meal: Meal): PickedItem {
-  return { meal, amountStr: '100', unit: unitForMeal(meal) };
+ * the palette's request. With prefill on and the food logged before, it joins
+ * at the amount and unit it was last used with; otherwise the plain 100-unit
+ * amount, ready for the user's own number. */
+function seedPick(
+  meal: Meal,
+  usage: Map<string, MealUsage>,
+  prefill: boolean,
+): PickedItem {
+  const last = prefill ? usage.get(mealDedupeKey(meal)) : undefined;
+  return {
+    meal,
+    amountStr: last ? String(last.amount) : '100',
+    unit:
+      last && (BASE_UNITS as readonly string[]).includes(last.unit)
+        ? last.unit
+        : unitForMeal(meal),
+  };
 }
 
 /**
@@ -84,6 +104,10 @@ function seedPick(meal: Meal): PickedItem {
  * those rows back onto their existing ids, gives fresh ids to foods added
  * now, and deletes the rows the user dropped — after every push landed, so
  * a failed save never leaves the diary half-edited.
+ *
+ * A persisted switch (lib/prefs.ts) above the picker seeds tapped foods at
+ * the amount and unit they were last logged with — "My food" itself arrives
+ * sorted by usage, so the foods eaten most often sit on top.
  */
 export function IntakeEditor({
   initial,
@@ -136,6 +160,13 @@ export function IntakeEditor({
   );
   const { busy, error, setError, run } = useSaveAction();
 
+  // The foods' logged history — the prefill seed's source. The "My food"
+  // pool itself arrives usage-sorted already (see useKnownMeals).
+  const { intakes } = useRecords();
+  const usage = useMemo(() => collectMealUsage(intakes), [intakes]);
+  // The picker's prefill switch, persisted like the theme (lib/prefs.ts).
+  const [prefillLast, setPrefillLast] = usePrefillLastAmount();
+
   // Add-mode multi-select: every food tapped in the picker lands here with
   // its own amount, and saving pushes one record per item. Meal-edit mode
   // starts with the meal's logged intakes already in the set, each carrying
@@ -150,7 +181,7 @@ export function IntakeEditor({
     }));
     // A food the palette asked for joins the set like any tapped one.
     return initialPick
-      ? [...fromRecords, seedPick(initialPick)]
+      ? [...fromRecords, seedPick(initialPick, usage, prefillLast)]
       : fromRecords;
   });
   // Existing records the user dropped from the prefilled set. They queue
@@ -203,7 +234,7 @@ export function IntakeEditor({
     if (initial) {
       setMeal(custom);
     } else {
-      setPicked((prev) => [...prev, seedPick(custom)]);
+      setPicked((prev) => [...prev, seedPick(custom, usage, prefillLast)]);
     }
     setManual(false);
     setError(null);
@@ -263,7 +294,7 @@ export function IntakeEditor({
         return;
       }
     }
-    setPicked((prev) => [...prev, seedPick(next)]);
+    setPicked((prev) => [...prev, seedPick(next, usage, prefillLast)]);
   }
 
   function updatePicked(index: number, patch: Partial<PickedItem>) {
@@ -546,6 +577,24 @@ export function IntakeEditor({
               multi
               picked={picked.map((p) => p.meal)}
               onToggle={togglePicked}
+              // The prefill switch rides the picker's toolbar row — right
+              // of the tabs, above the search. It belongs to the editor's
+              // add flow — meal-edit mode shares this branch, so the one
+              // toggle covers both.
+              toolbar={
+                <label
+                  className="prefill-toggle"
+                  title="Foods you have logged before join the picked set at the amount and unit you last used them with. Foods with no history still start at 100."
+                >
+                  <input
+                    type="checkbox"
+                    checked={prefillLast}
+                    onChange={(e) => setPrefillLast(e.target.checked)}
+                  />
+                  <span className="prefill-track" aria-hidden="true" />
+                  <span className="prefill-label">Prefill last quantity</span>
+                </label>
+              }
             />
             <button
               type="button"

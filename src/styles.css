@@ -3035,11 +3035,28 @@ input[type='number']::-webkit-outer-spin-button {
 /* Source tabs above the picker list: "My food", "Products", "Food" — the
    phone app's Add Meal source chips. The .tab pill styling below does the
    rest. */
+/* The picker's head row: the source tabs keep the left, the caller's slot
+   (the intake editor's prefill switch) rides the right — one row, so the
+   search keeps its place under the tabs. */
+.pick-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
 .pick-tabs {
   display: flex;
   gap: 6px;
   overflow-x: auto;
-  margin-bottom: 8px;
+  min-width: 0;
+}
+
+/* The slot hugs the row's right edge; the tabs shrink and scroll before it
+   on narrow screens. */
+.pick-toolbar {
+  flex: none;
+  margin-left: auto;
 }
 
 /* The trays' scrollbars: a rounded pill thumb inset from the edges, so it
@@ -3392,6 +3409,75 @@ input[type='number']::-webkit-outer-spin-button {
 
 .picked-intro {
   margin: 8px 2px 0;
+}
+
+/* The prefill switch above the picker in add mode: the segmented control's
+   capsule language — a surface-2 track with the app's border at rest, an
+   accent-soft fill and an accent knob when on. The native checkbox stays
+   underneath for keyboard and screen readers, visually folded away. It
+   rides the picker's toolbar row, right-aligned above the search. */
+.prefill-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.prefill-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.prefill-track {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.prefill-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.prefill-toggle input:checked + .prefill-track {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+}
+
+.prefill-toggle input:checked + .prefill-track::after {
+  transform: translateX(14px);
+  background: var(--accent-strong);
+}
+
+.prefill-toggle input:checked ~ .prefill-label {
+  color: var(--text);
+}
+
+.prefill-toggle input:focus-visible + .prefill-track {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
 }
 
 /* The picked row's two clusters: the food line and its controls. In the
