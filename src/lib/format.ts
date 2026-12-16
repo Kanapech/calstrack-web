@@ -54,3 +54,24 @@ export function parseNumInput(s: string): number | null {
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : null;
 }
+
+/** The clock range "9:30-10:15" an imported session spans, derived from the
+ * stored start moment and its exact duration (end = start + round(duration
+ * × 60) seconds, the phone's derivation) — or null when the pair does not
+ * read as a range: an unparseable start, or an end that lands on or before
+ * the start. Times render in the browser's locale, like the phone's
+ * DateFormat.jm. */
+export function clockRange(
+  startIso: string,
+  durationMin: number,
+): string | null {
+  const start = new Date(startIso);
+  if (Number.isNaN(start.getTime())) return null;
+  const end = new Date(start.getTime() + Math.round(durationMin * 60) * 1000);
+  if (end.getTime() <= start.getTime()) return null;
+  const fmt = new Intl.DateTimeFormat(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return `${fmt.format(start)}-${fmt.format(end)}`;
+}

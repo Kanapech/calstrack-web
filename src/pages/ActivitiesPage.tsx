@@ -8,7 +8,7 @@ import { DeleteButton } from '../components/DeleteButton';
 import { WeekStrip, type WeekDayStat } from '../components/WeekStrip';
 import { PencilIcon } from '../components/icons';
 import { Banner, TotalItem } from '../components/ui';
-import { dayLabel, fmtKcal, fmtNum, shiftDayKey } from '../lib/format';
+import { dayLabel, fmtKcal, fmtNum, clockRange, shiftDayKey } from '../lib/format';
 import { useSaveAction } from '../lib/useSaveAction';
 import { activityBurned } from '../lib/totals';
 import {
@@ -139,11 +139,18 @@ export function ActivitiesPage() {
           dayActivities.map((a) => {
             const isCustom =
               a.physicalActivityDBO.code === CUSTOM_ACTIVITY_CODE;
+            // The clock range an imported session spans, derived from its
+            // stored start and exact duration — the phone's row shows it
+            // beside the duration; manual entries carry no start worth
+            // reading as a session.
+            const range =
+              a.externalId != null ? clockRange(a.date, a.duration) : null;
             const details = [
               a.duration > 0 ? `${fmtNum(a.duration)} min` : null,
               !isCustom && a.physicalActivityDBO.mets > 0
                 ? `MET ${fmtNum(a.physicalActivityDBO.mets)}`
                 : null,
+              range,
             ].filter((s): s is string => s != null);
             return (
               <div className="row-item" key={a.id}>
@@ -154,7 +161,15 @@ export function ActivitiesPage() {
                   <ActivityIcon activity={a} />
                 </span>
                 <div className="row-main">
-                  <div className="row-title">{activityLabel(a)}</div>
+                  <div className="row-title">
+                    {activityLabel(a)}
+                    {/* The app that wrote an imported workout, beside the
+                        name in muted styling rather than in the sub-line:
+                        it belongs to the activity, not to its clock range. */}
+                    {a.sourceAppName ? (
+                      <span className="row-source">{a.sourceAppName}</span>
+                    ) : null}
+                  </div>
                   {details.length > 0 || !isCustom ? (
                     <div className="row-sub">
                       {details.length > 0 ? details.join(' · ') : null}

@@ -104,6 +104,9 @@ export function ActivityEditor({
       userKcal: kcal,
       externalId: initial?.externalId ?? null,
       sourceReportedKcal: initial?.sourceReportedKcal ?? null,
+      // Provenance of an imported workout rides through untouched; custom
+      // rows carry null, so this is round-trip hygiene, not a live value.
+      sourceAppName: initial?.sourceAppName ?? null,
     };
 
     await run(async () => {

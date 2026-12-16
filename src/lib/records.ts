@@ -235,6 +235,7 @@ export function decodeRows(rows: SyncRow[]): DecodedRecords {
           userKcal: num(p.userKcal),
           externalId: str(p.externalId),
           sourceReportedKcal: num(p.sourceReportedKcal),
+          sourceAppName: str(p.sourceAppName),
         });
         break;
       }

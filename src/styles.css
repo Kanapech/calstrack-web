@@ -1260,6 +1260,16 @@ input[type='number']::-webkit-outer-spin-button {
   white-space: nowrap;
 }
 
+/* The app that wrote an imported activity, beside the name in the title
+   line: muted and lighter than the title, the way the phone's row carries
+   the source name beside its titleSmall. */
+.row-source {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
 .row-sub {
   font-size: 13px;
   color: var(--muted);

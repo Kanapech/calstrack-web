@@ -90,6 +90,7 @@ export function activitiesCsv(activities: ActivityPayload[]): string {
       'user_kcal',
       'external_id',
       'source_reported_kcal',
+      'source_app_name',
     ],
     activities.map((a) => [
       a.id,
@@ -104,6 +105,7 @@ export function activitiesCsv(activities: ActivityPayload[]): string {
       a.userKcal,
       a.externalId,
       a.sourceReportedKcal,
+      a.sourceAppName,
     ]),
   );
 }

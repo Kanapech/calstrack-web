@@ -172,6 +172,13 @@ export interface ActivityPayload {
   userKcal: number | null;
   externalId: string | null;
   sourceReportedKcal: number | null;
+  /** Name of the app that wrote an imported workout's record, normalized to
+   * a display name at import time on the phone (HealthKit's source name, or
+   * Health Connect's package name mapped to its app name). Provenance only —
+   * shown beside the session's time range on the row, never used for
+   * matching. Null on manually logged activities and for imports that
+   * predate the field. */
+  sourceAppName: string | null;
 }
 
 export interface WeightPayload {
