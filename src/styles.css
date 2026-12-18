@@ -395,6 +395,51 @@ h3 {
   }
 }
 
+/* ------------------------------------------------------- help fab (corner) -- */
+
+/* The shortcuts help as a floating glyph button, pinned to the bottom-right
+   corner — the `?` key's twin for pointer users. It sits above the page
+   content and the phone nav (30), below the date popovers (40) and modals
+   (50), so an open dialog covers it. */
+.help-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 35;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  appearance: none;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.help-fab:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.help-fab:active {
+  transform: scale(0.94);
+}
+
+/* On phones the bottom nav owns the bottom strip — the button lifts above
+   it, clearing the notched home indicator. */
+@media (max-width: 700px) {
+  .help-fab {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+}
+
 .page-head {
   display: flex;
   align-items: center;
@@ -2167,6 +2212,15 @@ input[type='number']::-webkit-outer-spin-button {
   margin-top: 18px;
 }
 
+/* The editors' keyboard hint — "↵ save · esc close" — under the actions,
+   the palette foot's muted line at dialog scale. */
+.modal-hint {
+  margin-top: 8px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+}
+
 /* ---------------------------------------------------- nutrition modal -- */
 
 /* The recipe's description under the title — the recipe presents itself by
@@ -3112,6 +3166,14 @@ input[type='number']::-webkit-outer-spin-button {
   background: var(--accent-soft);
 }
 
+/* The row the arrows highlight and Enter picks — the hover treatment plus
+   a ring, so it stays distinct from the picked rows that share the soft
+   accent background. */
+.pick-item.is-active {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
 /* The tappable part of a result row. The ⓘ button is its sibling, not a
  * child — buttons cannot nest — so the row keeps its whole-surface pick
  * target without swallowing the info tap. */
@@ -3992,6 +4054,47 @@ input[type='number']::-webkit-outer-spin-button {
   border-top: 1px solid var(--border);
   font-size: 11px;
   color: var(--muted);
+}
+
+/* ----------------------------------------------------- shortcuts help -- */
+
+/* The `?` overlay: one group per context, key caps beside what they do. */
+.shortcuts-group + .shortcuts-group {
+  margin-top: 14px;
+}
+
+.shortcuts-group-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.shortcuts-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+}
+
+.shortcuts-keys {
+  flex: none;
+  min-width: 76px;
+  text-align: center;
+  font-family: inherit;
+  font-size: 12px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.shortcuts-what {
+  font-size: 13.5px;
+  color: var(--text);
 }
 
 /* ------------------------------------------------------------- touch -- */

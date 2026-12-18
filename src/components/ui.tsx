@@ -15,6 +15,8 @@ export function Modal({
   wide = false,
   headerActions,
   onClose,
+  onSubmit,
+  submitHint,
   children,
   className,
 }: {
@@ -32,6 +34,14 @@ export function Modal({
    * nutrition-facts button. Rendered in a header row with the title. */
   headerActions?: ReactNode;
   onClose: () => void;
+  /** The dialog's primary action, fired on Enter — the editors' "type the
+   * amount, press Enter" flow. Only the topmost dialog reacts, the same
+   * rule Escape follows. Omit it (or pass undefined while busy) to leave
+   * the keyboard to the content. */
+  onSubmit?: () => void;
+  /** Muted hint line under the content — "↵ save · esc close". Rendered
+   * only while `onSubmit` is set. */
+  submitHint?: string;
   children: ReactNode;
   /** Extra class on the dialog box itself — the editors use it to open the
    * dialog up into the two-pane split on wide screens. */
@@ -39,16 +49,59 @@ export function Modal({
 }) {
   const [id] = useState(() => nextModalId++);
   const onCloseRef = useRef(onClose);
+  const onSubmitRef = useRef(onSubmit);
   useEffect(() => {
     onCloseRef.current = onClose;
+    onSubmitRef.current = onSubmit;
   });
 
   useEffect(() => {
     modalStack.push(id);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && modalStack[modalStack.length - 1] === id) {
+      // Escape closes only the topmost dialog: modals can stack (e.g. a
+      // confirm dialog over an editor), and every mounted Modal would
+      // otherwise react to the same keypress. Enter follows the same rule.
+      if (modalStack[modalStack.length - 1] !== id) return;
+      if (e.key === 'Escape') {
         onCloseRef.current();
+        return;
       }
+      const submit = onSubmitRef.current;
+      if (e.key !== 'Enter' || !submit) return;
+      if (e.isComposing) return;
+      if (e.ctrlKey || e.metaKey) {
+        // The save chord: Enter plus Ctrl/⌘ runs the dialog's primary
+        // action from anywhere in it — the escape hatch for when focus
+        // sits on a control that owns plain Enter (a button, the search
+        // box, a checkbox).
+        e.preventDefault();
+        submit();
+        return;
+      }
+      // The global shortcuts' guards: no Alt chord. And native activation
+      // wins wherever focus sits on a control that owns Enter itself — a
+      // button, link, select, checkbox or radio — or on a field marked to
+      // keep its Enter (the picker's search box, which picks the
+      // highlighted result, or saves when that result is already picked).
+      if (e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el) {
+        const tag = el.tagName;
+        if (
+          tag === 'BUTTON' ||
+          tag === 'A' ||
+          tag === 'SELECT' ||
+          el.isContentEditable ||
+          el.hasAttribute('data-enter-ignore') ||
+          (tag === 'INPUT' &&
+            ((el as HTMLInputElement).type === 'checkbox' ||
+              (el as HTMLInputElement).type === 'radio'))
+        ) {
+          return;
+        }
+      }
+      e.preventDefault();
+      submit();
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -83,6 +136,9 @@ export function Modal({
           <h3>{title}</h3>
         ) : null}
         {children}
+        {submitHint && onSubmit ? (
+          <div className="modal-hint">{submitHint}</div>
+        ) : null}
       </div>
     </div>,
     document.body,

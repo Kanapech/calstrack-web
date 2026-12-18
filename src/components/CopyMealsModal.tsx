@@ -108,6 +108,10 @@ export function CopyMealsModal({
         intakes.length === 1 ? 'Copy entry' : `Copy ${intakes.length} entries`
       }
       onClose={onClose}
+      // Enter runs the copy — the retry pattern stays the same: failed
+      // entries stay selected for a second press.
+      onSubmit={busy ? undefined : save}
+      submitHint="↵ copy · esc close"
     >
       {error ? <Banner kind="error">{error}</Banner> : null}
 

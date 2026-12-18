@@ -13,12 +13,14 @@ import { Banner, Spinner, ThemeToggle } from './components/ui';
 import { AccentPicker } from './components/AccentPicker';
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette';
 import { ExportDialog } from './components/ExportDialog';
+import { ShortcutsDialog } from './components/ShortcutsDialog';
 import {
   CalendarIcon,
   CookingPotIcon,
   DownloadIcon,
   DumbbellIcon,
   FlameIcon,
+  QuestionIcon,
   RefreshIcon,
   ScaleIcon,
   SignOutIcon,
@@ -79,6 +81,8 @@ function ConnectedShell({
   const [day, setDay] = useState(() => localDayKey(new Date()));
   const [pick, setPick] = useState<{ meal: Meal; seq: number } | null>(null);
   const [palette, setPalette] = useState(false);
+  // The keyboard-shortcuts help overlay, opened with `?`.
+  const [shortcuts, setShortcuts] = useState(false);
 
   // Every tab switch goes through here: a pick request lives only as far as
   // the diary that consumes it, so leaving the tab clears it and coming
@@ -98,6 +102,34 @@ function ConnectedShell({
         e.preventDefault();
         setPalette((o) => !o);
       }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // "?" opens the shortcuts help from anywhere — the diary's convention:
+  // it sits out while the focus sits in a field, so typing is never hijacked.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        e.key !== '?' ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.isComposing
+      )
+        return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el &&
+        (el.tagName === 'INPUT' ||
+          el.tagName === 'TEXTAREA' ||
+          el.tagName === 'SELECT' ||
+          el.isContentEditable)
+      )
+        return;
+      e.preventDefault();
+      setShortcuts((o) => !o);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -308,6 +340,18 @@ function ConnectedShell({
           </button>
         ))}
       </nav>
+      {/* The shortcuts help as a floating glyph, pinned to the bottom-right
+          corner — the `?` key's twin for pointer users. It lifts above the
+          phone nav on narrow screens (see .help-fab in styles.css). */}
+      <button
+        type="button"
+        className="help-fab"
+        onClick={() => setShortcuts(true)}
+        aria-label="Keyboard shortcuts"
+        title="Keyboard shortcuts (?)"
+      >
+        <QuestionIcon width={18} height={18} />
+      </button>
       {exporting ? (
         <ExportDialog onClose={() => setExporting(false)} />
       ) : null}
@@ -316,6 +360,9 @@ function ConnectedShell({
           commands={commands}
           onClose={() => setPalette(false)}
         />
+      ) : null}
+      {shortcuts ? (
+        <ShortcutsDialog onClose={() => setShortcuts(false)} />
       ) : null}
     </div>
   );

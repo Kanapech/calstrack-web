@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { MealLine, MealPicker } from './MealPicker';
 import { Select } from './Select';
@@ -112,6 +112,22 @@ export function RecipeEditor({
   // not a toggle. Narrow screens stack and fold it from the heading.
   const wide = useIsWide();
   const [manual, setManual] = useState(false);
+
+  // The two panes' keyboard bridge, the intake editor's pattern: ←/→ walk
+  // between the search results (left) and the ingredient list (right). The
+  // search box's ref comes back from the picker; the ingredient rows' amount
+  // inputs collect here so the arrows can move focus row to row.
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const ingInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const focusIng = (i: number) => {
+    if (ingredients.length === 0) return;
+    const clamped = Math.max(0, Math.min(i, ingredients.length - 1));
+    const el = ingInputRefs.current[clamped];
+    if (el) {
+      el.focus();
+      el.select();
+    }
+  };
 
   // The ingredient whose ⓘ was tapped — its full nutrition facts, with a
   // second column for what that amount contributes to the recipe.
@@ -326,6 +342,11 @@ export function RecipeEditor({
         </button>
       }
       onClose={onClose}
+      // Enter runs the save — the transient custom-food form keeps the
+      // keyboard: its own form submits on Enter, so the dialog passes
+      // nothing while that form is up.
+      onSubmit={manual || busy ? undefined : save}
+      submitHint="↵ save · esc close"
       // The ingredient-list flow opens into the two-pane split on wide
       // screens; the transient custom-food form keeps the compact dialog.
       className={manual ? undefined : 'modal-split'}
@@ -373,6 +394,13 @@ export function RecipeEditor({
                 multi
                 picked={ingredients.map((ing) => ing.meal)}
                 onToggle={toggleIngredient}
+                // Enter on an already-picked row runs the save — the
+                // ingredient list commits without a trip to the button.
+                onSubmit={busy ? undefined : save}
+                // → leaves the search for the ingredient list beside it.
+                onMoveRight={ingredients.length > 0 ? () => focusIng(0) : undefined}
+                // ← returns focus to the search box from the ingredient list.
+                searchInputRef={searchInputRef}
               />
               <button
                 type="button"
@@ -468,6 +496,26 @@ export function RecipeEditor({
                                   }
                                   placeholder="Amount"
                                   aria-label={`Amount of ${mealName(ing.meal)}`}
+                                  ref={(el) => {
+                                    ingInputRefs.current[i] = el;
+                                  }}
+                                  // ← walks back to the search pane; ↑/↓ move
+                                  // between the ingredient rows. The arrows
+                                  // own the list here, so they no longer nudge
+                                  // the number — the amount is typed.
+                                  onKeyDown={(e) => {
+                                    if (e.nativeEvent.isComposing) return;
+                                    if (e.key === 'ArrowLeft') {
+                                      e.preventDefault();
+                                      searchInputRef.current?.focus();
+                                    } else if (e.key === 'ArrowUp') {
+                                      e.preventDefault();
+                                      focusIng(i - 1);
+                                    } else if (e.key === 'ArrowDown') {
+                                      e.preventDefault();
+                                      focusIng(i + 1);
+                                    }
+                                  }}
                                 />
                                 <Select
                                   value={ing.unit}

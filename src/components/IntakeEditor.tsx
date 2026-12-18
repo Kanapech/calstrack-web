@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { useRecords } from '../state/useRecords';
 import { MealLine, MealPicker, MealSummary } from './MealPicker';
@@ -196,6 +196,22 @@ export function IntakeEditor({
   // column sits beside the picker and never folds — its heading is a label,
   // not a toggle. Narrow screens stack and fold it from the heading.
   const wide = useIsWide();
+
+  // The two panes' keyboard bridge: ←/→ walk between the search results
+  // (left) and the picked foods (right). The search box's ref comes back
+  // from the picker; the picked rows' amount inputs collect here so the
+  // arrows can move focus row to row.
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const pickedInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const focusPicked = (i: number) => {
+    if (picked.length === 0) return;
+    const clamped = Math.max(0, Math.min(i, picked.length - 1));
+    const el = pickedInputRefs.current[clamped];
+    if (el) {
+      el.focus();
+      el.select();
+    }
+  };
 
   // The picked set's combined nutrition, aggregated the way a recipe's is:
   // each food's per-100 values scaled by its amount — the stored amounts
@@ -476,6 +492,18 @@ export function IntakeEditor({
         )
       }
       onClose={onClose}
+      // Enter runs the dialog's primary action — the amount typed in the
+      // fields saves without a trip to the button. The custom-food sub-state
+      // keeps the keyboard: its own form submits on Enter, so the dialog
+      // passes nothing while that form is up.
+      onSubmit={
+        manual || busy
+          ? undefined
+          : initial
+            ? save
+            : saveAll
+      }
+      submitHint="↵ save · esc close"
       // The add flow opens into the two-pane split on wide screens; the
       // single-record edit and the transient custom-food form keep the
       // compact dialog.
@@ -577,6 +605,13 @@ export function IntakeEditor({
               multi
               picked={picked.map((p) => p.meal)}
               onToggle={togglePicked}
+              // Enter on an already-picked row runs the save — the picked
+              // set commits without a trip to the button.
+              onSubmit={busy ? undefined : saveAll}
+              // → leaves the search for the picked list beside it.
+              onMoveRight={picked.length > 0 ? () => focusPicked(0) : undefined}
+              // ← returns focus to the search box from the picked list.
+              searchInputRef={searchInputRef}
               // The prefill switch rides the picker's toolbar row — right
               // of the tabs, above the search. It belongs to the editor's
               // add flow — meal-edit mode shares this branch, so the one
@@ -664,6 +699,26 @@ export function IntakeEditor({
                                 updatePicked(i, { amountStr: e.target.value })
                               }
                               aria-label={`Amount of ${mealName(p.meal)}`}
+                              ref={(el) => {
+                                pickedInputRefs.current[i] = el;
+                              }}
+                              // ← walks back to the search pane; ↑/↓ move
+                              // between the picked rows. The arrows own the
+                              // list here, so they no longer nudge the
+                              // number — the amount is typed.
+                              onKeyDown={(e) => {
+                                if (e.nativeEvent.isComposing) return;
+                                if (e.key === 'ArrowLeft') {
+                                  e.preventDefault();
+                                  searchInputRef.current?.focus();
+                                } else if (e.key === 'ArrowUp') {
+                                  e.preventDefault();
+                                  focusPicked(i - 1);
+                                } else if (e.key === 'ArrowDown') {
+                                  e.preventDefault();
+                                  focusPicked(i + 1);
+                                }
+                              }}
                             />
                             <Segmented
                               compact

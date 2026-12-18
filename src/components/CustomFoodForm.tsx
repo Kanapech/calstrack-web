@@ -31,7 +31,7 @@ export function CustomFoodForm({
   const [mProtein, setMProtein] = useState('');
   const [mServing, setMServing] = useState('');
 
-  function useFood() {
+  function submitFood() {
     const kcal = parseNumInput(mKcal);
     if (!mName.trim() || kcal == null || kcal <= 0) {
       onError('A custom food needs a name and energy per 100 g.');
@@ -51,7 +51,14 @@ export function CustomFoodForm({
   }
 
   return (
-    <>
+    // A real form: Enter in any field submits it — the same "type, press
+    // Enter" flow the dialog's Enter handler gives the other editors.
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submitFood();
+      }}
+    >
       <p className="muted small">
         A custom food lives only in your log — its numbers are yours to set.
       </p>
@@ -130,10 +137,10 @@ export function CustomFoodForm({
         <button type="button" className="btn btn-ghost" onClick={onBack}>
           Back to search
         </button>
-        <button type="button" className="btn btn-primary" onClick={useFood}>
+        <button type="submit" className="btn btn-primary">
           Use this food
         </button>
       </div>
-    </>
+    </form>
   );
 }

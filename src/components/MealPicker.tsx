@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useStore } from '../state/store';
 import { mealName, type Meal } from '../lib/protocol';
 import { fmtKcal } from '../lib/format';
@@ -172,24 +172,33 @@ export function MealLine({
 /** One search-result row. In multi mode the row toggles into the editor's
  * picked list and shows a check; in single mode it commits the choice.
  * The ⓘ button is a sibling of the row button, never a child — buttons
- * cannot nest — so tapping it opens the facts without picking the food. */
+ * cannot nest — so tapping it opens the facts without picking the food.
+ * `active` marks the row the arrows highlight and Enter picks; hovering
+ * moves the highlight the way the palette's list does. */
 function PickRow({
   meal,
   chip,
   picked,
   multi,
+  active,
   onPick,
   onInfo,
+  onHover,
 }: {
   meal: Meal;
   chip?: string;
   picked: boolean;
   multi: boolean;
+  active?: boolean;
   onPick: () => void;
   onInfo: () => void;
+  onHover?: () => void;
 }) {
   return (
-    <div className={`pick-item${picked ? ' picked' : ''}`}>
+    <div
+      className={`pick-item${picked ? ' picked' : ''}${active ? ' is-active' : ''}`}
+      onMouseEnter={onHover}
+    >
       <button
         type="button"
         className="pick-main"
@@ -238,6 +247,9 @@ export function MealPicker({
   multi = false,
   picked = [],
   onToggle,
+  onSubmit,
+  onMoveRight,
+  searchInputRef,
   toolbar,
 }: {
   meals: Meal[];
@@ -248,6 +260,17 @@ export function MealPicker({
   /** The meals currently picked (multi mode only) — they show a check. */
   picked?: Meal[];
   onToggle?: (meal: Meal) => void;
+  /** The host dialog's save, fired when Enter lands on an already-picked
+   * row in multi mode: picking and saving both live on Enter, so the
+   * keyboard never has to leave the search box to commit. */
+  onSubmit?: () => void;
+  /** Called when → leaves the search box for the picked list beside it —
+   * the host moves focus to the picked pane. Omit to keep → as caret
+   * movement. */
+  onMoveRight?: () => void;
+  /** The host's ref to the search input, so it can return focus here when
+   * ← leaves the picked list for the search pane. */
+  searchInputRef?: RefObject<HTMLInputElement | null>;
   /** Optional slot rendered as a right-aligned row between the source tabs
    * and the search — the intake editor puts its prefill switch there. */
   toolbar?: ReactNode;
@@ -261,6 +284,17 @@ export function MealPicker({
   // It renders over whatever editor hosts the picker; the modal stack keeps
   // Escape closing only the top layer.
   const [infoMeal, setInfoMeal] = useState<Meal | null>(null);
+  // The result row the arrows highlight and Enter picks — the palette's
+  // walk inside the picker. The walk is keyed by query and tab: a new query
+  // or tab reads the stale index as 0, so the walk restarts at the top
+  // without an effect resetting it.
+  const walkKey = `${tab}:${query}`;
+  const [walk, setWalk] = useState<{ key: string; idx: number }>({
+    key: walkKey,
+    idx: 0,
+  });
+  const active = walk.key === walkKey ? walk.idx : 0;
+  const listRef = useRef<HTMLDivElement>(null);
 
   // "/" jumps to the search box from anywhere in the picker — the diary's
   // shortcut convention. Typing "/" inside a field is left alone, and the
@@ -417,6 +451,22 @@ export function MealPicker({
     return out;
   }, [meals, sectionView.meals]);
 
+  // The rows the arrows walk and Enter picks: the active tab's list —
+  // local matches on "My food", the deduped remote results on the other
+  // two tabs (empty while a query is too short or the source is down).
+  const visibleMeals =
+    tab === 'mine' ? localMatches : remoteActive ? remoteShown : [];
+  const activeIdx =
+    visibleMeals.length === 0 ? 0 : Math.min(active, visibleMeals.length - 1);
+
+  // Keep the highlighted row in view as the arrows walk — the palette's
+  // pattern.
+  useEffect(() => {
+    listRef.current
+      ?.querySelector('.pick-item.is-active')
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [activeIdx]);
+
   // Dedupe keys of the picked meals — the same identity the remote
   // deduping uses, so a picked row is recognised wherever it is found.
   const pickedKeys = useMemo(() => {
@@ -456,6 +506,8 @@ export function MealPicker({
           chip={sourceChipLabel(meal)}
           picked={isPicked(meal)}
           multi={multi}
+          active={i === activeIdx}
+          onHover={() => setWalk({ key: walkKey, idx: i })}
           onPick={() => onPick(meal)}
           onInfo={() => setInfoMeal(meal)}
         />
@@ -491,15 +543,71 @@ export function MealPicker({
         {toolbar ? <div className="pick-toolbar">{toolbar}</div> : null}
       </div>
       <input
-        ref={searchRef}
+        ref={(el) => {
+          searchRef.current = el;
+          if (searchInputRef) searchInputRef.current = el;
+        }}
         type="text"
         className="search-input"
         placeholder={activeTab.placeholder}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
+        // The box owns its Enter — the hosting dialog's Enter handler skips
+        // it (data-enter-ignore) — and the arrows walk the results below.
+        data-enter-ignore=""
+        onKeyDown={(e) => {
+          // IME composition owns Enter and the arrows while composing.
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setWalk({
+              key: walkKey,
+              idx:
+                visibleMeals.length === 0
+                  ? 0
+                  : (active + 1) % visibleMeals.length,
+            });
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setWalk({
+              key: walkKey,
+              idx:
+                visibleMeals.length === 0
+                  ? 0
+                  : (active - 1 + visibleMeals.length) % visibleMeals.length,
+            });
+          } else if (e.key === 'ArrowRight') {
+            // → at the end of the query leaves the search for the picked
+            // list beside it; mid-text it stays caret movement.
+            const el = e.currentTarget;
+            const atEnd =
+              el.selectionStart === el.value.length &&
+              el.selectionEnd === el.value.length;
+            if (atEnd && onMoveRight) {
+              e.preventDefault();
+              onMoveRight();
+            }
+          } else if (e.key === 'Enter') {
+            // Ctrl/⌘+Enter belongs to the dialog's save chord — leave it
+            // to the Modal's handler.
+            if (e.ctrlKey || e.metaKey) return;
+            e.preventDefault();
+            const meal = visibleMeals[activeIdx];
+            if (!meal) return;
+            // Enter on an already-picked row saves the dialog instead of
+            // toggling the food back out: picking and saving both live on
+            // Enter, so the keyboard never leaves the search box to
+            // commit. Toggling a row out stays a click.
+            if (multi && isPicked(meal) && onSubmit) {
+              onSubmit();
+              return;
+            }
+            onPick(meal);
+          }
+        }}
         autoFocus
       />
-      <div className="pick-list">
+      <div className="pick-list" ref={listRef}>
         {tab === 'mine' ? (
           localMatches.length > 0 ? (
             localMatches.map((meal, i) => (
@@ -508,6 +616,8 @@ export function MealPicker({
                 meal={meal}
                 picked={isPicked(meal)}
                 multi={multi}
+                active={i === activeIdx}
+                onHover={() => setWalk({ key: walkKey, idx: i })}
                 onPick={() => onPick(meal)}
                 onInfo={() => setInfoMeal(meal)}
               />

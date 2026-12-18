@@ -70,6 +70,9 @@ export function WeightEditor({
     <Modal
       title={initial ? 'Edit weight entry' : 'Log weight'}
       onClose={onClose}
+      // Enter runs the save — type the weight, press Enter.
+      onSubmit={busy ? undefined : save}
+      submitHint="↵ save · esc close"
     >
       {error ? <Banner kind="error">{error}</Banner> : null}
       <Field label="Date" hint="One entry per day — moving the date replaces the old one.">

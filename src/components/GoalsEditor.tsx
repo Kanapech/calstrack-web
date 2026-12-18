@@ -233,7 +233,14 @@ export function GoalsEditor({
   }
 
   return (
-    <Modal title="Edit goals" onClose={onClose}>
+    <Modal
+      title="Edit goals"
+      onClose={onClose}
+      // Enter runs the save — every field validates, the banner says what
+      // is off.
+      onSubmit={busy ? undefined : save}
+      submitHint="↵ save · esc close"
+    >
       {error ? <Banner kind="error">{error}</Banner> : null}
       <Banner kind="info">
         Changes sync to the phone on its next sync — the phone's own goal

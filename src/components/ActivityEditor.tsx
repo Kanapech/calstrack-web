@@ -119,6 +119,10 @@ export function ActivityEditor({
     <Modal
       title={initial ? 'Edit activity' : 'Log activity'}
       onClose={onClose}
+      // Enter runs the save — non-custom activities are read-only, so they
+      // keep the keyboard to themselves.
+      onSubmit={busy || !isCustom ? undefined : save}
+      submitHint="↵ save · esc close"
     >
       {error ? <Banner kind="error">{error}</Banner> : null}
       {!isCustom ? (
