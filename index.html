@@ -2,7 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- The flame brand mark. The SVG is the crisp original and switches
+         light/dark on its own; Firefox's bookmark/shortcut UI ignores SVG
+         favicons, so a raster pair rides alongside it, each picked by the
+         OS color scheme via the media attribute. The apple-touch icon is a
+         single light bake for phone home screens. -->
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="48x48"
+      href="./favicon-light.png"
+      media="(prefers-color-scheme: light)"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="48x48"
+      href="./favicon-dark.png"
+      media="(prefers-color-scheme: dark)"
+    />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="CalsTrack Web — diary, activities, weight and recipes, synced with the CalsTrack phone app." />
     <meta name="theme-color" content="#F7F4EF" />
