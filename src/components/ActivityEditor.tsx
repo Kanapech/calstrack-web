@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../state/store';
-import { Banner, Field, Modal } from './ui';
+import { Banner, ClearableInput, Field, Modal } from './ui';
 import { DatePicker } from './DatePicker';
 import { parseNumInput } from '../lib/format';
 import { useSaveAction } from '../lib/useSaveAction';
@@ -135,7 +135,7 @@ export function ActivityEditor({
         Custom activities log burned kcal directly — duration is optional.
       </p>
       <Field label="Name (optional)" hint='Shows as "Custom activity" when left empty.'>
-        <input
+        <ClearableInput
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}

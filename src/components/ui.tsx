@@ -1,7 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ComponentPropsWithRef,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useTheme } from '../lib/theme';
-import { MoonIcon, SunIcon } from './icons';
+import { CloseIcon, MoonIcon, SunIcon } from './icons';
 
 // Escape closes only the topmost dialog: modals can stack (e.g. a confirm
 // dialog over an editor), and every mounted Modal would otherwise react
@@ -160,6 +167,43 @@ export function Field({
       {children}
       {hint ? <span className="hint">{hint}</span> : null}
     </div>
+  );
+}
+
+/**
+ * A text field with a × that clears it. The wrapper positions the button
+ * over the field's right edge and the field makes room for it while the ×
+ * shows; every other input prop — type, placeholder, ref, onKeyDown — is
+ * forwarded untouched, so it drops into a <Field> exactly where a plain
+ * <input> sat. Clearing fires the field's own onChange with an empty value,
+ * the same path typing uses.
+ */
+export function ClearableInput({
+  value,
+  onChange,
+  ...rest
+}: ComponentPropsWithRef<'input'>) {
+  const clearable = Boolean(value) && !rest.disabled;
+  return (
+    <span className={`clearable${clearable ? ' has-x' : ''}`}>
+      <input {...rest} value={value} onChange={onChange} />
+      {clearable ? (
+        <button
+          type="button"
+          className="clear-x"
+          aria-label="Clear"
+          onClick={() => {
+            const t = { value: '' };
+            onChange?.({
+              target: t,
+              currentTarget: t,
+            } as ChangeEvent<HTMLInputElement>);
+          }}
+        >
+          <CloseIcon width={12} height={12} />
+        </button>
+      ) : null}
+    </span>
   );
 }
 

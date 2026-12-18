@@ -3,7 +3,7 @@ import { useStore } from '../state/store';
 import { MealLine, MealPicker } from './MealPicker';
 import { Select } from './Select';
 import { DeleteButton } from './DeleteButton';
-import { Banner, Field, Modal, TotalItem } from './ui';
+import { Banner, ClearableInput, Field, Modal, TotalItem } from './ui';
 import { ChevronDownIcon, CookingPotIcon, InfoIcon, PlusIcon } from './icons';
 import { CustomFoodForm } from './CustomFoodForm';
 import {
@@ -270,7 +270,7 @@ export function RecipeEditor({
   const recipeFields = (
     <>
       <Field label="Name">
-        <input
+        <ClearableInput
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -279,7 +279,7 @@ export function RecipeEditor({
         />
       </Field>
       <Field label="Description (optional)">
-        <input
+        <ClearableInput
           type="text"
           value={description}
           onChange={(e) => setDescription(e.target.value)}

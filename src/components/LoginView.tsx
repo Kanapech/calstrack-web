@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useStore } from '../state/store';
 import { DEFAULT_SUPABASE_ANON_KEY, DEFAULT_SUPABASE_URL } from '../lib/config';
 import { loadCredentials } from '../lib/supabaseClient';
-import { Banner, Field, ThemeToggle } from './ui';
+import { Banner, ClearableInput, Field, ThemeToggle } from './ui';
 import { AccentPicker } from './AccentPicker';
 import { FlameIcon } from './icons';
 
@@ -66,7 +66,7 @@ export function LoginView() {
         ) : null}
         <form onSubmit={(e) => void onSubmit(e)}>
           <Field label="Project URL" hint="e.g. https://abcdefg.supabase.co">
-            <input
+            <ClearableInput
               type="url"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
@@ -75,7 +75,7 @@ export function LoginView() {
             />
           </Field>
           <Field label="Anon key" hint="Dashboard → Settings → API → anon public key">
-            <input
+            <ClearableInput
               type="text"
               value={anonKey}
               onChange={(e) => setAnonKey(e.target.value)}
@@ -84,7 +84,7 @@ export function LoginView() {
             />
           </Field>
           <Field label="Email">
-            <input
+            <ClearableInput
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}

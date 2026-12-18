@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDismiss } from '../lib/useDismiss';
+import { ClearableInput } from './ui';
 
 /**
  * One entry of the palette: a label, an optional right-hand hint, the
@@ -102,7 +103,7 @@ export function CommandPalette({
   return (
     <div className="palette-scrim">
       <div className="palette" ref={rootRef} role="dialog" aria-label="Quick open">
-        <input
+        <ClearableInput
           className="palette-input"
           type="text"
           placeholder="Type a command or search foods…"

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../state/store';
-import { Banner, Field, Modal } from './ui';
+import { Banner, ClearableInput, Field, Modal } from './ui';
 import { DatePicker } from './DatePicker';
 import { parseNumInput } from '../lib/format';
 import { useSaveAction } from '../lib/useSaveAction';
@@ -90,7 +90,7 @@ export function WeightEditor({
         />
       </Field>
       <Field label="Note (optional)">
-        <input
+        <ClearableInput
           type="text"
           value={note}
           onChange={(e) => setNote(e.target.value)}

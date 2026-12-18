@@ -1377,6 +1377,13 @@ input[type='number']::-webkit-outer-spin-button {
   padding-block: 7px;
 }
 
+/* The filter box is a flex child with its own sizing; wrapped in the
+   clearable field, the wrapper takes that sizing and the input fills it. */
+.recipes-head > .clearable {
+  flex: 0 1 300px;
+  min-width: 120px;
+}
+
 /* The recipe list: each recipe is its own pill — the diary meal's pattern
    at recipe scale — so they read as separate pop-out units instead of
    hairline-separated rows crammed into one slab. The gap leaves room for
@@ -3084,6 +3091,51 @@ input[type='number']::-webkit-outer-spin-button {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+/* ------------------------------------------------------ clearable input -- */
+
+/* A text field with a × that clears it. The wrapper positions the button
+   over the field's right edge; while the × shows, the field takes extra
+   right padding so the text never runs under it. The × sits above the
+   field's own border, inside the rounded corner. */
+.clearable {
+  position: relative;
+  display: block;
+}
+
+/* The field fills its wrapper — inputs that leaned on being a flex child
+   (the palette's) would otherwise shrink to their intrinsic width. */
+.clearable > input {
+  width: 100%;
+}
+
+.clearable.has-x > input {
+  padding-right: 32px;
+}
+
+.clear-x {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 3px;
+  color: var(--muted);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.clear-x:hover {
+  color: var(--text);
+  background: var(--surface-2);
 }
 
 /* Source tabs above the picker list: "My food", "Products", "Food" — the

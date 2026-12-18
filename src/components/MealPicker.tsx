@@ -13,6 +13,7 @@ import {
   spSearchUnavailable,
 } from '../lib/foodSearch';
 import { CheckIcon, InfoIcon } from './icons';
+import { ClearableInput } from './ui';
 import { MacroChips } from './MacroChips';
 import { macroChips } from '../lib/macroChips';
 import { OffLink } from './OffLink';
@@ -542,7 +543,7 @@ export function MealPicker({
         </div>
         {toolbar ? <div className="pick-toolbar">{toolbar}</div> : null}
       </div>
-      <input
+      <ClearableInput
         ref={(el) => {
           searchRef.current = el;
           if (searchInputRef) searchInputRef.current = el;

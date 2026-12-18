@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { manualMeal } from '../lib/meals';
 import { parseNumInput } from '../lib/format';
 import type { Meal } from '../lib/protocol';
-import { Field } from './ui';
+import { ClearableInput, Field } from './ui';
 
 /**
  * The custom-food form, shared by the intake and recipe editors: a hand-typed
@@ -63,7 +63,7 @@ export function CustomFoodForm({
         A custom food lives only in your log — its numbers are yours to set.
       </p>
       <Field label="Name">
-        <input
+        <ClearableInput
           type="text"
           value={mName}
           onChange={(e) => setMName(e.target.value)}
@@ -73,7 +73,7 @@ export function CustomFoodForm({
       </Field>
       <div className="field-row">
         <Field label="Brand (optional)">
-          <input
+          <ClearableInput
             type="text"
             value={mBrands}
             onChange={(e) => setMBrands(e.target.value)}

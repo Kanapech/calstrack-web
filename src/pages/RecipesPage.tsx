@@ -11,7 +11,7 @@ import {
 } from '../components/NutritionModal';
 import { DeleteButton } from '../components/DeleteButton';
 import { ChevronDownIcon, CookingPotIcon, InfoIcon, PencilIcon } from '../components/icons';
-import { Banner } from '../components/ui';
+import { Banner, ClearableInput } from '../components/ui';
 import { MacroChips } from '../components/MacroChips';
 import { macroChips } from '../lib/macroChips';
 import { fmtKcal, fmtNum } from '../lib/format';
@@ -158,7 +158,7 @@ export function RecipesPage() {
         <h2>Recipes</h2>
         <div className="recipes-head">
           {sorted.length > 0 ? (
-            <input
+            <ClearableInput
               type="text"
               className="search-input recipe-filter"
               placeholder="Filter by name or ingredient…"
