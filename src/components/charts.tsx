@@ -15,22 +15,29 @@ import { LineChart } from './LineChart';
  * kcal of the goal on top, the kcal left in the middle as the hero, and
  * the burned kcal beneath it. Over the goal the number flips to the
  * danger color and the arc runs full, the way the phone's gauge does.
+ *
+ * `countBurned` decides whether the burned energy joins the subtraction:
+ * on, the hero is net (eaten − burned) against the goal; off, the ring
+ * reads gross intake against the goal and the burned line stays purely
+ * informational. The phone's switch rides this.
  */
 export function KcalGoalRing({
   kcal,
   burned,
   goal,
+  countBurned,
 }: {
   kcal: number;
   burned: number;
   goal: number;
+  countBurned: boolean;
 }) {
   const SIZE = 160;
   const C = SIZE / 2;
   const R = 70;
   const SW = 14;
   const circ = 2 * Math.PI * R;
-  const net = kcal - burned;
+  const net = countBurned ? kcal - burned : kcal;
   const percent = goal > 0 ? Math.min(Math.max(net / goal, 0), 1) : 0;
   const left = goal - net;
   const over = left < 0;

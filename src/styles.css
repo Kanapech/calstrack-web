@@ -3594,6 +3594,13 @@ input[type='number']::-webkit-outer-spin-button {
   outline-offset: 2px;
 }
 
+/* The switch rides the diary's "Day summary" heading row, which is set in
+   small caps — the control's label keeps its normal case so it reads as a
+   switch, not a heading. */
+.section-title .prefill-label {
+  text-transform: none;
+}
+
 /* The picked row's two clusters: the food line and its controls. In the
    narrow (stacked) row they sit on one flex line — the food grows, the
    controls and the remove button hug the right. The wide side pane

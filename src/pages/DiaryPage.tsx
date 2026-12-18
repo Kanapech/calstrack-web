@@ -39,6 +39,7 @@ import {
   shiftDayKey,
 } from '../lib/format';
 import { messageOf } from '../lib/errors';
+import { useCountBurned } from '../lib/prefs';
 import { useSaveAction } from '../lib/useSaveAction';
 import {
   activityBurned,
@@ -148,6 +149,12 @@ export function DiaryPage({
     snack: true,
   });
   const { error, setError, run } = useSaveAction();
+
+  // Whether the day's kcal-left nets out burned energy — a persisted switch
+  // (lib/prefs.ts), off by default so the ring reads gross intake until the
+  // user opts into the netting. The ring's hero and arc ride it; the burned
+  // total stays its own line either way.
+  const [countBurned, setCountBurned] = useCountBurned();
 
   const today = localDayKey(new Date());
 
@@ -656,19 +663,39 @@ export function DiaryPage({
       <WeekStrip day={day} today={today} onDay={onDay} stats={weekStats} />
 
       {/* The day's own heading row: the totals below are the headline, and
-          the ⓘ opens the whole day's full nutrient table. */}
+          the ⓘ opens the whole day's full nutrient table. The "count burned"
+          switch rides the right of the row, beside the ⓘ — it steers whether
+          the ring's kcal left nets out burned energy, so it only shows when
+          the ring layout is live (a synced goal); the no-goal grid already
+          keeps eaten and burned as separate lines. */}
       <div className="section-title">
         <span>Day summary</span>
-        <button
-          type="button"
-          className="btn btn-sm btn-icon"
-          onClick={() => setFacts('day')}
-          title="Full nutrition facts for the day"
-          aria-label="Nutrition facts for the whole day"
-          disabled={dayIntakes.length === 0}
-        >
-          <InfoIcon width={15} height={15} />
-        </button>
+        <div className="section-title-side">
+          {ringGoal != null && macroGoals != null ? (
+            <label
+              className="prefill-toggle"
+              title="On: the day's kcal left nets out burned energy. Off: the ring reads gross intake against the goal."
+            >
+              <input
+                type="checkbox"
+                checked={countBurned}
+                onChange={(e) => setCountBurned(e.target.checked)}
+              />
+              <span className="prefill-track" aria-hidden="true" />
+              <span className="prefill-label">Count burned</span>
+            </label>
+          ) : null}
+          <button
+            type="button"
+            className="btn btn-sm btn-icon"
+            onClick={() => setFacts('day')}
+            title="Full nutrition facts for the day"
+            aria-label="Nutrition facts for the whole day"
+            disabled={dayIntakes.length === 0}
+          >
+            <InfoIcon width={15} height={15} />
+          </button>
+        </div>
       </div>
 
       {ringGoal == null || macroGoals == null ? (
@@ -679,7 +706,12 @@ export function DiaryPage({
         // eaten of goal and burned ride in the wheel's center. Every day
         // gets this layout, so switching days never swaps the interface.
         <div className="day-summary">
-          <KcalGoalRing kcal={totals.kcal} burned={burned} goal={ringGoal} />
+          <KcalGoalRing
+            kcal={totals.kcal}
+            burned={burned}
+            goal={ringGoal}
+            countBurned={countBurned}
+          />
           <div className="macro-box">
             <div className="macro-rings">
               <MacroRing
